@@ -1,0 +1,12 @@
+{
+  "starter": "angular-starter-web",
+  "template": "https://github.com/JoanRoucoux/angular-starter-web.git",
+  "ref": null,
+  "modules": [],
+  "tokens": {
+    "appName": "listo",
+    "title": "Listo",
+    "feature": "list"
+  },
+  "generatedAt": "2026-12-22T11:12:40.753Z"
+}
