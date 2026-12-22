@@ -86,6 +86,27 @@ const ticksAt = (sheet: Locator, share: number): Promise<{ reach: number; ticks:
     return { reach, ticks };
   }, share);
 
+test('keeps the shopping when a tap lands just under the articles', async ({ page }) => {
+  await open(page, long);
+  await page.getByRole('button', { name: 'Terminer les courses' }).click();
+  const sheet = page.getByRole('dialog', { name: 'Terminer les courses ?' });
+  await expect(sheet).toBeVisible();
+  await ticksAt(sheet, 0.5);
+  const finish = (await sheet.getByRole('button', { name: 'Terminer et archiver' }).boundingBox())!;
+
+  for (const above of [2, 6, 10]) {
+    await page.mouse.click(finish.x + finish.width - 30, finish.y - above);
+  }
+
+  await expect(sheet).toBeVisible();
+  expect(
+    await sheet.locator('[data-sheet-actions]').evaluate((actions) => {
+      const [first] = actions.children;
+      return first.getBoundingClientRect().top - actions.previousElementSibling!.getBoundingClientRect().bottom;
+    }),
+  ).toBeGreaterThanOrEqual(12);
+});
+
 test('never lets the close button or the actions take the tap of a visible tick', async ({ page }) => {
   await open(page, long);
   await page.getByRole('button', { name: 'Terminer les courses' }).click();
