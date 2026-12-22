@@ -1,14 +1,23 @@
 import { DOCUMENT } from '@angular/common';
-import { HttpContext, HttpErrorResponse } from '@angular/common/http';
-import { Injectable, type Signal, computed, inject, linkedSignal } from '@angular/core';
-import { rxResource, takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { HttpClient, HttpContext, HttpErrorResponse } from '@angular/common/http';
+import { Injectable, Injector, type Signal, computed, inject, linkedSignal } from '@angular/core';
+import { rxResource, takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
 
-import { filter, fromEvent } from 'rxjs';
+import { filter, firstValueFrom, fromEvent } from 'rxjs';
 
+import type {
+  Household,
+  Session,
+  SessionEnrolment,
+  SessionMember,
+  SessionState,
+} from '@core/api-client/listoAPI.schemas';
 import { SessionService } from '@core/api-client/session/session.service';
 import { IS_PROBE } from '@core/interceptors/error-handler-interceptor';
 
-export type SessionStatus = 'loading' | 'signed-out' | 'signed-in' | 'unreachable';
+import { environment } from '@environments/environment';
+
+export type SessionStatus = SessionState | 'loading' | 'signed-out' | 'unreachable';
 
 const TIMEOUT_MS = 10_000;
 
@@ -17,12 +26,18 @@ const TIMEOUT_MS = 10_000;
 })
 export class SessionStore {
   #sessionService = inject(SessionService);
+  #http = inject(HttpClient);
   #document = inject(DOCUMENT);
+  #injector = inject(Injector);
 
   #session = rxResource({
     stream: () =>
       this.#sessionService.getSession({ context: new HttpContext().set(IS_PROBE, true), timeout: TIMEOUT_MS }),
   });
+
+  readonly #current: Signal<Session | undefined> = computed(() =>
+    this.#session.hasValue() ? this.#session.value() : undefined,
+  );
 
   readonly #answer: Signal<SessionStatus> = computed(() => {
     if (this.#session.isLoading()) {
@@ -30,7 +45,7 @@ export class SessionStore {
     }
     const error: unknown = this.#session.error();
     if (!error) {
-      return 'signed-in';
+      return this.#current()?.state ?? 'unreachable';
     }
     return error instanceof HttpErrorResponse && error.status === 401 ? 'signed-out' : 'unreachable';
   });
@@ -39,6 +54,10 @@ export class SessionStore {
     source: this.#answer,
     computation: (answer, previous) => (answer === 'loading' ? (previous?.value ?? answer) : answer),
   }).asReadonly();
+
+  readonly member: Signal<SessionMember | undefined> = computed(() => this.#current()?.member);
+  readonly household: Signal<Household | undefined> = computed(() => this.#current()?.household);
+  readonly enrolment: Signal<SessionEnrolment | undefined> = computed(() => this.#current()?.enrolment);
 
   constructor() {
     fromEvent(this.#document, 'visibilitychange')
@@ -51,5 +70,41 @@ export class SessionStore {
 
   reload(): void {
     this.#session.reload();
+  }
+
+  settled(): Promise<SessionStatus> {
+    return firstValueFrom(
+      toObservable(this.#answer, { injector: this.#injector }).pipe(filter((answer) => answer !== 'loading')),
+    );
+  }
+
+  refresh(): Promise<SessionStatus> {
+    this.reload();
+    return this.settled();
+  }
+
+  async signOut(): Promise<boolean> {
+    let refusal = await this.#logout();
+
+    if (refusal === 403) {
+      if ((await this.refresh()) === 'signed-out') {
+        return true;
+      }
+      refusal = await this.#logout();
+    }
+    if (refusal !== undefined && refusal !== 401) {
+      return false;
+    }
+    await this.refresh();
+    return true;
+  }
+
+  async #logout(): Promise<number | undefined> {
+    try {
+      await firstValueFrom(this.#http.post(`${environment.apiBaseUrl}/logout`, null));
+      return undefined;
+    } catch (error) {
+      return (error as HttpErrorResponse).status;
+    }
   }
 }

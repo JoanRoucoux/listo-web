@@ -73,6 +73,20 @@ Before considering a change done, run the same pipeline as CI: `format:check`, `
 - **Never create `shared/`, `common/` or `utils/` inside a feature.** The feature root already means "belongs to the whole feature", so such a folder separates nothing: it is `pages/`/`services/` again, grouping by technical type inside a domain. Split a crowded feature root by domain instead. The app-level `shared/` may group by technical type, precisely because it has no domain to group under.
 - **Share the rule, not the shape.** Factor something out only when a change to one screen must change the other; validators and schema fragments (`apply()`) are worth sharing, form models tied to different endpoints are not (same reasoning as one DTO per endpoint).
 
+## Session, enrolment and guards
+
+- `SessionStore` (`core/session`) holds the single answer to who is here: `loading`, `signed-out`, `enrolling`, `without-household`, `ready` or `unreachable`. After any call that changes it, `await refresh()` before navigating; `settled()` waits for the first answer.
+- Every screen is closed to the other states by `sessionGuard(predicate)`, which redirects to `homeOf(status)`. The predicates live in each feature (`<feature>-access-guard.ts`). `ready` does not mean the screen is allowed: `/install` also needs an iOS browser tab.
+- The `enrolment` feature owns three segments (`i`, `sign-in`, `recovery`), mounted by three lazy entries of `app-routes.ts`.
+- A 401 on a non-probe call while a member is signed in (`ready`, `without-household`) is handled once for all in `core/session/session-over-interceptor.ts`. An `enrolling` session is left to its screen, which has a message of its own.
+- `enrolment.passkeyCreated` means this session may complete: it created a passkey or signed in with it.
+- `UpdateHold` (`core/pwa`) keeps `AppUpdate` from reloading: wrap a write in `during()`, put `appUpdateHold` on a sheet or on anything shown only once.
+- A new view or step puts `appHeadingFocus` on its heading.
+- `PasskeyCeremony` (`core/webauthn`) runs the WebAuthn ceremonies against `/api`. It answers `ok`, `cancelled`, `failed` or `exists` (this authenticator already holds a passkey of the member), and a cancelled prompt shows nothing.
+- The theme preference is applied before the first paint by `public/theme-init.js`, which reads the same storage key as `ThemeStore`: change both together.
+- Store specs and page specs of these screens stub `fetch` with `shared/testing/fake-api.ts`, since the ceremony and the generated client both go through it.
+- Passkeys are tested end to end with Chrome's virtual authenticator (`e2e/fixtures/authenticator.ts`) and a stateful mocked API (`e2e/fixtures/listo-api.ts`).
+
 ## State and data access
 
 - **A page never injects the API client.** Any I/O lives in a `<screen>-store.ts` colocated with the screen, and the page interacts with nothing but that store. The store is a **private** dependency (`#store`) and the page re-exposes what its template consumes (`protected readonly recipe = this.#store.recipe`), so templates never carry a `store.` prefix: where the data comes from is not the view's business. This is a layering rule, not a size threshold: no judgment call about when a page has grown enough. A screen with local state but no I/O can still keep it in the component; a screen with neither has no store at all. State that lives as long as the session is a root store in `core/` that the page injects the same way (`SessionStore`).
@@ -149,3 +163,8 @@ Before considering a change done, run the same pipeline as CI: `format:check`, `
 - `ngsw-worker.js` answers every request of the pages it controls, forwarding the unknown ones to the network, so `response.fromServiceWorker()` is true for `/api` as well. `!/api/**` in `ngsw-config.json` is what stops a navigation there from getting the app shell, and there is no `dataGroups` on purpose: API answers are never cached.
 - A new version is never applied under the user's eyes: `AppUpdate` reloads on the next return to the app.
 - The image has no API behind it: `/api/session` answers `index.html` there, which the app reports as unreachable.
+- The enrolment token travels in the URL fragment (`/i#<token>`) so that no server ever receives it. Never log a full URL, never put the token in a title, a query string or storage: `navigationErrorHandler` cuts the fragment before logging.
+- `navigator.credentials.create` needs the user's tap on Safari. From the link screen, two requests run between the tap and it: `POST /enrolments`, then `POST /webauthn/register/options` (resume, recovery and account make only the second). Adding one more is the risk, and a ceremony never follows another one without its own tap.
+- `UiSheet` positions itself `absolute inset-0`: the shell of `app.html` stays `relative`, or a sheet covers only its parent.
+- A `ui-button` or `ui-icon-button` named through its `label` input also carries `[attr.aria-label]`: the template accessibility lint cannot see the label otherwise.
+- Without the API, `pnpm start` shows the unreachable screen. With `listo-api` running locally, enter through `http://localhost:4200/i#local-founder-token`.

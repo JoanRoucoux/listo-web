@@ -10,6 +10,7 @@ import { Logger } from '@core/logger/logger';
 import { PageReload } from '@core/page-reload/page-reload';
 
 import { AppUpdate } from './app-update';
+import { UpdateHold } from './update-hold';
 
 describe('AppUpdate', () => {
   let versionUpdates: Subject<VersionEvent>;
@@ -111,5 +112,31 @@ describe('AppUpdate', () => {
 
     expect(checkForUpdate).not.toHaveBeenCalled();
     expect(reload).not.toHaveBeenCalled();
+  });
+
+  it('should wait for the next return while something holds the page', () => {
+    start();
+    const release = TestBed.inject(UpdateHold).acquire();
+    versionReady();
+
+    changeVisibility('visible');
+    expect(reload).not.toHaveBeenCalled();
+    release();
+    expect(reload).not.toHaveBeenCalled();
+    changeVisibility('visible');
+
+    expect(reload).toHaveBeenCalledOnce();
+  });
+
+  it('should put off the reload of a broken worker while something holds the page', () => {
+    start();
+    const release = TestBed.inject(UpdateHold).acquire();
+
+    unrecoverable.next({ type: 'UNRECOVERABLE_STATE', reason: 'cache evicted' });
+    expect(reload).not.toHaveBeenCalled();
+    release();
+    changeVisibility('visible');
+
+    expect(reload).toHaveBeenCalledOnce();
   });
 });

@@ -9,7 +9,7 @@ export const navigationErrorHandler = (error: NavigationError): RedirectCommand 
   const logger = inject(Logger);
   const router = inject(Router);
 
-  logger.error('NavigationErrorHandler', error);
+  logger.error('NavigationErrorHandler', { url: error.url.split('#')[0], error: error.error });
 
   const errorPagePath = `/${NAVIGATION_ERROR_PATH}`;
   if (error.url.split(/[?#]/)[0] === errorPagePath) {

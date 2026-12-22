@@ -1,0 +1,36 @@
+<ui-sheet
+  appUpdateHold
+  [closeLabel]="'account.invitation.close' | transloco"
+  [title]="'account.invitation.title' | transloco"
+  (closed)="closed.emit()"
+>
+  <p class="type-body mt-3">{{ 'account.invitation.text' | transloco }}</p>
+  <div class="mt-5 mb-6 rounded-(--radius-tile) bg-(--paper) p-4">
+    <p class="type-label text-(--muted)">
+      {{ 'account.invitation.label' | transloco: { household: household()?.name } }}
+    </p>
+    <p class="type-item mt-2 wrap-anywhere select-all">
+      {{ shownLink() ?? ('account.invitation.preparing' | transloco) }}
+    </p>
+  </div>
+  @if (unreachable()) {
+    <ui-alert class="mb-3">{{ 'account.unreachable' | transloco }}</ui-alert>
+  } @else if (copyFailed()) {
+    <ui-alert class="mb-3">{{ 'account.invitation.copyFailed' | transloco }}</ui-alert>
+  }
+  @if (unreachable()) {
+    <button type="button" ui-button uiSheetActions [block]="true" [disabled]="pending()" (click)="retry()">
+      {{ 'account.retry' | transloco }}
+    </button>
+  }
+  @if (link(); as url) {
+    <button type="button" ui-button uiSheetActions [block]="true" (click)="share(url)">
+      {{ 'account.invitation.share' | transloco }}
+    </button>
+  }
+  @if (link(); as url) {
+    <button type="button" ui-button uiSheetActions variant="secondary" [block]="true" (click)="copy(url)">
+      {{ (copied() ? 'account.invitation.copied' : 'account.invitation.copy') | transloco }}
+    </button>
+  }
+</ui-sheet>

@@ -1,0 +1,71 @@
+<h2 class="type-section mx-1 mb-3">{{ 'account.passkeys.title' | transloco }}</h2>
+<p class="type-body mx-1 -mt-1 mb-3">{{ 'account.passkeys.text' | transloco }}</p>
+
+@if (loadFailed()) {
+  <ui-alert class="mb-3">{{ 'account.unreachable' | transloco }}</ui-alert>
+  <div class="mb-3 flex justify-center">
+    <button size="m" type="button" ui-button variant="secondary" (click)="reload()">
+      {{ 'account.retry' | transloco }}
+    </button>
+  </div>
+}
+
+<div class="mx-1" padding="none" ui-card>
+  @for (row of rows(); track row.passkey.id) {
+    <div class="flex items-center pr-2">
+      <div
+        class="min-w-0 flex-1"
+        icon="key"
+        ui-list-row
+        [description]="row.key | transloco: row.values"
+        [label]="row.passkey.label"
+        [separator]="!$first"
+      ></div>
+      @if (row.deletable) {
+        <button
+          icon="trash"
+          type="button"
+          ui-icon-button
+          variant="plain"
+          [attr.aria-label]="'account.passkeys.remove' | transloco: { name: row.passkey.label }"
+          [label]="'account.passkeys.remove' | transloco: { name: row.passkey.label }"
+          (click)="doomed.set(row.passkey)"
+        ></button>
+      }
+    </div>
+  }
+  <button
+    #addButton
+    icon="plus"
+    type="button"
+    ui-list-row
+    [attr.aria-label]="'account.passkeys.add' | transloco"
+    [disabled]="!supported || adding()"
+    [label]="'account.passkeys.add' | transloco"
+    (click)="add()"
+  ></button>
+  @if (addError(); as error) {
+    <ui-alert class="mx-4 mb-3">{{ 'account.passkeys.' + error | transloco }}</ui-alert>
+  }
+  <div
+    class="flex min-h-(--row) flex-wrap items-center justify-between gap-3 border-t-2 border-dashed border-(--rule) px-4 py-3"
+  >
+    <span class="type-item">{{ 'account.code.label' | transloco }}</span>
+    <button size="m" type="button" ui-button variant="secondary" [disabled]="generating()" (click)="replaceCode()">
+      {{ 'account.code.generate' | transloco }}
+    </button>
+  </div>
+  @if (generateFailed()) {
+    <ui-alert class="mx-4 mb-3">{{ 'account.unreachable' | transloco }}</ui-alert>
+  }
+  @if (code(); as value) {
+    <div appUpdateHold class="border-t-2 border-dashed border-(--rule) px-4 pt-4 pb-5">
+      <code class="select-all" ui-code [fresh]="true" [value]="value"></code>
+      <p class="type-body mt-4">{{ 'account.code.warning' | transloco }}</p>
+    </div>
+  }
+</div>
+
+@if (doomed(); as passkey) {
+  <app-account-delete-dialog [passkey]="passkey" (closed)="doomed.set(undefined)" (deleted)="deleted()" />
+}

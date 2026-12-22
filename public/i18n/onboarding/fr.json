@@ -1,0 +1,56 @@
+{
+  "back": "Retour",
+  "continue": "Continuer",
+  "retry": "Réessayer",
+  "unreachable": "Listo ne répond pas. Réessayez dans un instant.",
+  "progress": "Étape {{step}} sur 4",
+  "done": "Étapes terminées",
+  "oneAisle": "1 rayon",
+  "aisleCount": "{{count}} rayons",
+  "household": {
+    "title": "Votre foyer",
+    "field": "Nom du foyer",
+    "default": "Maison",
+    "text": "Vous pourrez inviter du monde plus tard, ou garder la liste pour vous."
+  },
+  "store": {
+    "title": "Votre magasin",
+    "field": "Nom du magasin",
+    "text": "Celui où vous faites le plus souvent vos courses. Vous en ajouterez d’autres ensuite."
+  },
+  "aisles": {
+    "title": "Vos rayons",
+    "text": "Cochez ceux de votre magasin et rangez-les dans l’ordre de votre parcours. Vous pourrez l’ajuster plus tard.",
+    "check": "Cocher {{name}}",
+    "uncheck": "Décocher {{name}}",
+    "up": "Monter {{name}}",
+    "down": "Descendre {{name}}",
+    "position": "{{name}}, position {{position}} sur {{count}}"
+  },
+  "invite": {
+    "title": "Inviter le foyer",
+    "text": "Envoyez ce lien à une personne qui fait les courses avec vous. Il ne sert qu’une fois et reste valable 7 jours.",
+    "label": "Lien d’invitation, foyer {{household}}",
+    "share": "Partager le lien",
+    "copy": "Copier",
+    "copied": "Lien copié",
+    "copyFailed": "Impossible de copier. Sélectionnez le lien.",
+    "later": "Plus tard",
+    "preparing": "Préparation du lien…"
+  },
+  "ready": {
+    "title": "C’est prêt",
+    "text": "Le foyer {{household}} et le magasin {{store}} sont réglés, avec {{count}} dans votre ordre."
+  },
+  "install": {
+    "title": "Gardez Listo sous la main",
+    "text": "Posée sur l’écran d’accueil, l’app s’ouvre en plein écran, sans passer par Safari.",
+    "shareTitle": "Touchez Partager",
+    "shareText": "En bas de Safari, ou dans le menu « … ».",
+    "addTitle": "Choisissez « Sur l’écran d’accueil »",
+    "addText": "Un peu plus bas dans la liste.",
+    "openTitle": "Ouvrez Listo depuis son icône",
+    "openText": "Face ID vous est demandé une dernière fois.",
+    "stay": "Continuer dans Safari"
+  }
+}

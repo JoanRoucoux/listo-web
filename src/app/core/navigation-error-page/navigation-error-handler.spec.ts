@@ -52,6 +52,17 @@ describe('navigationErrorHandler', () => {
     expect(error).toHaveBeenCalledWith('NavigationErrorHandler', expect.objectContaining({ url: '/broken?a=1' }));
   });
 
+  it('should keep the fragment in the address and out of the logs', async () => {
+    configure({ path: NAVIGATION_ERROR_PATH, component: NavigationErrorPage });
+    const harness = await RouterTestingHarness.create();
+
+    await harness.navigateByUrl('/broken#secret-token');
+
+    expect(TestBed.inject(Location).path(true)).toBe('/broken#secret-token');
+    expect(JSON.stringify(error.mock.calls)).not.toContain('secret-token');
+    expect(error).toHaveBeenCalledWith('NavigationErrorHandler', expect.objectContaining({ url: '/broken' }));
+  });
+
   it('should not redirect when the error page itself fails', async () => {
     configure({
       path: NAVIGATION_ERROR_PATH,

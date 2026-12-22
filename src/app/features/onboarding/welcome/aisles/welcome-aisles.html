@@ -1,0 +1,59 @@
+@for (row of rows(); track row.id) {
+  <div
+    class="box-border flex min-h-(--row) items-center gap-2 rounded-(--radius-tile) pr-2 pl-3"
+    [class.shadow-(--lift)]="row.on"
+    [class.text-(--muted)]="!row.on"
+    [style.--ink]="row.on ? 'var(--r-ink)' : null"
+    [style.background]="row.on ? 'var(--' + row.tone + ')' : null"
+    [style.color]="row.on ? 'var(--r-ink)' : null"
+  >
+    <button
+      type="button"
+      ui-check
+      [attr.aria-label]="
+        (row.on ? 'onboarding.aisles.uncheck' : 'onboarding.aisles.check') | transloco: { name: row.name }
+      "
+      [attr.data-control]="row.id + ':check'"
+      [checked]="row.on"
+      [label]="(row.on ? 'onboarding.aisles.uncheck' : 'onboarding.aisles.check') | transloco: { name: row.name }"
+      [tone]="row.on ? 'ink' : 'mark'"
+      (checkedChange)="toggle(row.id, $event)"
+    ></button>
+    <div class="flex min-w-0 flex-1">
+      @if (row.on) {
+        <span class="type-item">{{ row.name }}</span>
+      } @else {
+        <ui-aisle-tag variant="disc" [aisle]="row.tone" />
+      }
+    </div>
+    @if (row.on) {
+      <button
+        icon="chevron-up"
+        type="button"
+        ui-icon-button
+        variant="plain"
+        [attr.aria-label]="'onboarding.aisles.up' | transloco: { name: row.name }"
+        [attr.data-control]="row.id + ':up'"
+        [disabled]="row.first"
+        [label]="'onboarding.aisles.up' | transloco: { name: row.name }"
+        (click)="move(row.id, -1)"
+      ></button>
+      <button
+        icon="chevron-down"
+        type="button"
+        ui-icon-button
+        variant="plain"
+        [attr.aria-label]="'onboarding.aisles.down' | transloco: { name: row.name }"
+        [attr.data-control]="row.id + ':down'"
+        [disabled]="row.last"
+        [label]="'onboarding.aisles.down' | transloco: { name: row.name }"
+        (click)="move(row.id, 1)"
+      ></button>
+    }
+  </div>
+}
+<p aria-live="polite" class="sr-only">
+  @if (moved(); as place) {
+    {{ 'onboarding.aisles.position' | transloco: place }}
+  }
+</p>
