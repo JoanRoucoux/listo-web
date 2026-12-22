@@ -49,6 +49,7 @@ export class ListFinishDialog {
   protected readonly pending = this.#store.pending;
   protected readonly failed = this.#store.failed;
   protected readonly carried = this.#store.carried;
+  protected readonly offline = this.#store.offline;
   protected readonly takenCount = computed(() => this.#store.trolley().length);
 
   protected readonly takers = computed(() => {

@@ -35,7 +35,8 @@
     "removed": "Vous avez retiré {{name}}",
     "undo": "Annuler",
     "gone": "Cet article n’est plus sur la liste.",
-    "finished": "Les courses ont été terminées sur un autre appareil."
+    "finished": "Les courses ont été terminées sur un autre appareil.",
+    "failed": "Un changement n’a pas pu être enregistré."
   },
   "edit": {
     "addedBy": "Ajouté par {{name}}",
@@ -67,7 +68,8 @@
     "nothingCarried": "Rien n’est reporté, la prochaine liste part de zéro.",
     "oneCarried": "1 article reporté sur la nouvelle liste.",
     "manyCarried": "{{count}} articles reportés sur la nouvelle liste.",
-    "see": "Voir la nouvelle liste"
+    "see": "Voir la nouvelle liste",
+    "offline": "Hors connexion : la liste se terminera quand le réseau reviendra."
   },
   "add": {
     "field": "Ajouter un article",
@@ -114,5 +116,15 @@
     "addPointer": "Cliquez sur un rayon pour l’ajouter à la fin du parcours.",
     "position": "{{name}}, position {{position}} sur {{count}}",
     "failed": "L’ordre n’a pas été enregistré. Réessayez dans un instant."
+  },
+  "news": {
+    "taken": "{{name}} a pris {{item}}",
+    "added": "{{name}} a ajouté {{item}}",
+    "now": "à l’instant"
+  },
+  "offline": {
+    "none": "Hors connexion",
+    "one": "Hors connexion, 1 envoi en attente",
+    "many": "Hors connexion, {{count}} envois en attente"
   }
 }

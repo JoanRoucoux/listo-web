@@ -1,0 +1,12 @@
+@if (shown(); as news) {
+  <ui-toast
+    [aisle]="news.tone"
+    [aisleName]="news.aisle"
+    [closable]="true"
+    [detail]="'list.news.now' | transloco"
+    [floating]="true"
+    [title]="news.title | transloco: { name: news.by, item: news.name }"
+    [who]="news.by"
+    (closed)="close()"
+  />
+}

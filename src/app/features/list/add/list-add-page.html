@@ -14,23 +14,6 @@
   }}</a>
 </div>
 
-@if (lost(); as addition) {
-  <ui-alert class="mt-4">{{ 'list.unreachable' | transloco }}</ui-alert>
-  @if (addition.retry) {
-    <div class="mt-3 flex justify-center">
-      <button
-        size="m"
-        type="button"
-        ui-button
-        variant="secondary"
-        [disabled]="pending()"
-        (click)="send(addition.request, addition.retry)"
-      >
-        {{ 'list.retry' | transloco }}
-      </button>
-    </div>
-  }
-}
 @if (catalogueFailed()) {
   <app-list-unreachable (retried)="reload()" />
 }
@@ -52,7 +35,6 @@
     <app-list-new-article
       [aisleOrder]="aisleOrder()"
       [name]="name()"
-      [pending]="pending()"
       (back)="backToSuggestions()"
       (confirmed)="create($event)"
     />
@@ -64,7 +46,6 @@
       [items]="items()"
       [matches]="matches()"
       [newName]="newName()"
-      [pending]="pending()"
       [query]="query()"
       (created)="creating.set(true)"
       (edited)="editing.set($event)"

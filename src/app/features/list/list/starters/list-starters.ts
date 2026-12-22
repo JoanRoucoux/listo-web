@@ -1,4 +1,4 @@
-import { Component, computed, inject, input, linkedSignal, output, signal } from '@angular/core';
+import { Component, computed, inject, input, linkedSignal, output } from '@angular/core';
 
 import { UiButton } from '@joanroucoux/listo-ui/button';
 import { UiCard } from '@joanroucoux/listo-ui/card';
@@ -11,7 +11,6 @@ import { byUses } from '@core/catalogue/article-search';
 import { CatalogueStore } from '@core/catalogue/catalogue-store';
 import { ShoppingListStore } from '@core/shopping-list/shopping-list-store';
 
-import { ListFeedbackStore } from '../../feedback/list-feedback-store';
 import { ListUnreachable } from '../../unreachable/list-unreachable';
 
 const SHOWN = 10;
@@ -25,14 +24,11 @@ const SHOWN = 10;
 export class ListStarters {
   #catalogue = inject(CatalogueStore);
   #shoppingList = inject(ShoppingListStore);
-  #feedback = inject(ListFeedbackStore);
 
   protected readonly failed = this.#catalogue.failed;
 
   readonly started = input(false);
   readonly done = output<void>();
-
-  readonly #pending = signal<ReadonlySet<string>>(new Set());
 
   readonly #articles = linkedSignal<Article[], Article[]>({
     source: this.#catalogue.articles,
@@ -46,7 +42,6 @@ export class ListStarters {
       article,
       fill: `var(--${aisleTone(article.aisle)})`,
       itemId: items.find((item) => item.articleId === article.id)?.id,
-      pending: this.#pending().has(article.id),
     }));
   });
 
@@ -54,27 +49,11 @@ export class ListStarters {
     this.#catalogue.reload();
   }
 
-  protected async toggle(article: Article, itemId: string | undefined): Promise<void> {
-    this.#mark(article.id, true);
+  protected toggle(article: Article, itemId: string | undefined): void {
     if (itemId) {
-      if ((await this.#shoppingList.remove(itemId)) === 'failed') {
-        this.#feedback.failed();
-      }
+      this.#shoppingList.remove(itemId);
     } else {
-      this.#feedback.report(await this.#shoppingList.add({ articleId: article.id, quantity: article.usualQuantity }));
+      this.#shoppingList.add({ articleId: article.id, quantity: article.usualQuantity });
     }
-    this.#mark(article.id, false);
-  }
-
-  #mark(articleId: string, pending: boolean): void {
-    this.#pending.update((current) => {
-      const next = new Set(current);
-      if (pending) {
-        next.add(articleId);
-      } else {
-        next.delete(articleId);
-      }
-      return next;
-    });
   }
 }

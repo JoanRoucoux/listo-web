@@ -9,15 +9,16 @@ import type { ListItem } from '@core/api-client/listoAPI.schemas';
 import { aisleTone } from '@core/catalogue/aisle-tones';
 import { formatQuantity } from '@core/catalogue/quantity-format';
 import type { ListSection } from '@core/shopping-list/list-rules';
-import type { BusyKind } from '@core/shopping-list/shopping-list-store';
 
 import { ListHint } from '../hint/list-hint';
+import { SameRowClick } from '../same-row/same-row-click';
 
 @Component({
   selector: 'app-list-sections',
   imports: [ListHint, TranslocoPipe, UiAisleBand, UiItemRow, UiSwipeRow],
   templateUrl: './list-sections.html',
   host: { class: 'block' },
+  hostDirectives: [SameRowClick],
 })
 export class ListSections {
   #translocoService = inject(TranslocoService);
@@ -26,7 +27,6 @@ export class ListSections {
   readonly shopping = input(false);
   readonly allTaken = input(false);
   readonly memberId = input<string>();
-  readonly busy = input.required<ReadonlyMap<string, BusyKind>>();
 
   readonly taken = output<ListItem>();
   readonly edited = output<ListItem>();

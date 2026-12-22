@@ -9,6 +9,7 @@ import { vi } from 'vitest';
 
 import { CatalogueStore } from '@core/catalogue/catalogue-store';
 import { SessionStore } from '@core/session/session-store';
+import { ShoppingListStore } from '@core/shopping-list/shopping-list-store';
 
 import type { FakeApi, Reply } from '@shared/testing/fake-api';
 import { article, listApi, listItem, sessionStub, shoppingList } from '@shared/testing/list-fixtures';
@@ -105,23 +106,7 @@ describe('ListAddPage, messages and focus', () => {
     await vi.waitFor(() => expect(field()).toHaveFocus());
   });
 
-  it('should not cover a newer search with the confirmation of an older addition', async () => {
-    let release!: (reply: Reply) => void;
-    await renderPage((next) => (release = next.hold(ADD)));
-    await type('houmous');
-    await click(/Nouvel article/);
-    await click('Frais');
-    await click('Ajouter à la liste');
-    await type('x');
-
-    release(added);
-    await vi.waitFor(() => expect(announced()).toHaveTextContent('Houmous'));
-
-    expect(screen.queryByRole('heading', { level: 1 })).not.toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /Nouvel article/ })).toBeInTheDocument();
-  });
-
-  it('should keep a failure that arrives after the screen was left', async () => {
+  it('should keep a refusal that arrives after the screen was left', async () => {
     let release!: (reply: Reply) => void;
     const view = await renderPage((next) => (release = next.hold(ADD)));
     await type('oe');
@@ -129,26 +114,9 @@ describe('ListAddPage, messages and focus', () => {
     await click('Ajouter ×6');
 
     view.fixture.destroy();
-    release('offline');
+    release({ status: 400 });
 
-    await vi.waitFor(() => expect(TestBed.inject(ListFeedbackStore).failure()).toBeDefined());
-  });
-
-  it('should leave the field alone when an older known addition ends during a newer search', async () => {
-    let release!: (reply: Reply) => void;
-    await renderPage((next) => (release = next.hold(ADD)));
-    await type('oe');
-    await click('Ajouter Œufs');
-    await click('Ajouter ×6');
-    await userEvent.click(screen.getByRole('link', { name: 'Fermer' }));
-    await type('x');
-    const close = screen.getByRole('link', { name: 'Fermer' });
-    close.focus();
-
-    release(added);
-    await vi.waitFor(() => expect(announced()).toHaveTextContent('Œufs'));
-
-    expect(close).toHaveFocus();
+    await vi.waitFor(() => expect(TestBed.inject(ShoppingListStore).notice()).toBe('failed'));
   });
 
   it('should give the focus back to the field after removing from the sheet, then after "Annuler"', async () => {

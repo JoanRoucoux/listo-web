@@ -1,6 +1,7 @@
 import { type Page, type Route } from '@playwright/test';
 
 import { type ListState, ME, SAM, answerList, listState } from './listo-list';
+import { fakeStream } from './listo-stream';
 
 type State = 'signed-out' | 'enrolling' | 'without-household' | 'ready';
 type Kind = 'founder' | 'invitation' | 'recovery';
@@ -18,6 +19,7 @@ export type ListoApi = ListState & {
   links: Record<string, { kind: Kind; used: boolean }>;
   recoveryCode: string;
   failing: Set<string>;
+  offline: boolean;
   requests: string[];
 };
 
@@ -34,6 +36,7 @@ export const listoApi = (overrides: Partial<ListoApi> = {}): ListoApi => ({
   links: { 'founder-token': { kind: 'founder', used: false } },
   recoveryCode: '4F7K-2QMD-9XHT',
   failing: new Set(),
+  offline: false,
   requests: [],
   ...listState(),
   ...overrides,
@@ -203,7 +206,7 @@ const answer = async (api: ListoApi, route: Route): Promise<void> => {
   const key = `${request.method()} ${path}`;
   api.requests.push(key);
 
-  if (api.failing.delete(key)) {
+  if (api.offline || api.failing.delete(key)) {
     return route.abort('connectionfailed');
   }
 
@@ -215,6 +218,7 @@ const answer = async (api: ListoApi, route: Route): Promise<void> => {
 };
 
 export const mockListoApi = async (page: Page, api: ListoApi): Promise<ListoApi> => {
+  await fakeStream(page);
   await page.route('**/api/**', (route) => answer(api, route));
   return api;
 };

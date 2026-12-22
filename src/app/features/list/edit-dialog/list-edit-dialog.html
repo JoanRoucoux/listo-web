@@ -1,4 +1,4 @@
-<ui-sheet appUpdateHold [dismissible]="!pending()" [title]="item().name" (closed)="closed.emit()">
+<ui-sheet appUpdateHold [title]="item().name" (closed)="closed.emit()">
   <div class="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1">
     <ui-aisle-tag variant="dot" [aisle]="tone()" />
     <span class="type-small text-(--muted)">{{
@@ -13,21 +13,10 @@
     [value]="quantity()"
     (valueChange)="quantity.set($event)"
   />
-  @if (failed()) {
-    <ui-alert class="mb-3">{{ 'list.unreachable' | transloco }}</ui-alert>
-  }
-  <button type="button" ui-button uiSheetActions [block]="true" [disabled]="pending()" (click)="save()">
+  <button type="button" ui-button uiSheetActions [block]="true" (click)="save()">
     {{ 'list.edit.save' | transloco: { quantity: shownQuantity() } }}
   </button>
-  <button
-    type="button"
-    ui-button
-    uiSheetActions
-    variant="secondary"
-    [block]="true"
-    [disabled]="pending()"
-    (click)="remove()"
-  >
+  <button type="button" ui-button uiSheetActions variant="secondary" [block]="true" (click)="remove()">
     {{ 'list.edit.remove' | transloco }}
   </button>
 </ui-sheet>

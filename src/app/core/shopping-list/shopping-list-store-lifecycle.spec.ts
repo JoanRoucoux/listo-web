@@ -70,25 +70,27 @@ describe('ShoppingListStore lifecycle', () => {
     api.on(LIST, { body: list(3, [item('i1'), item('i2', { aisle: 'grocery' })]) });
     api.on(STORE, { body: SHOP });
     TestBed.configureTestingModule({
-      providers: [provideHttpClient(), { provide: SessionStore, useValue: { status } }],
+      providers: [provideHttpClient(), { provide: SessionStore, useValue: { status, member: signal(ME) } }],
     });
   });
 
+  const settled = async (): Promise<void> => vi.waitFor(() => expect(store.pending()).toBe(0));
+
   afterEach(() => vi.unstubAllGlobals());
 
-  it('should mark an item busy while its write is pending, and hold the updates', async () => {
+  it('should hold the updates while a write waits, and queue the next one behind it', async () => {
     await ready();
     const release = api.hold(TAKE);
+    api.on(CHANGE, { body: { listId: 'l1', revision: 5, item: item('i1', { quantity: 2 }) } });
 
-    const writing = store.take('i1', true);
+    store.take('i1', true);
+    store.change('i1', 2);
 
-    expect(store.busy().get('i1')).toBe('take');
     expect(TestBed.inject(UpdateHold).held()).toBe(true);
-    await expect(store.change('i1', 2)).resolves.toBe('busy');
     expect(api.routes()).not.toContain(CHANGE);
     release({ body: { listId: 'l1', revision: 4, item: item('i1') } });
-    await writing;
-    expect(store.busy().size).toBe(0);
+    await settled();
+    expect(api.routes()).toContain(CHANGE);
     expect(TestBed.inject(UpdateHold).held()).toBe(false);
   });
 
@@ -140,32 +142,35 @@ describe('ShoppingListStore lifecycle', () => {
   it('should empty itself when the session stops being ready, and drop late answers', async () => {
     await ready();
     const release = api.hold(TAKE);
-    const writing = store.take('i1', true);
+    store.take('i1', true);
 
     status.set('signed-out');
     TestBed.tick();
     release({ body: { listId: 'l1', revision: 4, item: item('i1') } });
-    await writing;
+    await new Promise((resolve) => setTimeout(resolve));
 
     expect(store.list()).toBeUndefined();
     expect(store.store()).toBeUndefined();
+    expect(store.pending()).toBe(0);
     comeBack();
     expect(reads()).toBe(1);
   });
 
   it.each([
-    ['a completion', (): Promise<unknown> => store.finish('l1', []), FINISH, { body: list(0, [], { id: 'l2' }) }],
-    ['an addition', (): Promise<unknown> => store.add({ articleId: 'a', quantity: 1 }), ADD, { body: {} }],
-    ['a read', (): Promise<unknown> => store.load(), LIST, 'offline' as const],
+    ['a completion', (): unknown => store.finish('l1', []), FINISH, { body: list(0, [], { id: 'l2' }) }],
+    ['an addition', (): unknown => store.add({ articleId: 'a', quantity: 1 }), ADD, { body: {} }],
+    ['a read', (): unknown => store.load(), LIST, 'offline' as const],
   ])('should drop %s that the session outlived', async (_name, ask, route, reply) => {
     await ready();
     const release = api.hold(route);
     const asked = ask();
+    await vi.waitFor(() => expect(api.routes()).toContain(route));
 
     status.set('signed-out');
     TestBed.tick();
     release(reply);
     await asked;
+    await new Promise((resolve) => setTimeout(resolve));
 
     expect(store.list()).toBeUndefined();
     expect(store.failure()).toBe(false);
@@ -175,7 +180,8 @@ describe('ShoppingListStore lifecycle', () => {
     store = TestBed.inject(ShoppingListStore);
     api.on(ADD, { body: { listId: 'l1', revision: 4, item: item('i3') } });
 
-    await store.add({ articleId: 'a-i3', quantity: 1 });
+    store.add({ articleId: 'a-i3', quantity: 1 });
+    await settled();
 
     expect(names()).toEqual(['i1', 'i2']);
   });
@@ -206,5 +212,43 @@ describe('ShoppingListStore lifecycle', () => {
 
     expect(store.list()).toMatchObject({ id: 'l2', revision: 0 });
     expect(store.notice()).toBeUndefined();
+  });
+
+  it('should finish once the queue is empty, with the ids of the server', async () => {
+    await ready();
+    const release = api.hold(TAKE);
+    api.on(FINISH, { body: list(0, [], { id: 'l2' }) });
+    store.take('i1', true);
+
+    const finishing = store.finish('l1', ['i2']);
+    await new Promise((resolve) => setTimeout(resolve));
+    expect(api.routes()).not.toContain(FINISH);
+    release({ body: { listId: 'l1', revision: 4, item: item('i1') } });
+
+    await expect(finishing).resolves.toMatchObject({ id: 'l2' });
+    expect(api.calls.find(({ route }) => route === FINISH)?.body).toEqual({ listId: 'l1', forgottenItemIds: ['i2'] });
+  });
+
+  it('should not finish while a write waits for the network', async () => {
+    await ready();
+    api.on(TAKE, 'offline');
+    store.take('i1', true);
+
+    await expect(store.finish('l1', [])).resolves.toBeUndefined();
+
+    expect(api.routes()).not.toContain(FINISH);
+  });
+
+  it('should forget the writes of a session that ended', async () => {
+    await ready();
+    api.on(TAKE, 'offline');
+    store.take('i1', true);
+    await vi.waitFor(() => expect(store.offline()).toBe(true));
+
+    status.set('signed-out');
+    TestBed.tick();
+
+    expect(store.pending()).toBe(0);
+    expect(store.offline()).toBe(false);
   });
 });

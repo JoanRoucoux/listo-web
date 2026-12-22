@@ -12,6 +12,7 @@ export class ListFinishDialogStore {
   readonly list = this.#shoppingList.list;
   readonly trolley = this.#shoppingList.trolley;
   readonly sections = this.#shoppingList.sections;
+  readonly offline = this.#shoppingList.offline;
 
   async finish(listId: string, forgottenItemIds: string[]): Promise<void> {
     this.pending.set(true);

@@ -6,19 +6,20 @@ import { TranslocoPipe } from '@jsverse/transloco';
 
 import type { ListItem } from '@core/api-client/listoAPI.schemas';
 import { aisleTone } from '@core/catalogue/aisle-tones';
-import type { BusyKind } from '@core/shopping-list/shopping-list-store';
+
+import { SameRowClick } from '../same-row/same-row-click';
 
 @Component({
   selector: 'app-list-trolley',
   imports: [TranslocoPipe, UiButton, UiSticker],
   templateUrl: './list-trolley.html',
   host: { class: 'block' },
+  hostDirectives: [SameRowClick],
 })
 export class ListTrolley {
   readonly items = input.required<ListItem[]>();
   readonly memberId = input<string>();
   readonly freshId = input<string>();
-  readonly busy = input.required<ReadonlyMap<string, BusyKind>>();
 
   readonly putBack = output<ListItem>();
   readonly finished = output<void>();

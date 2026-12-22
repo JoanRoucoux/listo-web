@@ -8,8 +8,7 @@ import { ShoppingListStore } from '@core/shopping-list/shopping-list-store';
 
 import { SAM, article, shoppingList, takenBy } from '@shared/testing/list-fixtures';
 
-import { ListFeedbackStore } from '../feedback/list-feedback-store';
-import { ADD, APPLES, LIST, MILK, UNREACHABLE, listPageHarness } from './list-page-harness';
+import { ADD, APPLES, LIST, MILK, REFUSED, listPageHarness } from './list-page-harness';
 
 const DELETE = 'DELETE /api/list/items/milk';
 const PATCH = 'PATCH /api/list/items/milk';
@@ -43,26 +42,21 @@ describe('ListPage, messages and focus', () => {
   it.each([
     ['Retirer de la liste', DELETE],
     ['Enregistrer 1 L', PATCH],
-  ])('should neither close nor announce when "%s" meets a busy row', async (action, route) => {
-    await renderPage([MILK, APPLES], {}, (next) => void next.hold(TAKE));
-    await click(/^Lait\s*1,5 L$/);
+  ])('should close on "%s" and send it behind the write that waits', async (action, route) => {
+    let release!: () => void;
+    await renderPage([MILK, APPLES], {}, (next) => {
+      const held = next.hold(TAKE);
+      release = () => held(change(2, { ...MILK, ...takenBy(SAM) }, STARTED.startedAt));
+      next.on(route, change(3, { ...MILK, quantity: 100 }));
+    });
+    await click(/^Pommes/).catch(() => undefined);
     await click('Modifier Lait');
     await userEvent.click(screen.getByRole('radio', { name: '1 L' }));
 
     await click(action);
 
-    expect(screen.getByRole('dialog', { name: 'Lait' })).toBeInTheDocument();
-    expect(screen.queryByText('Vous avez retiré Lait')).not.toBeInTheDocument();
-    expect(harness.api().routes()).not.toContain(route);
-  });
-
-  it('should not announce the removal of a busy row', async () => {
-    await renderPage([MILK], {}, (next) => void next.hold(TAKE));
-    await click(/^Lait\s*1,5 L$/);
-
-    await click('Retirer Lait');
-
-    expect(screen.queryByText('Vous avez retiré Lait')).not.toBeInTheDocument();
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    release();
   });
 
   it('should drop the undo and say that the list was finished elsewhere', async () => {
@@ -76,51 +70,51 @@ describe('ListPage, messages and focus', () => {
     expect(screen.queryByRole('button', { name: 'Annuler' })).not.toBeInTheDocument();
   });
 
-  it('should replace the notice with the message of a later failure', async () => {
+  it('should replace the notice with the message of a later refusal', async () => {
     await renderPage([MILK]);
     await newList();
-    harness.api().on(ADD, 'offline');
-    await TestBed.inject(ShoppingListStore).add({ articleId: 'a', quantity: 1 });
     harness.api().on(LIST, { body: shoppingList([MILK], { id: 'l2', revision: 1 }) });
     await TestBed.inject(ShoppingListStore).load();
-    harness.api().on(DELETE, 'offline');
+    harness.api().on(DELETE, { status: 400 });
 
     await click('Retirer Lait');
 
-    expect(await screen.findByText(UNREACHABLE)).toBeInTheDocument();
+    expect(await screen.findByText(REFUSED)).toBeInTheDocument();
     expect(screen.queryByText(FINISHED)).not.toBeInTheDocument();
   });
 
-  it('should forget a failure after the next write that succeeds', async () => {
+  it('should forget a refusal at the next write', async () => {
     await renderPage([MILK, APPLES], {}, (next) => {
-      next.on(DELETE, 'offline');
+      next.on(DELETE, { status: 400 });
       next.on('PUT /api/list/items/apples/taken', change(2, { ...APPLES, ...takenBy(SAM) }, STARTED.startedAt));
     });
     await click('Retirer Lait');
-    await screen.findByText(UNREACHABLE);
+    await screen.findByText(REFUSED);
 
     await click(/^Pommes/);
 
     await screen.findByRole('button', { name: /Remettre\s*Pommes/ });
-    expect(screen.queryByText(UNREACHABLE)).not.toBeInTheDocument();
+    expect(screen.queryByText(REFUSED)).not.toBeInTheDocument();
   });
 
-  it('should send one mutation id when a chip is tapped again after a lost answer', async () => {
+  it('should unpick a chip that waits for the network, and add once', async () => {
     await renderPage([], { first: true }, (next) => {
       next.on('GET /api/articles', { body: [article('a1', 'Lait')] });
       next.on(ADD, 'offline');
     });
     await click('Lait');
-    await screen.findByText(UNREACHABLE);
+    const chip = screen.getByRole('button', { name: 'Lait' });
+    expect(chip).toHaveAttribute('aria-pressed', 'true');
 
     await click('Lait');
 
-    const ids = harness
-      .api()
-      .calls.filter(({ route }) => route === ADD)
-      .map((call) => (call.body as { mutationId: string }).mutationId);
-    expect(ids).toHaveLength(2);
-    expect(ids[1]).toBe(ids[0]);
+    expect(chip).toHaveAttribute('aria-pressed', 'false');
+    expect(
+      harness
+        .api()
+        .routes()
+        .filter((route) => route === ADD),
+    ).toHaveLength(1);
     expect(body(ADD)).toBeDefined();
   });
 
@@ -155,31 +149,15 @@ describe('ListPage, messages and focus', () => {
         await click('Retirer de la liste');
       },
     ],
-  ])('should keep a failure that arrives after leaving while %s', async (_case, route, act) => {
-    let release!: (reply: 'offline') => void;
+  ])('should keep a refusal that arrives after leaving while %s', async (_case, route, act) => {
+    let release!: (reply: { status: number }) => void;
     const leave = await renderPage([MILK], {}, (next) => (release = next.hold(route)));
     await act();
 
     leave();
-    release('offline');
+    release({ status: 400 });
 
-    await vi.waitFor(() => expect(TestBed.inject(ListFeedbackStore).failure()).toBeDefined());
-  });
-
-  it('should ignore a write that succeeds after leaving', async () => {
-    let release!: () => void;
-    const leave = await renderPage([MILK], {}, (next) => {
-      const held = next.hold(DELETE);
-      release = () => held(change(2));
-    });
-    await click('Modifier Lait');
-    await click('Retirer de la liste');
-
-    leave();
-    release();
-
-    await vi.waitFor(() => expect(TestBed.inject(ShoppingListStore).total()).toBe(0));
-    expect(TestBed.inject(ListFeedbackStore).failure()).toBeUndefined();
+    await vi.waitFor(() => expect(TestBed.inject(ShoppingListStore).notice()).toBe('failed'));
   });
 
   it('should not look for a row once left', async () => {
@@ -219,50 +197,17 @@ describe('ListPage, messages and focus', () => {
     expect(screen.queryByText(FINISHED)).not.toBeInTheDocument();
   });
 
-  it('should keep a failure when a write started before it succeeds', async () => {
-    let release!: () => void;
-    await renderPage([MILK, APPLES], {}, (next) => {
-      const held = next.hold(TAKE);
-      release = () => held(change(2, { ...MILK, ...takenBy(SAM) }, STARTED.startedAt));
-      next.on('DELETE /api/list/items/apples', 'offline');
-    });
-    await click(/^Lait\s*1,5 L$/);
-    await click('Retirer Pommes');
-    await screen.findByText(UNREACHABLE);
+  it('should not look for a row when a reload ends after leaving', async () => {
+    const leave = await renderPage([MILK]);
+    harness.api().on(LIST, 'offline');
+    await TestBed.inject(ShoppingListStore).load();
+    const release = harness.api().hold(LIST);
+    await click('Réessayer');
 
-    release();
+    leave();
+    release({ body: shoppingList([MILK]) });
 
-    await screen.findByRole('button', { name: /Remettre\s*Lait/ });
-    expect(screen.getByText(UNREACHABLE)).toBeInTheDocument();
-  });
-
-  it('should keep the retry of a lost addition when another write succeeds', async () => {
-    await renderPage([MILK, APPLES], {}, (next) => {
-      next.on(DELETE, change(2));
-      next.on(ADD, 'offline');
-      next.on('PUT /api/list/items/apples/taken', change(3, { ...APPLES, ...takenBy(SAM) }, STARTED.startedAt));
-    });
-    await click('Retirer Lait');
-    await click('Annuler');
-    await screen.findByRole('button', { name: 'Réessayer' });
-
-    await click(/^Pommes/);
-
-    await screen.findByRole('button', { name: /Remettre\s*Pommes/ });
-    expect(screen.getByRole('button', { name: 'Réessayer' })).toBeInTheDocument();
-  });
-
-  it('should drop the message of a lost addition once the same one succeeds', async () => {
-    await renderPage([], { first: true }, (next) => {
-      next.on('GET /api/articles', { body: [article('a-milk', 'Lait')] });
-      next.on(ADD, 'offline', change(2, MILK));
-    });
-    await click('Lait');
-    await screen.findByText(UNREACHABLE);
-
-    await click('Lait');
-
-    await vi.waitFor(() => expect(screen.queryByText(UNREACHABLE)).not.toBeInTheDocument());
+    await vi.waitFor(() => expect(TestBed.inject(ShoppingListStore).failure()).toBe(false));
   });
 
   it('should drop the undo once the article is on the list again', async () => {
