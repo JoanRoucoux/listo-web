@@ -23,6 +23,42 @@ const collectConsoleErrors = (page: Page): string[] => {
 const mockSession = (page: Page, status: number): Promise<unknown> =>
   page.route('**/api/session', (route) => route.fulfill({ status, json: { status } }));
 
+const rendered = (page: Page): Promise<unknown> =>
+  page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+
+const expectCentredLogo = async (page: Page): Promise<void> => {
+  const viewport = page.viewportSize() as { width: number; height: number };
+  await expect
+    .poll(async () => {
+      const box = await page.getByRole('heading', { level: 1 }).locator('span').boundingBox();
+      if (!box) {
+        return undefined;
+      }
+      return {
+        horizontally: Math.abs(box.x + box.width / 2 - viewport.width / 2) <= 2,
+        vertically: Math.abs(box.y + box.height / 2 - viewport.height / 2) <= 2,
+      };
+    })
+    .toEqual({ horizontally: true, vertically: true });
+};
+
+const expectAlertBelowLogo = async (page: Page): Promise<void> => {
+  const logo = await page.getByRole('heading', { level: 1 }).boundingBox();
+  const alert = await page.getByRole('alert').boundingBox();
+  const viewport = page.viewportSize() as { width: number; height: number };
+
+  expect(alert?.y).toBeGreaterThan((logo?.y ?? Infinity) + (logo?.height ?? 0));
+  expect((alert?.y ?? Infinity) + (alert?.height ?? 0)).toBeLessThanOrEqual(viewport.height);
+};
+
+const returnToApp = (page: Page): Promise<void> =>
+  page.evaluate(() => {
+    for (const state of ['hidden', 'visible']) {
+      Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => state });
+      document.dispatchEvent(new Event('visibilitychange'));
+    }
+  });
+
 const overflows = (page: Page): Promise<boolean> =>
   page.evaluate(() =>
     [document.documentElement, document.querySelector('main')].some(
@@ -40,17 +76,38 @@ for (const { state, status, alerts } of [
     const answered = page.waitForResponse('**/api/session');
 
     await page.goto('/');
-    await answered;
+    await (await answered).finished();
+    await rendered(page);
 
     await expect(page.getByRole('heading', { level: 1, name: 'Listo' })).toBeVisible();
     await expect(page.getByRole('alert')).toHaveCount(alerts);
     if (alerts) {
       await expect(page.getByRole('alert')).toHaveText(UNREACHABLE);
     }
-    expect(await overflows(page)).toBe(false);
-    await page.setViewportSize({ width: 320, height: 568 });
-    expect(await overflows(page)).toBe(false);
+    for (const size of [
+      { width: 390, height: 844 },
+      { width: 320, height: 568 },
+    ]) {
+      await page.setViewportSize(size);
+      expect(await overflows(page)).toBe(false);
+      await expectCentredLogo(page);
+      if (alerts) {
+        await expectAlertBelowLogo(page);
+      }
+    }
     await expectNoAccessibilityViolations(page);
     expect(errors).toEqual([]);
   });
 }
+
+test('leaves the unreachable state when the app comes back', async ({ page }) => {
+  let status = 503;
+  await page.route('**/api/session', (route) => route.fulfill({ status, json: { status } }));
+  await page.goto('/');
+  await expect(page.getByRole('alert')).toHaveText(UNREACHABLE);
+
+  status = 401;
+  await returnToApp(page);
+
+  await expect(page.getByRole('alert')).toHaveCount(0);
+});

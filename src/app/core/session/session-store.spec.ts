@@ -1,3 +1,4 @@
+import { DOCUMENT } from '@angular/common';
 import { type HttpInterceptorFn, provideHttpClient, withInterceptors } from '@angular/common/http';
 import { provideZonelessChangeDetection } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
@@ -47,7 +48,10 @@ describe('SessionStore', () => {
     vi.stubGlobal('fetch', fetchStub);
   });
 
-  afterEach(() => vi.unstubAllGlobals());
+  afterEach(() => {
+    Reflect.deleteProperty(TestBed.inject(DOCUMENT), 'visibilityState');
+    vi.unstubAllGlobals();
+  });
 
   it('should be loading until the API answers', () => {
     fetchStub.mockReturnValue(new Promise(() => undefined));
@@ -94,14 +98,59 @@ describe('SessionStore', () => {
     expect(logger.warn).toHaveBeenCalledOnce();
   });
 
-  it('should ask again on reload()', async () => {
-    fetchStub.mockImplementationOnce(() => answer(503, '')).mockImplementation(signedOut);
+  const changeVisibility = (visibility: DocumentVisibilityState): void => {
+    const document = TestBed.inject(DOCUMENT);
+    Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => visibility });
+    document.dispatchEvent(new Event('visibilitychange'));
+  };
+
+  const heldAnswer = (): { respond: () => Promise<Response>; release: (response: Promise<Response>) => void } => {
+    let release: (response: Promise<Response>) => void = () => undefined;
+    const pending = new Promise<Response>((resolve) => (release = resolve));
+    return { respond: () => pending, release };
+  };
+
+  it('should stay unreachable until the answer to reload() arrives', async () => {
+    const retry = heldAnswer();
+    fetchStub.mockImplementationOnce(() => answer(503, '')).mockImplementation(retry.respond);
     const store = createStore();
     await settledStatus(store, 'unreachable');
 
     store.reload();
+    TestBed.tick();
 
-    expect(store.status()).toBe('loading');
+    await vi.waitFor(() => expect(fetchStub).toHaveBeenCalledTimes(2));
+    expect(store.status()).toBe('unreachable');
+    retry.release(signedOut());
     await settledStatus(store, 'signed-out');
+  });
+
+  it('should ask again when the app comes back while unreachable', async () => {
+    fetchStub.mockImplementationOnce(() => answer(503, '')).mockImplementation(signedOut);
+    const store = createStore();
+    await settledStatus(store, 'unreachable');
+
+    changeVisibility('hidden');
+    TestBed.tick();
+    expect(fetchStub).toHaveBeenCalledOnce();
+    changeVisibility('visible');
+
+    await settledStatus(store, 'signed-out');
+    expect(fetchStub).toHaveBeenCalledTimes(2);
+  });
+
+  it.each([
+    ['signed-in', signedIn],
+    ['signed-out', signedOut],
+  ])('should not ask again when the app comes back while %s', async (status, respond) => {
+    fetchStub.mockImplementation(respond);
+    const store = createStore();
+    await settledStatus(store, status);
+
+    changeVisibility('visible');
+    TestBed.tick();
+
+    expect(fetchStub).toHaveBeenCalledOnce();
+    expect(store.status()).toBe(status);
   });
 });

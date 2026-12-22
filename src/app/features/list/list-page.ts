@@ -10,6 +10,7 @@ import { SessionStore } from '@core/session/session-store';
   selector: 'app-list-page',
   imports: [TranslocoPipe, UiAlert, UiLogo],
   templateUrl: './list-page.html',
+  host: { class: 'block h-full' },
 })
 export class ListPage {
   #sessionStore = inject(SessionStore);

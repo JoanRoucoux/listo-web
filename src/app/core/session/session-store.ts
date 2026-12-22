@@ -1,6 +1,9 @@
+import { DOCUMENT } from '@angular/common';
 import { HttpContext, HttpErrorResponse } from '@angular/common/http';
-import { Injectable, type Signal, computed, inject } from '@angular/core';
-import { rxResource } from '@angular/core/rxjs-interop';
+import { Injectable, type Signal, computed, inject, linkedSignal } from '@angular/core';
+import { rxResource, takeUntilDestroyed } from '@angular/core/rxjs-interop';
+
+import { filter, fromEvent } from 'rxjs';
 
 import { SessionService } from '@core/api-client/session/session.service';
 import { IS_PROBE } from '@core/interceptors/error-handler-interceptor';
@@ -14,13 +17,14 @@ const TIMEOUT_MS = 10_000;
 })
 export class SessionStore {
   #sessionService = inject(SessionService);
+  #document = inject(DOCUMENT);
 
   #session = rxResource({
     stream: () =>
       this.#sessionService.getSession({ context: new HttpContext().set(IS_PROBE, true), timeout: TIMEOUT_MS }),
   });
 
-  readonly status: Signal<SessionStatus> = computed(() => {
+  readonly #answer: Signal<SessionStatus> = computed(() => {
     if (this.#session.isLoading()) {
       return 'loading';
     }
@@ -30,6 +34,20 @@ export class SessionStore {
     }
     return error instanceof HttpErrorResponse && error.status === 401 ? 'signed-out' : 'unreachable';
   });
+
+  readonly status: Signal<SessionStatus> = linkedSignal<SessionStatus, SessionStatus>({
+    source: this.#answer,
+    computation: (answer, previous) => (answer === 'loading' ? (previous?.value ?? answer) : answer),
+  }).asReadonly();
+
+  constructor() {
+    fromEvent(this.#document, 'visibilitychange')
+      .pipe(
+        filter(() => this.#document.visibilityState === 'visible' && this.status() === 'unreachable'),
+        takeUntilDestroyed(),
+      )
+      .subscribe(() => this.reload());
+  }
 
   reload(): void {
     this.#session.reload();
