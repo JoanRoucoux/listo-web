@@ -255,19 +255,18 @@ export class LinkStore {
     if (status === 'ready' || status === 'without-household') {
       return homeOf(status);
     }
-    if (this.preview()) {
-      await this.#recover(isOver || isKeyMissing ? 'passkey' : 'unreachable');
+    if (!isOver && !isKeyMissing) {
+      this.error.set('unreachable');
+      this.view.set('finish');
+    } else if (this.preview()) {
+      await this.#recover('passkey');
     } else if (status === 'signed-out' && !isUnusable(error)) {
       return ENROLMENT_PATHS.signIn;
     } else if (isOver) {
       this.view.set('expired');
     } else {
-      this.error.set(isKeyMissing ? 'passkey' : 'unreachable');
-      if (isKeyMissing) {
-        this.#showResume();
-      } else {
-        this.view.set('finish');
-      }
+      this.error.set('passkey');
+      this.#showResume();
     }
     return undefined;
   }

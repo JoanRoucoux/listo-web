@@ -125,21 +125,27 @@ describe('LinkPage failures', () => {
     expect(await page.code()).toBeInTheDocument();
   });
 
-  it.each([
-    ['cannot be reached', 'offline' as const, OFFLINE_TEXT],
-    [
-      'finds no passkey',
-      { status: 422, body: { code: 'passkey-missing' } },
-      'La clé d’accès n’a pas pu être créée. Réessayez.',
-    ],
-  ])('should keep the form when the completion %s', async (_, reply, message) => {
-    page.api.on(COMPLETION, reply);
+  it('should keep the form when the completion finds no passkey', async () => {
+    page.api.on(COMPLETION, { status: 422, body: { code: 'passkey-missing' } });
     await page.render();
 
     await page.submit();
 
-    expect(await screen.findByRole('alert')).toHaveTextContent(message);
+    expect(await screen.findByRole('alert')).toHaveTextContent('La clé d’accès n’a pas pu être créée. Réessayez.');
     expect(await page.createButton()).toBeEnabled();
+  });
+
+  it('should only finish again after a completion that could not be reached', async () => {
+    page.api.on(COMPLETION, 'offline', { body: { code: '4F7K-2QMD-9XHT' } });
+    await page.render();
+
+    await page.submit();
+    expect(await screen.findByRole('alert')).toHaveTextContent(OFFLINE_TEXT);
+    await userEvent.click(screen.getByRole('button', { name: 'Réessayer' }));
+
+    expect(await page.code()).toBeInTheDocument();
+    expect(page.register).toHaveBeenCalledOnce();
+    expect(page.api.routes()).toEqual([PREVIEW, START, COMPLETION, COMPLETION]);
   });
 
   it('should ask again when the preview cannot be reached', async () => {
@@ -152,14 +158,14 @@ describe('LinkPage failures', () => {
     expect(await page.createButton()).toBeInTheDocument();
   });
 
-  it('should keep the invitation on screen when neither call can be reached', async () => {
+  it('should keep the invitation on screen when no passkey is found and the preview cannot be reached', async () => {
     page.api.on(PREVIEW, { body: { kind: 'founder' } }, 'offline');
-    page.api.on(COMPLETION, 'offline');
+    page.api.on(COMPLETION, { status: 422, body: { code: 'passkey-missing' } });
     await page.render();
 
     await page.submit();
 
-    expect(await screen.findByRole('alert')).toHaveTextContent(OFFLINE_TEXT);
+    expect(await screen.findByRole('alert')).toHaveTextContent('La clé d’accès n’a pas pu être créée. Réessayez.');
     expect(await page.createButton()).toBeEnabled();
   });
 

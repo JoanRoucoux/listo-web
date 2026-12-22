@@ -187,7 +187,7 @@ paths:
     delete:
       tags: [Account]
       operationId: deletePasskey
-      summary: Delete a passkey and end every other session of the member
+      summary: Delete a passkey and end every other session of the member, and this one too when that passkey opened it
       parameters:
         - name: passkeyId
           in: path
