@@ -10,11 +10,11 @@
   }
   <div class="mt-5">
     <button
-      icon="face-id"
       type="button"
       ui-button
       [block]="true"
       [disabled]="!supported || pending()"
+      [icon]="passkeyIcon"
       (click)="signIn()"
     >
       {{ (failed() ? 'enrolment.signIn.retry' : 'enrolment.signIn.submit') | transloco }}

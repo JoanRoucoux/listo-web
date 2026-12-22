@@ -1,5 +1,6 @@
 import { provideHttpClient } from '@angular/common/http';
 import { provideZonelessChangeDetection, signal } from '@angular/core';
+import type { ComponentFixture } from '@angular/core/testing';
 import { ActivatedRoute, Router, provideRouter } from '@angular/router';
 
 import { provideTranslocoScope } from '@jsverse/transloco';
@@ -41,6 +42,7 @@ export class LinkPageHarness {
   readonly reload = vi.fn();
   navigate: unknown;
   iosBrowser = false;
+  passkeyIcon: 'face-id' | 'key' = 'key';
 
   constructor() {
     this.api.on(PREVIEW, { body: { kind: 'invitation', inviterFirstName: 'Alex', householdName: 'Maison' } });
@@ -48,10 +50,10 @@ export class LinkPageHarness {
     this.api.on(COMPLETION, { body: { code: '4F7K-2QMD-9XHT' } });
   }
 
-  async render(fragment: string | null = 'secret', supported = true): Promise<void> {
+  async render(fragment: string | null = 'secret', supported = true): Promise<ComponentFixture<LinkPage>> {
     const { register, authenticate, refresh, signOut, copy, enrolment, status } = this;
 
-    await render(LinkPage, {
+    const { fixture } = await render(LinkPage, {
       imports: [getTranslocoTestingModule({ langs: { fr: {}, 'enrolment/fr': french } })],
       providers: [
         provideZonelessChangeDetection(),
@@ -61,7 +63,10 @@ export class LinkPageHarness {
         { provide: ActivatedRoute, useValue: { snapshot: { fragment } } },
         { provide: PasskeyCeremony, useValue: { register, authenticate, isSupported: () => supported } },
         { provide: DeviceLabel, useValue: { for: (name: string) => `iPhone de ${name}` } },
-        { provide: Platform, useValue: { isIosBrowser: () => this.iosBrowser, copy } },
+        {
+          provide: Platform,
+          useValue: { isIosBrowser: () => this.iosBrowser, passkeyIcon: () => this.passkeyIcon, copy },
+        },
         { provide: PageReload, useValue: { reload: this.reload } },
         { provide: SessionStore, useValue: { enrolment, member: this.member, status, refresh, signOut } },
       ],
@@ -69,6 +74,7 @@ export class LinkPageHarness {
         this.navigate = vi.spyOn(testBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
       },
     });
+    return fixture;
   }
 
   createButton(): Promise<HTMLElement> {

@@ -1,7 +1,10 @@
 import { provideHttpClient } from '@angular/common/http';
 import { provideZonelessChangeDetection, signal } from '@angular/core';
+import { type ComponentFixture } from '@angular/core/testing';
+import { By } from '@angular/platform-browser';
 import { Router, provideRouter } from '@angular/router';
 
+import { UiIcon } from '@joanroucoux/listo-ui/icon';
 import { provideTranslocoScope } from '@jsverse/transloco';
 import { render, screen } from '@testing-library/angular';
 import userEvent from '@testing-library/user-event';
@@ -15,15 +18,15 @@ import { getTranslocoTestingModule } from '@shared/testing/transloco-testing';
 import french from '../../../../../public/i18n/enrolment/fr.json';
 import { SignInPage } from './sign-in-page';
 
-const FAILED = 'Face ID n’a pas fonctionné.';
+const FAILED = 'La connexion n’a pas fonctionné.';
 
 describe('SignInPage', () => {
   const authenticate = vi.fn<() => Promise<PasskeyOutcome>>();
   const refresh = vi.fn<() => Promise<SessionStatus>>();
   let navigate: ReturnType<typeof vi.spyOn>;
 
-  const renderPage = async (supported = true): Promise<void> => {
-    await render(SignInPage, {
+  const renderPage = async (supported = true): Promise<ComponentFixture<SignInPage>> => {
+    const { fixture } = await render(SignInPage, {
       imports: [getTranslocoTestingModule({ langs: { fr: {}, 'enrolment/fr': french } })],
       providers: [
         provideZonelessChangeDetection(),
@@ -37,9 +40,11 @@ describe('SignInPage', () => {
         navigate = vi.spyOn(testBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
       },
     });
+    return fixture;
   };
 
-  const button = (name = 'Se connecter avec Face ID'): Promise<HTMLElement> => screen.findByRole('button', { name });
+  const button = (name = 'Se connecter avec ma clé d’accès'): Promise<HTMLElement> =>
+    screen.findByRole('button', { name });
 
   beforeEach(() => {
     authenticate.mockReset().mockResolvedValue('ok');
@@ -52,6 +57,16 @@ describe('SignInPage', () => {
     expect(await button()).toBeEnabled();
     expect(screen.getByRole('link', { name: 'Utiliser le code de secours' })).toHaveAttribute('href', '/recovery');
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+
+  it.each([
+    ['Mozilla/5.0 (iPhone; CPU iPhone OS 26_0 like Mac OS X)', 'face-id'],
+    ['Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)', 'key'],
+  ])('should draw the passkey of the device: %s', async (userAgent, icon) => {
+    vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue(userAgent);
+    const fixture = await renderPage();
+
+    expect(fixture.debugElement.query(By.directive(UiIcon)).componentInstance.name()).toBe(icon);
   });
 
   it('should open the screen of the session once signed in', async () => {
@@ -70,7 +85,7 @@ describe('SignInPage', () => {
     await userEvent.click(await button());
 
     expect(await screen.findByRole('alert')).toHaveTextContent(FAILED);
-    await userEvent.click(await button('Réessayer avec Face ID'));
+    await userEvent.click(await button('Réessayer avec ma clé d’accès'));
     await vi.waitFor(() => expect(navigate).toHaveBeenCalledWith('/'));
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });

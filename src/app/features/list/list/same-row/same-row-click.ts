@@ -2,19 +2,28 @@ import { DOCUMENT } from '@angular/common';
 import { Directive, ElementRef, inject } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 
-import { fromEvent } from 'rxjs';
+import { fromEvent, merge, switchMap, takeUntil, timer } from 'rxjs';
 
 const rowOf = (target: EventTarget | null): string | undefined =>
   (target as Element).closest<HTMLElement>('[data-row]')?.dataset['row'];
+
+const PRESS_MS = 700;
 
 @Directive({ selector: '[appSameRowClick]' })
 export class SameRowClick {
   #pressed: { row: string | undefined } | undefined;
 
   constructor() {
-    fromEvent(inject(DOCUMENT), 'pointerdown', { capture: true })
+    const document = inject(DOCUMENT);
+    const down$ = fromEvent(document, 'pointerdown', { capture: true });
+    const expired$ = fromEvent(document, 'pointerup', { capture: true }).pipe(
+      switchMap(() => timer(PRESS_MS).pipe(takeUntil(down$))),
+    );
+
+    down$.pipe(takeUntilDestroyed()).subscribe(({ target }) => (this.#pressed = { row: rowOf(target) }));
+    merge(expired$, fromEvent(document, 'pointercancel', { capture: true }))
       .pipe(takeUntilDestroyed())
-      .subscribe(({ target }) => (this.#pressed = { row: rowOf(target) }));
+      .subscribe(() => (this.#pressed = undefined));
 
     fromEvent<MouseEvent>(inject<ElementRef<HTMLElement>>(ElementRef).nativeElement, 'click', { capture: true })
       .pipe(takeUntilDestroyed())

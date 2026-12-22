@@ -180,7 +180,8 @@ describe('LinkPage failures', () => {
   });
 
   describe('from a dead link', () => {
-    const signIn = (): Promise<HTMLElement> => screen.findByRole('button', { name: 'Se connecter avec Face ID' });
+    const signIn = (): Promise<HTMLElement> =>
+      screen.findByRole('button', { name: 'Se connecter avec ma clé d’accès' });
 
     it('should sign in with the passkey of the device', async () => {
       await page.render(null);

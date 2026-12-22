@@ -14,6 +14,7 @@ test('adds a known article and a new one', async ({ page }) => {
 
   const field = page.getByRole('textbox', { name: 'Ajouter un article' });
   await expect(field).toBeFocused();
+  await expect(page.getByRole('heading', { level: 1, name: 'Ajouter un article' })).toBeAttached();
   await checkScreen(page);
   await field.fill('crè');
   await expect(page.getByRole('button', { name: 'Ajouter Crème entière' })).toBeVisible();

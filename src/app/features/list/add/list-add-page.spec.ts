@@ -73,6 +73,30 @@ describe('ListAddPage', () => {
     expect(screen.getByRole('link', { name: 'Fermer' })).toHaveAttribute('href', '/');
   });
 
+  it('should name the screen without taking the focus from the field', async () => {
+    await renderPage();
+
+    const heading = screen.getByRole('heading', { level: 1, name: 'Ajouter un article' });
+    expect(heading).toHaveClass('sr-only');
+    expect(field()).toHaveFocus();
+    await type('crè');
+    expect(heading).toBeInTheDocument();
+  });
+
+  it('should leave the only heading to a new article and to its confirmation', async () => {
+    await renderPage();
+
+    await type('houmous');
+    await click(/Nouvel article/);
+    expect(screen.getAllByRole('heading', { level: 1 }).map((heading) => heading.textContent)).toEqual(['Houmous']);
+    await click('Frais');
+    await click('Ajouter à la liste');
+
+    expect(screen.getAllByRole('heading', { level: 1 }).map((heading) => heading.textContent?.trim())).toEqual([
+      'Ajouté au rayon Frais, et rangé là pour les prochaines fois.',
+    ]);
+  });
+
   it('should suggest, highlight and tell what is already on the list', async () => {
     await renderPage([ON_LIST]);
 

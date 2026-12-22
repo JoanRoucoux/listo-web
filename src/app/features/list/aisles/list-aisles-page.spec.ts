@@ -3,7 +3,7 @@ import { TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
 
 import { provideTranslocoScope } from '@jsverse/transloco';
-import { render, screen } from '@testing-library/angular';
+import { fireEvent, render, screen } from '@testing-library/angular';
 import userEvent from '@testing-library/user-event';
 import { vi } from 'vitest';
 
@@ -92,6 +92,24 @@ describe('ListAislesPage', () => {
     await vi.waitFor(() => expect(sent()).toEqual([{ aisles: ['fresh', 'fruits-vegetables', 'grocery'] }]));
     await click('Descendre Frais');
     await vi.waitFor(() => expect(screen.getByRole('button', { name: 'Descendre Frais' })).toHaveFocus());
+  });
+
+  it('should play the arrival of the aisle that moved, each time', async () => {
+    await renderPage((next) => void next.hold(PUT));
+    const row = (): HTMLElement => screen.getByRole('button', { name: 'Monter Frais' }).closest('li')!;
+    const removed = vi.spyOn(DOMTokenList.prototype, 'remove');
+
+    expect(row()).not.toHaveClass('rise');
+    await click('Monter Frais');
+    await vi.waitFor(() => expect(row()).toHaveClass('rise'));
+    removed.mockClear();
+    await click('Descendre Frais');
+
+    await vi.waitFor(() => expect(removed).toHaveBeenCalledWith('rise'));
+    expect(row()).toHaveClass('rise');
+    fireEvent.animationEnd(row());
+    expect(row()).not.toHaveClass('rise');
+    removed.mockRestore();
   });
 
   it('should send together the moves made during a save', async () => {

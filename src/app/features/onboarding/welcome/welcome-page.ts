@@ -40,7 +40,7 @@ const FIRST_AISLES: Aisle[] = ['fruits-vegetables', 'fresh', 'grocery', 'frozen'
   ],
   providers: [KeyboardInset, WelcomeStore],
   templateUrl: './welcome-page.html',
-  host: { class: 'mx-auto flex min-h-full max-w-md flex-col' },
+  host: { class: 'mx-auto flex min-h-full max-w-(--column) flex-col' },
 })
 export class WelcomePage {
   #store = inject(WelcomeStore);

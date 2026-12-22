@@ -14,7 +14,7 @@
       "installMode": "prefetch",
       "updateMode": "prefetch",
       "resources": {
-        "files": ["/media/**", "/**/*.(png|woff2)", "/i18n/**"]
+        "files": ["/media/**", "/**/*.(png|woff2)", "/i18n/**", "!/social.png"]
       }
     }
   ],

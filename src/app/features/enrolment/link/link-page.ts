@@ -13,6 +13,7 @@ import { TranslocoPipe } from '@jsverse/transloco';
 import { fromEvent } from 'rxjs';
 
 import { PageReload } from '@core/page-reload/page-reload';
+import { Platform } from '@core/platform/platform';
 import { UpdateHoldDirective } from '@core/pwa/update-hold-directive';
 
 import { EnrolmentNewCode } from '../new-code/enrolment-new-code';
@@ -50,6 +51,7 @@ export class LinkPage {
   #router = inject(Router);
   #pageReload = inject(PageReload);
 
+  protected readonly passkeyIcon = inject(Platform).passkeyIcon();
   protected readonly supported = this.#store.supported;
   protected readonly view = this.#store.view;
   protected readonly preview = this.#store.preview;

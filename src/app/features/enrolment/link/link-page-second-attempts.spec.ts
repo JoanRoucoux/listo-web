@@ -13,8 +13,8 @@ import {
   linkPageHarness,
 } from './link-page-harness';
 
-const EXISTS = 'Ce téléphone a déjà votre clé d’accès.';
-const CONTINUE = 'Continuer avec Face ID';
+const EXISTS = 'Cet appareil a déjà votre clé d’accès.';
+const CONTINUE = 'Continuer avec ma clé d’accès';
 const LEAVE = 'Revenir à la connexion';
 
 describe('LinkPage second attempts', () => {
