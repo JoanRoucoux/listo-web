@@ -63,7 +63,7 @@ export class RecoveryPage {
   });
 
   constructor() {
-    this.#store.open();
+    void this.#follow(this.#store.open());
   }
 
   protected edit(): void {
@@ -76,11 +76,11 @@ export class RecoveryPage {
   }
 
   protected create(): void {
-    void this.#store.create();
+    void this.#follow(this.#store.create());
   }
 
   protected finish(): void {
-    void this.#store.finish();
+    void this.#follow(this.#store.finish());
   }
 
   protected async acknowledge(): Promise<void> {
@@ -91,6 +91,14 @@ export class RecoveryPage {
   protected async signIn(): Promise<void> {
     if (await this.#store.leave()) {
       await this.#router.navigateByUrl(this.signInPath);
+    }
+  }
+
+  async #follow(destination: Promise<string | undefined>): Promise<void> {
+    const url = await destination;
+
+    if (url) {
+      await this.#router.navigateByUrl(url);
     }
   }
 }

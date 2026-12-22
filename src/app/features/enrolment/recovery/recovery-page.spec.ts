@@ -66,6 +66,7 @@ describe('RecoveryPage', () => {
 
   beforeEach(() => {
     enrolment.set(undefined);
+    member.set({ id: 'm1', firstName: 'Sam' });
     register.mockReset().mockResolvedValue('ok');
     refresh.mockReset().mockResolvedValue('enrolling');
     signOut.mockReset().mockResolvedValue(true);
@@ -302,5 +303,46 @@ describe('RecoveryPage', () => {
 
     expect(await field()).toBeInTheDocument();
     expect(refresh).toHaveBeenCalledOnce();
+  });
+
+  it('should keep the first name for the passkey after the network drops', async () => {
+    resume();
+    register.mockResolvedValue('failed');
+    refresh.mockImplementation(() => {
+      member.set(undefined);
+      return Promise.resolve('unreachable');
+    });
+    await renderPage();
+
+    await userEvent.click(await create());
+    await screen.findByRole('alert');
+    await userEvent.click(await create());
+
+    expect(register.mock.calls).toEqual([['iPhone de Sam'], ['iPhone de Sam']]);
+  });
+
+  it.each([
+    [401, 'ready', '/'],
+    [403, 'without-household', '/welcome'],
+  ] as const)('should go home when a lost completion had gone through (%s)', async (code, status, home) => {
+    resume(true);
+    api.on(COMPLETION, 'offline', { status: code });
+    await renderPage();
+    refresh.mockResolvedValue(status);
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Réessayer' }));
+
+    await vi.waitFor(() => expect(navigate).toHaveBeenCalledWith(home));
+    expect(screen.queryByText(OVER)).not.toBeInTheDocument();
+  });
+
+  it('should still name the device when the session has no member yet', async () => {
+    resume();
+    member.set(undefined);
+    await renderPage();
+
+    await userEvent.click(await create());
+
+    expect(register).toHaveBeenCalledWith('iPhone de ');
   });
 });

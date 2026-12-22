@@ -366,4 +366,19 @@ describe('WelcomePage', () => {
 
     expect(TestBed.inject(UpdateHold).held()).toBe(true);
   });
+
+  it('should show that the first link is being prepared', async () => {
+    const release = api.hold(INVITATION);
+    await renderPage();
+
+    await toInvite();
+
+    expect(screen.getByRole('button', { name: 'Préparation du lien…' })).toBeDisabled();
+    expect(screen.queryByRole('button', { name: 'Partager le lien' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Copier' })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Plus tard' })).toBeEnabled();
+    release({ status: 201, body: { token: 'tok', expiresAt: '2026-12-29T10:00:00Z' } });
+    expect(await screen.findByRole('button', { name: 'Partager le lien' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Préparation du lien…' })).not.toBeInTheDocument();
+  });
 });

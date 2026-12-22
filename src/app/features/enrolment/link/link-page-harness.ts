@@ -8,6 +8,7 @@ import userEvent from '@testing-library/user-event';
 import { vi } from 'vitest';
 
 import type { SessionEnrolment, SessionMember } from '@core/api-client/listoAPI.schemas';
+import { PageReload } from '@core/page-reload/page-reload';
 import { Platform } from '@core/platform/platform';
 import { type SessionStatus, SessionStore } from '@core/session/session-store';
 import { DeviceLabel } from '@core/webauthn/device-label';
@@ -37,6 +38,7 @@ export class LinkPageHarness {
   readonly status = signal<SessionStatus>('signed-out');
   readonly member = signal<SessionMember | undefined>({ id: 'm1', firstName: 'Sam' });
   readonly api: FakeApi = fakeApi();
+  readonly reload = vi.fn();
   navigate: unknown;
   iosBrowser = false;
 
@@ -60,6 +62,7 @@ export class LinkPageHarness {
         { provide: PasskeyCeremony, useValue: { register, authenticate, isSupported: () => supported } },
         { provide: DeviceLabel, useValue: { for: (name: string) => `iPhone de ${name}` } },
         { provide: Platform, useValue: { isIosBrowser: () => this.iosBrowser, copy } },
+        { provide: PageReload, useValue: { reload: this.reload } },
         { provide: SessionStore, useValue: { enrolment, member: this.member, status, refresh, signOut } },
       ],
       configureTestBed: (testBed) => {

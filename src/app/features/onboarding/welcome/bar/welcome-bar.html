@@ -17,6 +17,10 @@
         <button type="button" ui-button [block]="true" [disabled]="inviting()" (click)="retry.emit()">
           {{ 'onboarding.retry' | transloco }}
         </button>
+      } @else {
+        <button type="button" ui-button [block]="true" [disabled]="true">
+          {{ 'onboarding.invite.preparing' | transloco }}
+        </button>
       }
       <button class="self-center" type="button" ui-button variant="text" (click)="later.emit()">
         {{ 'onboarding.invite.later' | transloco }}

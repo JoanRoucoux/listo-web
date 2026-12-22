@@ -1,4 +1,6 @@
+import { DOCUMENT } from '@angular/common';
 import { Component, computed, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormField, form, maxLength, pattern, required } from '@angular/forms/signals';
 import { Router } from '@angular/router';
 
@@ -8,7 +10,9 @@ import { UiField } from '@joanroucoux/listo-ui/field';
 import { UiInput } from '@joanroucoux/listo-ui/input';
 import { UiSheet } from '@joanroucoux/listo-ui/sheet';
 import { TranslocoPipe } from '@jsverse/transloco';
+import { fromEvent } from 'rxjs';
 
+import { PageReload } from '@core/page-reload/page-reload';
 import { UpdateHoldDirective } from '@core/pwa/update-hold-directive';
 
 import { EnrolmentNewCode } from '../new-code/enrolment-new-code';
@@ -44,6 +48,7 @@ const ERROR_KEYS: Record<LinkError, string> = {
 export class LinkPage {
   #store = inject(LinkStore);
   #router = inject(Router);
+  #pageReload = inject(PageReload);
 
   protected readonly supported = this.#store.supported;
   protected readonly view = this.#store.view;
@@ -54,10 +59,10 @@ export class LinkPage {
   protected readonly help = signal(false);
 
   protected readonly errorKey = computed(() => {
-    const error = this.error();
+    const error = this.#store.failure() ?? this.error();
     return error && ERROR_KEYS[error];
   });
-  protected readonly member = this.#store.member;
+  protected readonly firstName = this.#store.firstName;
 
   readonly #model = signal({ firstName: '' });
   protected readonly form = form(this.#model, (path) => {
@@ -68,6 +73,9 @@ export class LinkPage {
 
   constructor() {
     void this.#follow(this.#store.open()).then(() => this.#prefill());
+    fromEvent(inject(DOCUMENT).defaultView as Window, 'hashchange')
+      .pipe(takeUntilDestroyed())
+      .subscribe(() => this.#onHashChange());
   }
 
   protected async retry(): Promise<void> {
@@ -102,6 +110,12 @@ export class LinkPage {
 
   protected leave(): void {
     void this.#follow(this.#store.leave());
+  }
+
+  #onHashChange(): void {
+    if (this.view() === 'expired') {
+      this.#pageReload.reload();
+    }
   }
 
   async #follow(destination: Promise<string | undefined>): Promise<void> {

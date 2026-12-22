@@ -46,9 +46,10 @@ export class LinkStore {
   readonly preview = signal<EnrolmentPreview | undefined>(undefined);
   readonly pending = signal(false);
   readonly error = signal<LinkError | undefined>(undefined);
+  readonly failure = signal<LinkError | undefined>(undefined);
+  readonly firstName = signal('');
   readonly code = signal('');
   readonly enrolment = this.#sessionStore.enrolment;
-  readonly member = this.#sessionStore.member;
 
   async open(): Promise<string | undefined> {
     const enrolment = this.enrolment();
@@ -61,7 +62,7 @@ export class LinkStore {
       await this.check();
     } else if (enrolment) {
       this.#kind = enrolment.kind;
-      this.view.set('resume');
+      this.#showResume();
     } else {
       this.view.set('expired');
     }
@@ -113,7 +114,7 @@ export class LinkStore {
       if (await this.#sessionStore.signOut()) {
         return ENROLMENT_PATHS.signIn;
       }
-      this.error.set('unreachable');
+      this.failure.set('unreachable');
       return undefined;
     });
   }
@@ -133,6 +134,7 @@ export class LinkStore {
       return undefined;
     }
     this.pending.set(true);
+    this.failure.set(undefined);
     const destination = await this.#updateHold.during(write);
     if (!destination) {
       this.pending.set(false);
@@ -206,6 +208,7 @@ export class LinkStore {
     const outcome = await this.#ceremony.authenticate();
 
     if (outcome !== 'ok') {
+      this.failure.set(outcome === 'cancelled' ? undefined : 'passkey');
       return undefined;
     }
     const status = await this.#sessionStore.refresh();
@@ -214,6 +217,11 @@ export class LinkStore {
       return this.#complete();
     }
     return homeOf(status, this.enrolment()?.kind);
+  }
+
+  #showResume(): void {
+    this.firstName.update((name) => name || (this.#sessionStore.member()?.firstName ?? ''));
+    this.view.set('resume');
   }
 
   #finishSession(): Promise<string | undefined> {
@@ -244,6 +252,9 @@ export class LinkStore {
     const status = isOver ? await this.#sessionStore.refresh() : undefined;
     const isKeyMissing = problemCode(error) === 'passkey-missing';
 
+    if (status === 'ready' || status === 'without-household') {
+      return homeOf(status);
+    }
     if (this.preview()) {
       await this.#recover(isOver || isKeyMissing ? 'passkey' : 'unreachable');
     } else if (status === 'signed-out' && !isUnusable(error)) {
@@ -252,7 +263,11 @@ export class LinkStore {
       this.view.set('expired');
     } else {
       this.error.set(isKeyMissing ? 'passkey' : 'unreachable');
-      this.view.set(isKeyMissing ? 'resume' : 'finish');
+      if (isKeyMissing) {
+        this.#showResume();
+      } else {
+        this.view.set('finish');
+      }
     }
     return undefined;
   }

@@ -166,6 +166,7 @@ describe('LinkPage interrupted', () => {
     async (reply) => {
       page.api.on(PREVIEW, { body: { kind: 'invitation' } }, UNUSABLE);
       page.api.on(COMPLETION, reply);
+      page.refresh.mockResolvedValue('enrolling');
       await page.render();
 
       await page.submit();

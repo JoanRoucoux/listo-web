@@ -47,6 +47,7 @@ describe('LinkPage failures', () => {
   it('should drop a resumed enrolment the server no longer accepts', async () => {
     page.enrolment.set({ kind: 'invitation', passkeyCreated: true });
     page.api.on(COMPLETION, { status: 401 });
+    page.refresh.mockResolvedValue('enrolling');
     await page.render(null);
 
     expect(await page.expired()).toBeInTheDocument();
@@ -81,6 +82,7 @@ describe('LinkPage failures', () => {
     async (reply) => {
       page.api.on(PREVIEW, { body: { kind: 'invitation' } }, UNUSABLE);
       page.api.on(COMPLETION, reply);
+      page.refresh.mockResolvedValue('enrolling');
       await page.render();
 
       await page.submit();

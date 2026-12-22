@@ -5,6 +5,7 @@ import { firstValueFrom } from 'rxjs';
 import { EnrolmentService } from '@core/api-client/enrolment/enrolment.service';
 import { problemCode, problemStatus } from '@core/api-problem/problem-code';
 import { UpdateHold } from '@core/pwa/update-hold';
+import { homeOf } from '@core/session/session-home';
 import { SessionStore } from '@core/session/session-store';
 import { DeviceLabel } from '@core/webauthn/device-label';
 import { PasskeyCeremony } from '@core/webauthn/passkey-ceremony';
@@ -27,15 +28,18 @@ export class RecoveryStore {
   readonly pending = signal(false);
   readonly error = signal<RecoveryError | undefined>(undefined);
   readonly code = signal('');
+  #firstName = '';
 
-  open(): void {
+  async open(): Promise<string | undefined> {
     const enrolment = this.#sessionStore.enrolment();
 
     if (enrolment?.passkeyCreated) {
-      void this.finish();
-    } else if (enrolment) {
-      this.view.set('key');
+      return this.finish();
     }
+    if (enrolment) {
+      this.#showKey();
+    }
+    return undefined;
   }
 
   clearError(): void {
@@ -53,11 +57,11 @@ export class RecoveryStore {
     await this.#write(() => this.#submit(code));
   }
 
-  create(): Promise<void> {
+  create(): Promise<string | undefined> {
     return this.#write(() => this.#create());
   }
 
-  finish(): Promise<void> {
+  finish(): Promise<string | undefined> {
     return this.#write(() => this.#complete());
   }
 
@@ -71,25 +75,29 @@ export class RecoveryStore {
     await this.#write(async () => {
       left = await this.#sessionStore.signOut();
       this.error.set(left ? this.error() : 'unreachable');
+      return undefined;
     });
     return left;
   }
 
-  async #write(write: () => Promise<void>): Promise<void> {
+  async #write(write: () => Promise<string | undefined>): Promise<string | undefined> {
     if (this.pending()) {
-      return;
+      return undefined;
     }
     this.pending.set(true);
-    await this.#updateHold.during(write);
-    this.pending.set(false);
+    const destination = await this.#updateHold.during(write);
+    if (!destination) {
+      this.pending.set(false);
+    }
+    return destination;
   }
 
-  async #submit(code: string): Promise<void> {
+  async #submit(code: string): Promise<undefined> {
     this.error.set(undefined);
     try {
       await firstValueFrom(this.#enrolmentService.startRecovery({ code }));
       if ((await this.#sessionStore.refresh()) === 'enrolling') {
-        this.view.set('key');
+        this.#showKey();
       } else {
         this.error.set('unreachable');
       }
@@ -99,27 +107,33 @@ export class RecoveryStore {
     }
   }
 
-  async #create(): Promise<void> {
+  async #create(): Promise<string | undefined> {
     this.error.set(undefined);
-    const outcome = await this.#ceremony.register(this.#deviceLabel.for(this.#sessionStore.member()?.firstName ?? ''));
+    const outcome = await this.#ceremony.register(this.#deviceLabel.for(this.#firstName));
 
-    if (outcome === 'ok') {
-      await this.#complete();
-    } else if (outcome !== 'cancelled') {
-      await this.#afterFailedCreation(outcome === 'exists' ? 'exists' : 'passkey');
+    if (outcome === 'cancelled') {
+      return undefined;
     }
+    return outcome === 'ok' ? this.#complete() : this.#afterFailedCreation(outcome === 'exists' ? 'exists' : 'passkey');
   }
 
-  async #afterFailedCreation(error: RecoveryError): Promise<void> {
+  async #afterFailedCreation(error: RecoveryError): Promise<string | undefined> {
     const status = await this.#sessionStore.refresh();
 
     if (this.#sessionStore.enrolment()?.passkeyCreated) {
-      await this.#complete();
-    } else if (status === 'signed-out') {
+      return this.#complete();
+    }
+    if (status === 'signed-out') {
       this.#startOver();
     } else {
       this.error.set(error);
     }
+    return undefined;
+  }
+
+  #showKey(): void {
+    this.#firstName ||= this.#sessionStore.member()?.firstName ?? '';
+    this.view.set('key');
   }
 
   #startOver(): void {
@@ -127,23 +141,34 @@ export class RecoveryStore {
     this.error.set('over');
   }
 
-  async #complete(): Promise<void> {
+  async #complete(): Promise<string | undefined> {
     this.error.set(undefined);
     try {
       const { code } = await firstValueFrom(this.#enrolmentService.completeEnrolment());
       this.code.set(code);
       this.view.set('code');
     } catch (error) {
-      const status = problemStatus(error);
-      if (status === 401 || status === 403) {
-        await this.#sessionStore.refresh();
-        this.#startOver();
-      } else if (problemCode(error) === 'passkey-missing') {
-        this.view.set('key');
-        this.error.set('passkey');
-      } else {
-        this.view.set('finish');
-      }
+      return this.#afterRefusedCompletion(error);
     }
+    return undefined;
+  }
+
+  async #afterRefusedCompletion(error: unknown): Promise<string | undefined> {
+    const status = problemStatus(error);
+
+    if (status === 401 || status === 403) {
+      const session = await this.#sessionStore.refresh();
+
+      if (session === 'ready' || session === 'without-household') {
+        return homeOf(session);
+      }
+      this.#startOver();
+    } else if (problemCode(error) === 'passkey-missing') {
+      this.#showKey();
+      this.error.set('passkey');
+    } else {
+      this.view.set('finish');
+    }
+    return undefined;
   }
 }
