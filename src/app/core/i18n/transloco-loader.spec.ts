@@ -21,6 +21,7 @@ describe('TranslocoHttpLoader', () => {
 
   afterEach(() => {
     httpTesting.verify();
+    vi.unstubAllGlobals();
   });
 
   it('should fetch the translation file of the requested language', async () => {
@@ -37,5 +38,20 @@ describe('TranslocoHttpLoader', () => {
     httpTesting.expectOne('/i18n/sample/fr.json').flush({ 'list.title': 'Sample' });
 
     expect(await translation).toEqual({ 'list.title': 'Sample' });
+  });
+
+  it.each([
+    ['Mozilla/5.0 (iPhone; CPU iPhone OS 26_0 like Mac OS X)', 'Continuer avec Face ID'],
+    ['Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)', 'Continuer avec ma clé d’accès'],
+  ])('should word a scope after the device: %s', async (userAgent, expected) => {
+    vi.stubGlobal('navigator', { userAgent });
+    const translation = firstValueFrom(loader.getTranslation('sample/fr'));
+
+    httpTesting.expectOne('/i18n/sample/fr.json').flush({
+      passkeys: { continue: 'Continuer avec ma clé d’accès', create: 'Créer ma clé d’accès' },
+      iphone: { passkeys: { continue: 'Continuer avec Face ID' } },
+    });
+
+    expect(await translation).toEqual({ passkeys: { continue: expected, create: 'Créer ma clé d’accès' } });
   });
 });

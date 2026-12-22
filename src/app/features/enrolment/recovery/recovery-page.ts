@@ -8,6 +8,8 @@ import { UiField } from '@joanroucoux/listo-ui/field';
 import { UiInput } from '@joanroucoux/listo-ui/input';
 import { TranslocoPipe } from '@jsverse/transloco';
 
+import { Platform } from '@core/platform/platform';
+
 import { LIST_PATHS } from '@features/list/contract/list-paths';
 
 import { ENROLMENT_PATHS } from '../contract/enrolment-paths';
@@ -45,6 +47,7 @@ export class RecoveryPage {
   #store = inject(RecoveryStore);
   #router = inject(Router);
 
+  protected readonly passkeyIcon = inject(Platform).passkeyIcon();
   protected readonly supported = this.#store.supported;
   protected readonly view = this.#store.view;
   protected readonly pending = this.#store.pending;

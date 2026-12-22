@@ -14,7 +14,7 @@ import { HeadingFocus } from '@shared/heading-focus/heading-focus';
   selector: 'app-install-page',
   imports: [HeadingFocus, RouterLink, TranslocoPipe, UiButton, UiCard, UiListRow],
   templateUrl: './install-page.html',
-  host: { class: 'mx-auto flex min-h-full max-w-md flex-col pb-7' },
+  host: { class: 'mx-auto flex min-h-full max-w-(--column) flex-col pb-7' },
 })
 export class InstallPage {
   protected readonly listPath = LIST_PATHS.home;

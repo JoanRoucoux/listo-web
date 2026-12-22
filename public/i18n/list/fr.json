@@ -72,6 +72,7 @@
     "offline": "Hors connexion : la liste se terminera quand le réseau reviendra."
   },
   "add": {
+    "title": "Ajouter un article",
     "field": "Ajouter un article",
     "close": "Fermer",
     "blank": "Écrivez le début d’un nom, par exemple « lai ». Listo connaît déjà les articles courants et leur rayon.",

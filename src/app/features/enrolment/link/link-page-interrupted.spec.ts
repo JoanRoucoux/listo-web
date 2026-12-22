@@ -7,6 +7,8 @@ import { vi } from 'vitest';
 import { UpdateHold } from '@core/pwa/update-hold';
 import type { PasskeyOutcome } from '@core/webauthn/passkey-ceremony';
 
+import { iconOfButton } from '@shared/testing/button-icon';
+
 import {
   COMPLETION,
   type LinkPageHarness,
@@ -17,10 +19,10 @@ import {
   linkPageHarness,
 } from './link-page-harness';
 
-const EXISTS = 'Ce téléphone a déjà votre clé d’accès.';
-const CONTINUE = 'Continuer avec Face ID';
+const EXISTS = 'Cet appareil a déjà votre clé d’accès.';
+const CONTINUE = 'Continuer avec ma clé d’accès';
 const LEAVE = 'Revenir à la connexion';
-const SIGN_IN = 'Se connecter avec Face ID';
+const SIGN_IN = 'Se connecter avec ma clé d’accès';
 
 describe('LinkPage interrupted', () => {
   let page: LinkPageHarness;
@@ -45,6 +47,16 @@ describe('LinkPage interrupted', () => {
 
   describe('reopened without the token and without a passkey', () => {
     beforeEach(() => limited());
+
+    it('should draw the passkey of the device on every button of a resumed enrolment', async () => {
+      page.passkeyIcon = 'face-id';
+      page.register.mockResolvedValue('exists');
+      const fixture = await page.render(null);
+
+      expect(await iconOfButton(fixture, 'Créer ma clé d’accès')).toBe('face-id');
+      await click('Créer ma clé d’accès');
+      expect(await iconOfButton(fixture, CONTINUE)).toBe('face-id');
+    });
 
     it('should offer to resume, then register and complete without a new start', async () => {
       await page.render(null);

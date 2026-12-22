@@ -123,6 +123,7 @@ Before considering a change done, run the same pipeline as CI: `format:check`, `
 ## i18n (Transloco)
 
 - French is the only language: `<html lang="fr">` is static, `availableLangs` is `['fr']` and there is no language switch or persisted choice.
+- A scope words the passkey for any device; its `iphone` object overrides those keys, and `TranslocoHttpLoader` alone applies it, on `Platform.isIphone()`.
 - The global `public/i18n/fr.json` only holds keys needed synchronously before any scope loads: `pageTitle.*` (used by the title strategy on navigation), the 404 page and the navigation error page. It is preloaded by an app initializer: keep it minimal.
 - Each feature has a lazy scope in `public/i18n/<feature>/fr.json`, declared with `provideTranslocoScope('<feature>')` in the feature's routes. Keys are prefixed with the scope (`list.unreachable`).
 - Every feature route resolves `preloadScope('<feature>')` next to `provideTranslocoScope`, so its texts are there at first paint.
@@ -144,7 +145,7 @@ Before considering a change done, run the same pipeline as CI: `format:check`, `
 
 - `foldName` (`core/catalogue/article-search.ts`) folds as `listo-api` does, and both decide whether two names are the same article: change them together.
 - `ui-item-row` flips its own `checked` model on a click: a row to take leaves the sections as soon as it is tapped, so it is never bound. A row that stayed would have to bind `[checked]`.
-- `ui-tag` never wraps: the offline tag overrides it, or its longest text overflows a 320 px screen.
+- `ui-tag` wraps only with `[wrap]="true"`: the offline tag needs it, or its longest text overflows a 320 px screen.
 - Rows move under a finger: the list marks each with `data-row` and `appSameRowClick` drops a click that lands on another row than its `pointerdown`. Chromium sends such a click on touch.
 - `ngsw-bypass=true` in the URL of the stream keeps the service worker from holding it.
 - TypeScript stays on 6.x (Dependabot ignores `>=7`): TypeScript 7 breaks `typescript-eslint` (via `ts-api-utils`). Do not bump until typescript-eslint supports TS 7.
@@ -184,3 +185,4 @@ Before considering a change done, run the same pipeline as CI: `format:check`, `
 - That shell also stays `overflow-clip`: an `sr-only` element is absolute, so it overflows the shell from far down `main`, and `body` then scrolls under the sheets.
 - A `ui-button` or `ui-icon-button` named through its `label` input also carries `[attr.aria-label]`: the template accessibility lint cannot see the label otherwise.
 - Without the API, `pnpm start` shows the unreachable screen. With `listo-api` running locally, enter through `http://localhost:4200/i#local-founder-token`.
+- `og:image` in `src/index.html` is an absolute URL on `listo.joanroucoux.fr`, since messaging apps resolve no relative one: change it with the domain.

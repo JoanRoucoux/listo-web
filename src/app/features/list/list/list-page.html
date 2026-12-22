@@ -1,5 +1,5 @@
 @if (status() === 'ready') {
-  <div class="mx-auto max-w-md pb-9">
+  <div class="mx-auto max-w-(--column) pb-9">
     <app-list-header [firstName]="member()?.firstName" [storeName]="store()?.name" />
 
     @if (list()?.startedAt; as startedAt) {
@@ -59,7 +59,7 @@
     <app-list-finish-dialog (closed)="closeFinishing()" />
   }
 } @else {
-  <div class="relative mx-auto grid h-full max-w-md grid-rows-[1fr_auto_1fr] justify-items-center">
+  <div class="relative mx-auto grid h-full max-w-(--column) grid-rows-[1fr_auto_1fr] justify-items-center">
     <h1 class="row-start-2 flex"><span size="l" ui-logo></span></h1>
     @if (status() === 'unreachable') {
       <div class="row-start-3 self-start pt-8">

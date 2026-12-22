@@ -153,10 +153,10 @@ describe('ListPage, under the finger and over time', () => {
     TestBed.tick();
   };
 
-  it('should let an undo leave after 10 seconds', async () => {
+  it('should let an undo leave after 20 seconds', async () => {
     await removeMilk();
 
-    await pass(9_999);
+    await pass(19_999);
     expect(screen.getByText(REMOVED)).toBeInTheDocument();
     await pass(1);
 
@@ -177,7 +177,7 @@ describe('ListPage, under the finger and over time', () => {
     expect(screen.getByText(REMOVED)).toBeInTheDocument();
     leave(target);
     TestBed.tick();
-    await pass(10_000);
+    await pass(20_000);
 
     expect(screen.queryByText(REMOVED)).not.toBeInTheDocument();
   });

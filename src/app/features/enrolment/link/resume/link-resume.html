@@ -9,16 +9,23 @@
   </ui-field>
   <div class="mt-5">
     @if (exists()) {
-      <button icon="face-id" type="button" ui-button [block]="true" [disabled]="pending()" (click)="continued.emit()">
+      <button
+        type="button"
+        ui-button
+        [block]="true"
+        [disabled]="pending()"
+        [icon]="passkeyIcon"
+        (click)="continued.emit()"
+      >
         {{ 'enrolment.passkeys.continue' | transloco }}
       </button>
     } @else {
       <button
-        icon="face-id"
         type="button"
         ui-button
         [block]="true"
         [disabled]="!supported() || pending()"
+        [icon]="passkeyIcon"
         (click)="create.emit(name())"
       >
         {{ 'enrolment.passkeys.create' | transloco }}

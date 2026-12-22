@@ -46,6 +46,98 @@ test('keeps the sheet at the bottom of the screen over a long list', async ({ pa
   expect(await page.evaluate(() => document.body.scrollTop)).toBe(0);
 });
 
+test('keeps the whole finish sheet on a phone held sideways', async ({ page }) => {
+  await page.setViewportSize({ width: 844, height: 390 });
+  await open(page, long);
+  await page.getByRole('button', { name: 'Terminer les courses' }).click();
+  const sheet = page.getByRole('dialog', { name: 'Terminer les courses ?' });
+
+  for (const part of [
+    sheet.getByRole('heading', { name: 'Terminer les courses ?' }),
+    sheet.getByRole('button', { name: 'Fermer' }),
+  ]) {
+    await expect(part).toBeInViewport({ ratio: 1 });
+  }
+  await sheet.getByRole('button', { name: 'Terminer et archiver' }).click();
+  await expect(page.getByRole('dialog', { name: 'Liste archivée' })).toBeVisible();
+});
+
+type Tick = { row: string; hit: string | undefined };
+
+const ticksAt = (sheet: Locator, share: number): Promise<{ reach: number; ticks: Tick[] }> =>
+  sheet.evaluate((panel, part) => {
+    const rows = [...panel.querySelectorAll('button[aria-pressed]')];
+    let scroller = rows[0].parentElement!;
+    while (scroller !== panel && !/auto|scroll/.test(getComputedStyle(scroller).overflowY)) {
+      scroller = scroller.parentElement!;
+    }
+    const reach = scroller.scrollHeight - scroller.clientHeight;
+    scroller.scrollTop = reach * part;
+    const frame = scroller.getBoundingClientRect();
+
+    const ticks = rows.flatMap((row) => {
+      const box = row.querySelector('[ui-check]')!.getBoundingClientRect();
+      const y = box.y + box.height / 2;
+      const hit = document.elementFromPoint(box.x + box.width / 2, y)?.closest('button');
+      return y < frame.top || y >= frame.bottom
+        ? []
+        : [{ row: row.textContent!, hit: hit?.getAttribute('aria-label') ?? hit?.textContent ?? undefined }];
+    });
+    return { reach, ticks };
+  }, share);
+
+test('scrolls the whole finish sheet with the wheel in a very short window', async ({ page }) => {
+  await page.setViewportSize({ width: 568, height: 250 });
+  await open(page, long);
+  await page.getByRole('button', { name: 'Terminer les courses' }).click();
+  const sheet = page.getByRole('dialog', { name: 'Terminer les courses ?' });
+  await expect(sheet).toBeVisible();
+  await page.mouse.move(284, 180);
+
+  await expect(async () => {
+    await page.mouse.wheel(0, 600);
+    await expect(sheet.getByRole('button', { name: 'Terminer et archiver' })).toBeInViewport({
+      ratio: 1,
+      timeout: 200,
+    });
+  }).toPass({ timeout: 10_000 });
+});
+
+test('keeps the shopping when a tap lands just under the articles', async ({ page }) => {
+  await open(page, long);
+  await page.getByRole('button', { name: 'Terminer les courses' }).click();
+  const sheet = page.getByRole('dialog', { name: 'Terminer les courses ?' });
+  await expect(sheet).toBeVisible();
+  await ticksAt(sheet, 0.5);
+  const finish = (await sheet.getByRole('button', { name: 'Terminer et archiver' }).boundingBox())!;
+
+  for (const above of [2, 6, 10]) {
+    await page.mouse.click(finish.x + finish.width - 30, finish.y - above);
+  }
+
+  await expect(sheet).toBeVisible();
+  expect(
+    await sheet.locator('[data-sheet-actions]').evaluate((actions) => {
+      const [first] = actions.children;
+      return first.getBoundingClientRect().top - actions.previousElementSibling!.getBoundingClientRect().bottom;
+    }),
+  ).toBeGreaterThanOrEqual(12);
+});
+
+test('never lets the close button or the actions take the tap of a visible tick', async ({ page }) => {
+  await open(page, long);
+  await page.getByRole('button', { name: 'Terminer les courses' }).click();
+  const sheet = page.getByRole('dialog', { name: 'Terminer les courses ?' });
+  await expect(sheet).toBeVisible();
+
+  for (let step = 0; step <= 60; step += 1) {
+    const { reach, ticks } = await ticksAt(sheet, step / 60);
+    expect(reach).toBeGreaterThan(300);
+    expect(ticks.length).toBeGreaterThan(0);
+    expect(ticks.filter(({ row, hit }) => hit !== row)).toEqual([]);
+  }
+});
+
 test('keeps the account on screen with a long store name', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 640 });
   await open(page, (api) => {

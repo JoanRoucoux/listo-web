@@ -36,7 +36,7 @@ import { ListAislesStore } from './list-aisles-store';
   ],
   providers: [ListAislesStore],
   templateUrl: './list-aisles-page.html',
-  host: { class: 'mx-auto block max-w-md pb-9' },
+  host: { class: 'mx-auto block max-w-(--column) pb-9' },
 })
 export class ListAislesPage {
   #store = inject(ListAislesStore);
@@ -96,6 +96,23 @@ export class ListAislesPage {
     const atEnd = position === (step < 0 ? 1 : next.length);
     this.moved.set({ name: aisleName(aisle), position, count: next.length });
     this.#focus(aisle, step < 0 === atEnd ? 'down' : 'up');
+    this.#arrive(aisle);
+  }
+
+  protected settled(event: Event): void {
+    (event.target as Element).classList.remove('rise');
+  }
+
+  #arrive(aisle: Aisle): void {
+    afterNextRender(
+      () => {
+        const row = this.#element.nativeElement.querySelector<HTMLElement>(`[data-row="${aisle}"]`)!;
+        row.classList.remove('rise');
+        void row.offsetWidth;
+        row.classList.add('rise');
+      },
+      { injector: this.#injector },
+    );
   }
 
   #focus(aisle: Aisle, control: 'check' | 'up' | 'down'): void {

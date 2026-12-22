@@ -1,8 +1,8 @@
 {
   "passkeys": {
     "create": "Créer ma clé d’accès",
-    "continue": "Continuer avec Face ID",
-    "existsHere": "Ce téléphone a déjà votre clé d’accès.",
+    "continue": "Continuer avec ma clé d’accès",
+    "existsHere": "Cet appareil a déjà votre clé d’accès.",
     "failed": "La clé d’accès n’a pas pu être créée. Réessayez.",
     "unsupported": "Ce navigateur ne gère pas les clés d’accès. Ouvrez Listo dans Safari ou Chrome à jour."
   },
@@ -14,10 +14,10 @@
     "text": "Votre clé d’accès n’est pas encore créée."
   },
   "signIn": {
-    "submit": "Se connecter avec Face ID",
-    "retry": "Réessayer avec Face ID",
+    "submit": "Se connecter avec ma clé d’accès",
+    "retry": "Réessayer avec ma clé d’accès",
     "recovery": "Utiliser le code de secours",
-    "failedTitle": "Face ID n’a pas fonctionné.",
+    "failedTitle": "La connexion n’a pas fonctionné.",
     "failedText": "Réessayez ou entrez le code de secours noté à l’inscription."
   },
   "link": {
@@ -25,7 +25,7 @@
       "eyebrow": "Bienvenue",
       "title": "Créez votre foyer",
       "text": "On commence par vous. Le magasin et ses rayons viennent juste après.",
-      "hint": "Face ID remplace le mot de passe."
+      "hint": "Une clé d’accès remplace le mot de passe."
     },
     "invitation": {
       "eyebrow": "Invitation",
@@ -38,9 +38,9 @@
     "help": {
       "title": "Une clé d’accès",
       "close": "Fermer",
-      "replaces": "Elle remplace le mot de passe. Votre iPhone la garde et la présente à Listo quand Face ID vous reconnaît.",
-      "private": "Votre visage ne quitte jamais le téléphone. Listo ne reçoit ni image, ni mot de passe.",
-      "synced": "Avec le trousseau iCloud, la clé vous suit sur vos autres appareils Apple."
+      "replaces": "Elle remplace le mot de passe. Votre appareil la garde et la présente à Listo quand vous le déverrouillez.",
+      "private": "Votre visage et vos empreintes ne quittent jamais l’appareil. Listo ne reçoit ni image, ni mot de passe.",
+      "synced": "Selon votre appareil, la clé peut vous suivre sur les autres."
     },
     "expired": {
       "eyebrow": "Invitation",
@@ -56,7 +56,7 @@
   "newCode": {
     "eyebrow": "Clé d’accès créée",
     "title": "Votre code de secours",
-    "text": "Il rouvre Listo si vous changez de téléphone ou si Face ID ne répond plus.",
+    "text": "Il rouvre Listo si vous changez d’appareil ou si votre clé d’accès ne répond plus.",
     "warning": "Notez-le en lieu sûr : il ne s’affichera plus.",
     "done": "C’est noté",
     "copy": "Copier le code",
@@ -65,23 +65,58 @@
   },
   "recovery": {
     "entry": {
-      "eyebrow": "Sans Face ID",
+      "eyebrow": "Sans clé d’accès",
       "title": "Votre code de secours",
       "text": "Celui que Listo vous a donné avec votre clé d’accès.",
       "field": "Code de secours",
       "submit": "Continuer",
-      "back": "Revenir à Face ID"
+      "back": "Revenir à la clé d’accès"
     },
     "key": {
       "eyebrow": "Code accepté",
       "title": "Créez une nouvelle clé d’accès",
-      "text": "Elle restera sur ce téléphone. Un nouveau code de secours remplacera l’ancien."
+      "text": "Elle restera sur cet appareil. Un nouveau code de secours remplacera l’ancien."
     },
     "refusedTitle": "Ce code ne fonctionne pas.",
     "refusedText": "Vérifiez ses 12 caractères. Un code déjà remplacé ne sert plus.",
     "throttled": "Trop de tentatives. Attendez quelques minutes avant de réessayer.",
     "over": "Cela a pris trop de temps. Entrez à nouveau le code.",
-    "exists": "Ce téléphone a déjà une clé d’accès. Connectez-vous avec Face ID.",
-    "signIn": "Se connecter avec Face ID"
+    "exists": "Cet appareil a déjà une clé d’accès. Connectez-vous avec elle.",
+    "signIn": "Se connecter avec ma clé d’accès"
+  },
+  "iphone": {
+    "passkeys": {
+      "continue": "Continuer avec Face ID",
+      "existsHere": "Ce téléphone a déjà votre clé d’accès."
+    },
+    "signIn": {
+      "submit": "Se connecter avec Face ID",
+      "retry": "Réessayer avec Face ID",
+      "failedTitle": "Face ID n’a pas fonctionné."
+    },
+    "link": {
+      "founder": {
+        "hint": "Face ID remplace le mot de passe."
+      },
+      "help": {
+        "replaces": "Elle remplace le mot de passe. Votre iPhone la garde et la présente à Listo quand Face ID vous reconnaît.",
+        "private": "Votre visage ne quitte jamais le téléphone. Listo ne reçoit ni image, ni mot de passe.",
+        "synced": "Avec le trousseau iCloud, la clé vous suit sur vos autres appareils Apple."
+      }
+    },
+    "newCode": {
+      "text": "Il rouvre Listo si vous changez de téléphone ou si Face ID ne répond plus."
+    },
+    "recovery": {
+      "entry": {
+        "eyebrow": "Sans Face ID",
+        "back": "Revenir à Face ID"
+      },
+      "key": {
+        "text": "Elle restera sur ce téléphone. Un nouveau code de secours remplacera l’ancien."
+      },
+      "exists": "Ce téléphone a déjà une clé d’accès. Connectez-vous avec Face ID.",
+      "signIn": "Se connecter avec Face ID"
+    }
   }
 }

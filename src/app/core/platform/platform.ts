@@ -11,6 +11,14 @@ export class Platform {
     );
   }
 
+  isIphone(): boolean {
+    return navigator.userAgent.includes('iPhone');
+  }
+
+  passkeyIcon(): 'face-id' | 'key' {
+    return this.isIphone() ? 'face-id' : 'key';
+  }
+
   isIosBrowser(): boolean {
     const { userAgent, maxTouchPoints } = navigator;
     const isIos = /iPhone|iPad|iPod/.test(userAgent) || (userAgent.includes('Macintosh') && maxTouchPoints > 1);

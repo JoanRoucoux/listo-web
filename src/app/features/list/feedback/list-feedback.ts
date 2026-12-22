@@ -5,7 +5,7 @@ import { TranslocoPipe } from '@jsverse/transloco';
 
 import { ListFeedbackStore } from './list-feedback-store';
 
-const UNDO_MS = 10_000;
+const UNDO_MS = 20_000;
 
 @Component({
   selector: 'app-list-feedback',

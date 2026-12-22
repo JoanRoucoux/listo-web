@@ -4,11 +4,9 @@ import { addVirtualAuthenticator } from './fixtures/authenticator';
 import { expect, test } from './fixtures/base-test';
 import { listoApi, member, mockListoApi } from './fixtures/listo-api';
 import { checkScreen } from './fixtures/screen';
+import { IPHONE } from './fixtures/user-agents';
 
 test.use({ serviceWorkers: 'block', contextOptions: { reducedMotion: 'reduce' } });
-
-const IPHONE =
-  'Mozilla/5.0 (iPhone; CPU iPhone OS 26_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.0 Mobile/15E148 Safari/604.1';
 
 const heading = (page: Page, name: string): ReturnType<Page['getByRole']> => page.getByRole('heading', { name });
 
@@ -195,7 +193,7 @@ test('signs a member back in with their passkey', async ({ page }) => {
   await expect(page).toHaveURL('/sign-in');
   await expect(page).toHaveTitle('Connexion | Listo');
   await checkScreen(page);
-  await page.getByRole('button', { name: 'Se connecter avec Face ID' }).click();
+  await page.getByRole('button', { name: 'Se connecter avec ma clé d’accès' }).click();
 
   await expect(page).toHaveURL('/welcome');
 });
@@ -216,10 +214,10 @@ test('says when Face ID did not open Listo', async ({ page }) => {
     }),
   );
 
-  await page.getByRole('button', { name: 'Se connecter avec Face ID' }).click();
+  await page.getByRole('button', { name: 'Se connecter avec ma clé d’accès' }).click();
 
-  await expect(page.getByRole('alert')).toContainText('Face ID n’a pas fonctionné.');
-  await expect(page.getByRole('button', { name: 'Réessayer avec Face ID' })).toBeEnabled();
+  await expect(page.getByRole('alert')).toContainText('La connexion n’a pas fonctionné.');
+  await expect(page.getByRole('button', { name: 'Réessayer avec ma clé d’accès' })).toBeEnabled();
   await checkScreen(page);
 });
 

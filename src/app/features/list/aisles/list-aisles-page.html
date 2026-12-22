@@ -22,8 +22,10 @@
   @for (row of rows(); track row.id) {
     <li
       class="box-border flex min-h-(--row) items-center gap-2 rounded-(--radius-tile) pr-2 pl-3 text-(--r-ink) shadow-(--lift)"
+      [attr.data-row]="row.id"
       [style.--ink]="'var(--r-ink)'"
       [style.background]="'var(--' + row.tone + ')'"
+      (animationend)="settled($event)"
     >
       <button
         tone="ink"
