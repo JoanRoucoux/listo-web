@@ -70,7 +70,7 @@ describe('AccountPasskeys', () => {
     });
     await renderSection();
 
-    expect(await screen.findByText('Ce téléphone, clé créée le 15 nov.')).toBeInTheDocument();
+    expect(await screen.findByText('Cet appareil, clé créée le 15 nov.')).toBeInTheDocument();
     expect(screen.getByText('Clé créée le 16 nov.')).toBeInTheDocument();
     expect(screen.getByText('Dernière connexion il y a 3 jours')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Supprimer iPhone d’Alex' })).not.toBeInTheDocument();
@@ -107,7 +107,7 @@ describe('AccountPasskeys', () => {
 
   it.each<[PasskeyOutcome, string | undefined]>([
     ['cancelled', undefined],
-    ['exists', 'Ce téléphone a déjà une clé d’accès.'],
+    ['exists', 'Cet appareil a déjà une clé d’accès.'],
     ['failed', 'La clé d’accès n’a pas pu être créée. Réessayez.'],
   ])('should handle a passkey that is %s', async (outcome, message) => {
     register.mockResolvedValue(outcome);

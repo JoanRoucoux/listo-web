@@ -1,10 +1,12 @@
-import { Component, input, output } from '@angular/core';
+import { Component, inject, input, output } from '@angular/core';
 
 import { UiAlert } from '@joanroucoux/listo-ui/alert';
 import { UiButton } from '@joanroucoux/listo-ui/button';
 import { UiField } from '@joanroucoux/listo-ui/field';
 import { UiInput } from '@joanroucoux/listo-ui/input';
 import { TranslocoPipe } from '@jsverse/transloco';
+
+import { Platform } from '@core/platform/platform';
 
 import { EnrolmentScreen } from '../../screen/enrolment-screen';
 
@@ -15,6 +17,8 @@ import { EnrolmentScreen } from '../../screen/enrolment-screen';
   host: { class: 'contents' },
 })
 export class LinkResume {
+  protected readonly passkeyIcon = inject(Platform).passkeyIcon();
+
   readonly name = input.required<string>();
   readonly supported = input(true);
   readonly pending = input(false);

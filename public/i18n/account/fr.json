@@ -20,12 +20,12 @@
   "signOut": "Se déconnecter",
   "passkeys": {
     "title": "Clés d’accès",
-    "text": "Vous vous connectez avec Face ID, sans mot de passe.",
-    "current": "Ce téléphone, clé créée le {{date}}",
+    "text": "Vous vous connectez avec une clé d’accès, sans mot de passe.",
+    "current": "Cet appareil, clé créée le {{date}}",
     "lastUsed": "Dernière connexion {{when}}",
     "created": "Clé créée le {{date}}",
     "add": "Ajouter une clé d’accès",
-    "exists": "Ce téléphone a déjà une clé d’accès.",
+    "exists": "Cet appareil a déjà une clé d’accès.",
     "failed": "La clé d’accès n’a pas pu être créée. Réessayez.",
     "remove": "Supprimer {{name}}"
   },
@@ -52,5 +52,12 @@
     "copied": "Lien copié",
     "copyFailed": "Impossible de copier. Sélectionnez le lien.",
     "close": "Fermer"
+  },
+  "iphone": {
+    "passkeys": {
+      "text": "Vous vous connectez avec Face ID, sans mot de passe.",
+      "current": "Ce téléphone, clé créée le {{date}}",
+      "exists": "Ce téléphone a déjà une clé d’accès."
+    }
   }
 }

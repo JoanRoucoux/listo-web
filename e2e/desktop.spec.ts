@@ -103,3 +103,28 @@ test('shows what someone else does, and what waits for the network', async ({ pa
   await expect(page.getByText('Hors connexion, 1 envoi en attente')).toBeVisible();
   await expectNoAccessibilityViolations(page);
 });
+
+test('keeps the sheet and the message inside the column', async ({ page }) => {
+  await openList(page);
+  const widthOf = async (target: Locator): Promise<number> => (await target.boundingBox())!.width;
+
+  await rowOf(page, 'Pain').locator('button[aria-hidden="true"]').click();
+  await page.getByRole('button', { name: 'Retirer Pain' }).click();
+  await expect(page.getByText('Vous avez retiré Pain')).toBeVisible();
+  expect(await widthOf(page.locator('ui-toast > *').first())).toBeLessThanOrEqual(448);
+
+  await page.getByRole('button', { name: /^Bananes/ }).click();
+  await page.getByRole('button', { name: 'Terminer les courses' }).click();
+  const sheet = page.getByRole('dialog', { name: 'Terminer les courses ?' });
+  await expect(sheet).toBeVisible();
+  expect(await widthOf(sheet)).toBeLessThanOrEqual(488);
+});
+
+test('shows no band around the add bar', async ({ page }) => {
+  await openList(page);
+  const paper = await page.evaluate(
+    () => getComputedStyle(document.querySelector('main')!.parentElement!).backgroundColor,
+  );
+
+  await expect(page.locator('app-list-add-bar')).toHaveCSS('background-color', paper);
+});

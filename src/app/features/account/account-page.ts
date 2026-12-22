@@ -42,7 +42,7 @@ const THEME_ORDER: ThemePreference[] = ['light', 'dark', 'system'];
   ],
   providers: [AccountStore],
   templateUrl: './account-page.html',
-  host: { class: 'mx-auto block max-w-md pb-9' },
+  host: { class: 'mx-auto block max-w-(--column) pb-9' },
 })
 export class AccountPage {
   #store = inject(AccountStore);

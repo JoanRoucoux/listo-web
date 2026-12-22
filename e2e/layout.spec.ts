@@ -46,6 +46,22 @@ test('keeps the sheet at the bottom of the screen over a long list', async ({ pa
   expect(await page.evaluate(() => document.body.scrollTop)).toBe(0);
 });
 
+test('keeps the whole finish sheet on a phone held sideways', async ({ page }) => {
+  await page.setViewportSize({ width: 844, height: 390 });
+  await open(page, long);
+  await page.getByRole('button', { name: 'Terminer les courses' }).click();
+  const sheet = page.getByRole('dialog', { name: 'Terminer les courses ?' });
+
+  for (const part of [
+    sheet.getByRole('heading', { name: 'Terminer les courses ?' }),
+    sheet.getByRole('button', { name: 'Fermer' }),
+  ]) {
+    await expect(part).toBeInViewport({ ratio: 1 });
+  }
+  await sheet.getByRole('button', { name: 'Terminer et archiver' }).click();
+  await expect(page.getByRole('dialog', { name: 'Liste archivée' })).toBeVisible();
+});
+
 test('keeps the account on screen with a long store name', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 640 });
   await open(page, (api) => {

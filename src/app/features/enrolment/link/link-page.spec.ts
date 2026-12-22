@@ -29,7 +29,7 @@ describe('LinkPage', () => {
     await page.render();
 
     expect(await screen.findByRole('heading', { level: 2, name: 'Créez votre foyer' })).toBeInTheDocument();
-    expect(screen.getByText('Face ID remplace le mot de passe.')).toBeInTheDocument();
+    expect(screen.getByText('Une clé d’accès remplace le mot de passe.')).toBeInTheDocument();
   });
 
   it('should explain what a passkey is', async () => {

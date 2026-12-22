@@ -5,6 +5,7 @@ import { UiAlert } from '@joanroucoux/listo-ui/alert';
 import { UiButton } from '@joanroucoux/listo-ui/button';
 import { TranslocoPipe } from '@jsverse/transloco';
 
+import { Platform } from '@core/platform/platform';
 import { homeOf } from '@core/session/session-home';
 
 import { ENROLMENT_PATHS } from '../contract/enrolment-paths';
@@ -22,6 +23,7 @@ export class SignInPage {
   #store = inject(SignInStore);
   #router = inject(Router);
 
+  protected readonly passkeyIcon = inject(Platform).passkeyIcon();
   protected readonly supported = this.#store.supported;
   protected readonly pending = this.#store.pending;
   protected readonly failed = this.#store.failed;

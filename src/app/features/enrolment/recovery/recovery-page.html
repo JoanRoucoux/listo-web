@@ -47,16 +47,16 @@
       }
       <div class="mt-5">
         @if (error() === 'exists') {
-          <button icon="face-id" type="button" ui-button [block]="true" [disabled]="pending()" (click)="signIn()">
+          <button type="button" ui-button [block]="true" [disabled]="pending()" [icon]="passkeyIcon" (click)="signIn()">
             {{ 'enrolment.recovery.signIn' | transloco }}
           </button>
         } @else {
           <button
-            icon="face-id"
             type="button"
             ui-button
             [block]="true"
             [disabled]="!supported || pending()"
+            [icon]="passkeyIcon"
             (click)="create()"
           >
             {{ 'enrolment.passkeys.create' | transloco }}

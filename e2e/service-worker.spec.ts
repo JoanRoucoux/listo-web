@@ -95,6 +95,13 @@ test('controls the page after a reload', async ({ page }) => {
   await takeControl(page);
 });
 
+test('keeps the picture of the link preview out of its cache', async ({ request }) => {
+  const { hashTable } = await (await request.get('/ngsw.json')).json();
+
+  expect(Object.keys(hashTable)).toContain('/apple-touch-icon.png');
+  expect(Object.keys(hashTable)).not.toContain('/social.png');
+});
+
 test('leaves the API to the server', async ({ page, request }) => {
   const { server, url } = await serve(await copyBuild(request));
 

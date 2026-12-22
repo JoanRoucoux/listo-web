@@ -32,6 +32,18 @@ describe('Platform', () => {
     expect(create(navigator, standalone).isIosBrowser()).toBe(expected);
   });
 
+  it.each([
+    [IPHONE, true, 'face-id'],
+    [MAC, false, 'key'],
+    ['Mozilla/5.0 (iPad; CPU OS 26_0 like Mac OS X)', false, 'key'],
+    ['Mozilla/5.0 (Linux; Android 16) Chrome/142.0', false, 'key'],
+  ])('should word the passkey after the device: %s', (userAgent, iphone, icon) => {
+    const platform = create({ userAgent });
+
+    expect(platform.isIphone()).toBe(iphone);
+    expect(platform.passkeyIcon()).toBe(icon);
+  });
+
   it('should treat a browser that cannot tell its display mode as a tab', () => {
     vi.stubGlobal('navigator', { userAgent: IPHONE, maxTouchPoints: 5 });
     vi.stubGlobal('matchMedia', undefined);

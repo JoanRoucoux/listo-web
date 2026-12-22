@@ -30,11 +30,11 @@
         <div class="mt-5">
           @if (error() === 'exists') {
             <button
-              icon="face-id"
               type="button"
               ui-button
               [block]="true"
               [disabled]="pending()"
+              [icon]="passkeyIcon"
               (click)="continueWithPasskey()"
             >
               {{ 'enrolment.passkeys.continue' | transloco }}
@@ -46,11 +46,11 @@
             </div>
           } @else {
             <button
-              icon="face-id"
               type="submit"
               ui-button
               [block]="true"
               [disabled]="!supported || pending() || form().invalid()"
+              [icon]="passkeyIcon"
             >
               {{ 'enrolment.passkeys.create' | transloco }}
             </button>
@@ -106,7 +106,7 @@
       [text]="'enrolment.link.expired.text' | transloco"
     >
       <div class="mt-5">
-        <button icon="face-id" type="button" ui-button [block]="true" [disabled]="pending()" (click)="signIn()">
+        <button type="button" ui-button [block]="true" [disabled]="pending()" [icon]="passkeyIcon" (click)="signIn()">
           {{ 'enrolment.signIn.submit' | transloco }}
         </button>
       </div>

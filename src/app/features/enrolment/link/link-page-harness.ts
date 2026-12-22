@@ -61,7 +61,7 @@ export class LinkPageHarness {
         { provide: ActivatedRoute, useValue: { snapshot: { fragment } } },
         { provide: PasskeyCeremony, useValue: { register, authenticate, isSupported: () => supported } },
         { provide: DeviceLabel, useValue: { for: (name: string) => `iPhone de ${name}` } },
-        { provide: Platform, useValue: { isIosBrowser: () => this.iosBrowser, copy } },
+        { provide: Platform, useValue: { isIosBrowser: () => this.iosBrowser, passkeyIcon: () => 'key', copy } },
         { provide: PageReload, useValue: { reload: this.reload } },
         { provide: SessionStore, useValue: { enrolment, member: this.member, status, refresh, signOut } },
       ],

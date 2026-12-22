@@ -14,7 +14,7 @@ test('shows the account and manages the passkeys and the recovery code', async (
   await expect(page.getByRole('heading', { level: 1, name: 'Compte' })).toBeVisible();
   await expect(page.getByText('a rejoint le 16 nov.')).toBeVisible();
   await expect(page.getByText('5 rayons, ordre du parcours')).toBeVisible();
-  await expect(page.getByText('Ce téléphone, clé créée le 15 nov.')).toBeVisible();
+  await expect(page.getByText('Cet appareil, clé créée le 15 nov.')).toBeVisible();
   await checkScreen(page);
 
   await page.getByRole('button', { name: 'Supprimer iPad d’Alex' }).click();
@@ -27,7 +27,7 @@ test('shows the account and manages the passkeys and the recovery code', async (
   await page.getByRole('button', { name: 'Ajouter une clé d’accès' }).click();
   await expect(page.getByText('Ordinateur d’Alex')).toBeVisible();
   await page.getByRole('button', { name: 'Ajouter une clé d’accès' }).click();
-  await expect(page.getByRole('alert')).toHaveText('Ce téléphone a déjà une clé d’accès.');
+  await expect(page.getByRole('alert')).toHaveText('Cet appareil a déjà une clé d’accès.');
   expect(api.passkeys).toHaveLength(2);
 
   await page.getByRole('button', { name: 'Générer un nouveau code' }).click();

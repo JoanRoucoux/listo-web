@@ -10,7 +10,7 @@ import { LIST_PATHS } from '../../contract/list-paths';
   selector: 'app-list-add-bar',
   imports: [RouterLink, TranslocoPipe, UiIconButton],
   templateUrl: './list-add-bar.html',
-  host: { class: 'glass sticky top-0 z-2 -mx-5 block px-5 py-3' },
+  host: { class: 'glass sticky top-0 z-2 -mx-5 block px-5 py-3 min-[488px]:bg-(--paper)' },
 })
 export class ListAddBar {
   readonly tall = input(false);

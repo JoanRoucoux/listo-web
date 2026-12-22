@@ -45,7 +45,7 @@ describe('RecoveryPage', () => {
         provideTranslocoScope('enrolment'),
         { provide: PasskeyCeremony, useValue: { register, isSupported: () => supported } },
         { provide: DeviceLabel, useValue: { for: (name: string) => `iPhone de ${name}` } },
-        { provide: Platform, useValue: { copy: () => Promise.resolve(true) } },
+        { provide: Platform, useValue: { copy: () => Promise.resolve(true), passkeyIcon: () => 'key' } },
         { provide: SessionStore, useValue: { enrolment, member, refresh, signOut } },
       ],
       configureTestBed: (testBed) => {
@@ -80,7 +80,7 @@ describe('RecoveryPage', () => {
   it('should ask for the code, then for a new passkey, then give the new code', async () => {
     await renderPage();
     expect(await next()).toBeDisabled();
-    expect(screen.getByRole('link', { name: 'Revenir à Face ID' })).toHaveAttribute('href', '/sign-in');
+    expect(screen.getByRole('link', { name: 'Revenir à la clé d’accès' })).toHaveAttribute('href', '/sign-in');
 
     await enter('4f7k 2qmd9xht');
 
@@ -119,7 +119,7 @@ describe('RecoveryPage', () => {
     await renderPage();
     await userEvent.click(await create());
 
-    await userEvent.click(await screen.findByRole('button', { name: 'Se connecter avec Face ID' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Se connecter avec ma clé d’accès' }));
 
     await vi.waitFor(() => expect(signOut).toHaveBeenCalledOnce());
     expect(navigate).not.toHaveBeenCalled();
@@ -195,9 +195,9 @@ describe('RecoveryPage', () => {
     await userEvent.click(await create());
 
     expect(await screen.findByRole('alert')).toHaveTextContent(
-      'Ce téléphone a déjà une clé d’accès. Connectez-vous avec Face ID.',
+      'Cet appareil a déjà une clé d’accès. Connectez-vous avec elle.',
     );
-    await userEvent.click(screen.getByRole('button', { name: 'Se connecter avec Face ID' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Se connecter avec ma clé d’accès' }));
     await vi.waitFor(() => expect(navigate).toHaveBeenCalledWith('/sign-in'));
     expect(signOut).toHaveBeenCalledOnce();
   });

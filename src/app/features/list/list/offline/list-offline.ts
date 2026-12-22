@@ -7,7 +7,7 @@ import { TranslocoPipe } from '@jsverse/transloco';
   selector: 'app-list-offline',
   imports: [TranslocoPipe, UiTag],
   template: `@if (offline()) {
-    <ui-tag class="mt-4 h-auto! max-w-full py-1 whitespace-normal!" icon="cloud-off" size="m" tone="ink">{{
+    <ui-tag class="mt-4" icon="cloud-off" size="m" tone="ink" [wrap]="true">{{
       'list.offline.' + form() | transloco: { count: pending() }
     }}</ui-tag>
   }`,
