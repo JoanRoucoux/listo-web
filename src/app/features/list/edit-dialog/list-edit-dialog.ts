@@ -13,7 +13,7 @@ import { UpdateHoldDirective } from '@core/pwa/update-hold-directive';
 import { SessionStore } from '@core/session/session-store';
 import type { WriteOutcome } from '@core/shopping-list/shopping-list-store';
 
-import { ListFeedbackStore } from '../feedback/list-feedback-store';
+import { ListFeedbackStore, type Removal } from '../feedback/list-feedback-store';
 import { ListQuantityPicker } from '../quantity-picker/list-quantity-picker';
 import { ListEditDialogStore } from './list-edit-dialog-store';
 
@@ -41,7 +41,7 @@ export class ListEditDialog {
 
   readonly item = input.required<ListItem>();
   readonly closed = output<void>();
-  readonly removed = output<ListItem>();
+  readonly removed = output<Removal>();
 
   protected readonly pending = this.#store.pending;
   protected readonly failed = this.#store.failed;
@@ -62,11 +62,11 @@ export class ListEditDialog {
   }
 
   protected async remove(): Promise<void> {
-    const item = this.item();
-    this.#settle(await this.#store.remove(item.id), item);
+    const removal = { item: this.item(), listId: this.#store.list()!.id };
+    this.#settle(await this.#store.remove(removal.item.id), removal);
   }
 
-  #settle(outcome: WriteOutcome, removed?: ListItem): void {
+  #settle(outcome: WriteOutcome, removed?: Removal): void {
     if (this.#destroyRef.destroyed) {
       if (outcome === 'failed') {
         this.#feedback.failed();

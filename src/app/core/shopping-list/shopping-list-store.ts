@@ -21,10 +21,12 @@ export type AddRequest = Omit<ItemAddition, 'mutationId'>;
 export type AddOutcome = {
   outcome: 'done' | 'article-exists' | 'article-not-found' | 'failed';
   item?: ListItem;
+  mutationId?: string;
   retry?: () => Promise<AddOutcome>;
 };
 
-type Unanswered = { mutationId: string; seen: string };
+type Unanswered = { mutationId: string; request: AddRequest; seen: string };
+export type Landed = { latest: number; mutationIds: ReadonlySet<string> };
 
 const WRITE = { timeout: 10_000 };
 
@@ -46,12 +48,13 @@ export class ShoppingListStore {
   readonly #failure = signal(false);
   readonly #notice = signal<ListNotice | undefined>(undefined);
   readonly #busy = signal<ReadonlyMap<string, BusyKind>>(new Map());
-  readonly #written = signal(0);
+  readonly #landed = signal<Landed>({ latest: 0, mutationIds: new Set() });
 
   #retired = new Set<string>();
   #unanswered = new Map<string, Unanswered>();
   #lostCompletion: string | undefined;
   #storeVersion = 0;
+  #started = 0;
   #generation = 0;
   #finishing = false;
   #reading: Promise<void> | undefined;
@@ -62,7 +65,7 @@ export class ShoppingListStore {
   readonly failure = this.#failure.asReadonly();
   readonly notice = this.#notice.asReadonly();
   readonly busy = this.#busy.asReadonly();
-  readonly written = this.#written.asReadonly();
+  readonly landed = this.#landed.asReadonly();
 
   readonly sections = computed(() => sectionsOf(this.#list()?.items ?? [], this.#store()?.aisles ?? []));
   readonly trolley = computed(() => trolleyOf(this.#list()?.items ?? []));
@@ -94,10 +97,12 @@ export class ShoppingListStore {
 
   add(request: AddRequest): Promise<AddOutcome> {
     const key = JSON.stringify(request);
-    const seen = this.#lineOf(request);
-    const lost = this.#unanswered.get(key);
-    const mutationId = lost?.seen === seen ? lost.mutationId : crypto.randomUUID();
-    return this.#send({ ...request, mutationId }, key, seen);
+    const mutationId = this.#unanswered.get(key)?.mutationId ?? crypto.randomUUID();
+    return this.#send(request, { mutationId, request, seen: this.#lineOf(request) });
+  }
+
+  started(): number {
+    return this.#started;
   }
 
   change(itemId: string, quantity: number): Promise<WriteOutcome> {
@@ -114,6 +119,7 @@ export class ShoppingListStore {
 
   async finish(listId: string, forgottenItemIds: string[]): Promise<ShoppingList | undefined> {
     const generation = this.#generation;
+    const sequence = (this.#started += 1);
     this.#finishing = true;
     try {
       const next = await this.#updateHold.during(() =>
@@ -121,7 +127,7 @@ export class ShoppingListStore {
       );
       if (generation === this.#generation) {
         this.#adopt(next);
-        this.#wrote();
+        this.#land(sequence);
       }
       return next;
     } catch (error) {
@@ -182,38 +188,57 @@ export class ShoppingListStore {
       }
     }
     this.#lostCompletion = undefined;
+    this.#apply(next);
+  }
+
+  #apply(next: ShoppingList): void {
     this.#list.set(next);
+    for (const [key, { request, seen }] of this.#unanswered) {
+      if (this.#lineOf(request) !== seen) {
+        this.#unanswered.delete(key);
+      }
+    }
   }
 
   async #receive(change: ListChange, removedId?: string): Promise<void> {
     const list = this.#list();
     const verdict = list ? judgeChange(list, change, removedId) : 'reload';
+    if (change.listId === list?.id) {
+      this.#lostCompletion = undefined;
+    }
     if (verdict === 'apply') {
-      this.#list.set(applyChange(list!, change, removedId));
+      this.#apply(applyChange(list!, change, removedId));
     } else if (verdict === 'reload') {
       await this.load();
     }
   }
 
-  #wrote(): void {
-    this.#written.update((written) => written + 1);
+  #land(sequence: number, mutationId?: string): void {
+    this.#landed.update(({ latest, mutationIds }) => ({
+      latest: Math.max(latest, sequence),
+      mutationIds: mutationId ? new Set(mutationIds).add(mutationId) : mutationIds,
+    }));
   }
 
   #lineOf({ articleId, article }: AddRequest): string {
-    const item = this.#list()?.items.find((other) =>
+    const list = this.#list();
+    const item = list?.items.find((other) =>
       article ? foldName(other.name) === foldName(article.name) : other.articleId === articleId,
     );
-    return item ? `${item.quantity} ${item.takenAt}` : '';
+    return `${list?.id} ${item?.quantity} ${item?.takenAt}`;
   }
 
-  async #send(addition: ItemAddition, key: string, seen: string): Promise<AddOutcome> {
+  async #send(request: AddRequest, sent: Unanswered): Promise<AddOutcome> {
     const generation = this.#generation;
+    const sequence = (this.#started += 1);
+    const key = JSON.stringify(request);
+    const { mutationId } = sent;
     try {
       return await this.#updateHold.during(async () => {
-        const change = await firstValueFrom(this.#listService.addItem(addition, WRITE));
+        const change = await firstValueFrom(this.#listService.addItem({ ...request, mutationId }, WRITE));
         if (generation === this.#generation) {
           this.#unanswered.delete(key);
-          this.#wrote();
+          this.#land(sequence, mutationId);
           await this.#receive(change);
         }
         return { outcome: 'done' as const, item: change.item };
@@ -224,10 +249,10 @@ export class ShoppingListStore {
         this.#unanswered.delete(key);
         return { outcome: code === 'article-exists' || code === 'article-not-found' ? code : 'failed' };
       }
-      if (generation === this.#generation) {
-        this.#unanswered.set(key, { mutationId: addition.mutationId, seen });
+      if (generation === this.#generation && this.#lineOf(request) === sent.seen) {
+        this.#unanswered.set(key, sent);
       }
-      return { outcome: 'failed', retry: () => this.#send(addition, key, seen) };
+      return { outcome: 'failed', mutationId, retry: () => this.#send(request, sent) };
     }
   }
 
@@ -241,12 +266,13 @@ export class ShoppingListStore {
       return 'busy';
     }
     const generation = this.#generation;
+    const sequence = (this.#started += 1);
     this.#busy.update((busy) => new Map(busy).set(itemId, kind));
     try {
       return await this.#updateHold.during(async () => {
         const change = await firstValueFrom(request());
         if (generation === this.#generation) {
-          this.#wrote();
+          this.#land(sequence);
           await this.#receive(change, removedId);
         }
         return 'done' as const;
@@ -255,8 +281,9 @@ export class ShoppingListStore {
       if (problemStatus(error) !== 404) {
         return 'failed';
       }
+      const listId = this.#list()?.id;
       await this.load();
-      if (this.#notice() !== 'finished') {
+      if (this.#list()?.id === listId && this.#notice() !== 'finished') {
         this.#notice.set('gone');
       }
       return 'gone';

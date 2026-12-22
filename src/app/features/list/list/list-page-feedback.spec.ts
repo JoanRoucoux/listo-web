@@ -196,6 +196,87 @@ describe('ListPage, messages and focus', () => {
     await vi.waitFor(() => expect(TestBed.inject(ShoppingListStore).left()).toBe(0));
   });
 
+  it('should keep saying that the list is gone rather than offer to undo a removal made on it', async () => {
+    await renderPage([MILK], {}, (next) => next.on(DELETE, { body: { listId: 'l2', revision: 1 } }));
+    harness.api().on(LIST, { body: shoppingList([], { id: 'l2', revision: 1 }) });
+
+    await click('Retirer Lait');
+
+    expect(await screen.findByText(FINISHED)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Annuler' })).not.toBeInTheDocument();
+  });
+
+  it('should offer to undo a removal made on the new list over that notice', async () => {
+    await renderPage([MILK], {}, (next) => next.on(DELETE, { body: { listId: 'l2', revision: 1 } }));
+    harness.api().on(LIST, { body: shoppingList([MILK], { id: 'l2', revision: 0 }) });
+    await TestBed.inject(ShoppingListStore).load();
+    TestBed.tick();
+    expect(screen.getByText(FINISHED)).toBeInTheDocument();
+
+    await click('Retirer Lait');
+
+    expect(await screen.findByRole('button', { name: 'Annuler' })).toBeInTheDocument();
+    expect(screen.queryByText(FINISHED)).not.toBeInTheDocument();
+  });
+
+  it('should keep a failure when a write started before it succeeds', async () => {
+    let release!: () => void;
+    await renderPage([MILK, APPLES], {}, (next) => {
+      const held = next.hold(TAKE);
+      release = () => held(change(2, { ...MILK, ...takenBy(SAM) }, STARTED.startedAt));
+      next.on('DELETE /api/list/items/apples', 'offline');
+    });
+    await click(/^Lait\s*1,5 L$/);
+    await click('Retirer Pommes');
+    await screen.findByText(UNREACHABLE);
+
+    release();
+
+    await screen.findByRole('button', { name: /Remettre\s*Lait/ });
+    expect(screen.getByText(UNREACHABLE)).toBeInTheDocument();
+  });
+
+  it('should keep the retry of a lost addition when another write succeeds', async () => {
+    await renderPage([MILK, APPLES], {}, (next) => {
+      next.on(DELETE, change(2));
+      next.on(ADD, 'offline');
+      next.on('PUT /api/list/items/apples/taken', change(3, { ...APPLES, ...takenBy(SAM) }, STARTED.startedAt));
+    });
+    await click('Retirer Lait');
+    await click('Annuler');
+    await screen.findByRole('button', { name: 'Réessayer' });
+
+    await click(/^Pommes/);
+
+    await screen.findByRole('button', { name: /Remettre\s*Pommes/ });
+    expect(screen.getByRole('button', { name: 'Réessayer' })).toBeInTheDocument();
+  });
+
+  it('should drop the message of a lost addition once the same one succeeds', async () => {
+    await renderPage([], { first: true }, (next) => {
+      next.on('GET /api/articles', { body: [article('a-milk', 'Lait')] });
+      next.on(ADD, 'offline', change(2, MILK));
+    });
+    await click('Lait');
+    await screen.findByText(UNREACHABLE);
+
+    await click('Lait');
+
+    await vi.waitFor(() => expect(screen.queryByText(UNREACHABLE)).not.toBeInTheDocument());
+  });
+
+  it('should drop the undo once the article is on the list again', async () => {
+    await renderPage([MILK], {}, (next) => next.on(DELETE, change(2)));
+    await click('Retirer Lait');
+    await screen.findByRole('button', { name: 'Annuler' });
+    harness.api().on(LIST, { body: shoppingList([MILK], { revision: 3 }) });
+
+    await TestBed.inject(ShoppingListStore).load();
+    TestBed.tick();
+
+    await vi.waitFor(() => expect(screen.queryByRole('button', { name: 'Annuler' })).not.toBeInTheDocument());
+  });
+
   describe('keeping the focus somewhere', () => {
     it('should go to the heading once the last item is taken', async () => {
       await renderPage([MILK], {}, (next) => next.on(TAKE, change(2, { ...MILK, ...takenBy(SAM) }, STARTED.startedAt)));

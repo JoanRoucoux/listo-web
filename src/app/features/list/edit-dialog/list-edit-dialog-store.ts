@@ -6,6 +6,7 @@ import { ShoppingListStore, type WriteOutcome } from '@core/shopping-list/shoppi
 export class ListEditDialogStore {
   #shoppingList = inject(ShoppingListStore);
 
+  readonly list = this.#shoppingList.list;
   readonly pending = signal(false);
   readonly failed = signal(false);
 

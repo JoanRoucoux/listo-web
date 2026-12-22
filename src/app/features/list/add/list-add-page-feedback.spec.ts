@@ -168,6 +168,15 @@ describe('ListAddPage, messages and focus', () => {
     await vi.waitFor(() => expect(field()).toHaveFocus());
   });
 
+  it('should not bring the undo of the list along', async () => {
+    const dropped = vi.spyOn(ListFeedbackStore.prototype, 'dismissRemoved');
+
+    await renderPage();
+
+    expect(dropped).toHaveBeenCalled();
+    dropped.mockRestore();
+  });
+
   it('should start the stepper over when the unit changes', async () => {
     await renderPage();
     await type('houmous');

@@ -24,7 +24,7 @@ import { ShoppingListStore, type WriteOutcome } from '@core/shopping-list/shoppi
 
 import { ListEditDialog } from '../edit-dialog/list-edit-dialog';
 import { ListFeedback } from '../feedback/list-feedback';
-import { ListFeedbackStore } from '../feedback/list-feedback-store';
+import { ListFeedbackStore, type Removal } from '../feedback/list-feedback-store';
 import { ListUnreachable } from '../unreachable/list-unreachable';
 import { ListAddBar } from './add-bar/list-add-bar';
 import { ListCourseBanner } from './banner/list-course-banner';
@@ -159,15 +159,16 @@ export class ListPage {
 
   protected async remove(item: ListItem): Promise<void> {
     const position = this.#position(item);
+    const listId = this.list()!.id;
     const outcome = await this.#shoppingList.remove(item.id);
     if (outcome === 'done') {
-      this.#feedback.itemRemoved(item);
+      this.#feedback.itemRemoved({ item, listId });
     }
     this.#settle(outcome, position);
   }
 
-  protected removedFromSheet(item: ListItem): void {
-    this.#feedback.itemRemoved(item);
+  protected removedFromSheet(removal: Removal): void {
+    this.#feedback.itemRemoved(removal);
   }
 
   #position(item: ListItem): number {
@@ -179,7 +180,8 @@ export class ListPage {
   #settle(outcome: WriteOutcome, position: number): void {
     if (outcome === 'failed') {
       this.#feedback.failed();
-    } else if (outcome !== 'busy') {
+    }
+    if (outcome !== 'busy') {
       this.refocus(position);
     }
   }

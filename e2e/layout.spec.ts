@@ -141,3 +141,16 @@ test('never leaves the focus on the page itself', async ({ page }) => {
   await expect(page.getByRole('dialog')).toHaveCount(0);
   await expect.poll(lost).toBe(false);
 });
+
+test('keeps the focus on the row of a take that failed', async ({ page }) => {
+  await open(page, (api) => {
+    api.list = shopping();
+    api.failing.add('PUT /list/items/item-milk/taken');
+  });
+  const row = page.getByRole('button', { name: /^Lait/ });
+
+  await row.press('Enter');
+
+  await expect(page.getByRole('alert').or(page.getByText('Listo ne répond pas'))).toBeVisible();
+  await expect(row).toBeFocused();
+});

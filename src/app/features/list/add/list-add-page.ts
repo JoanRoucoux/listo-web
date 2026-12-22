@@ -20,7 +20,7 @@ import { HeadingFocus } from '@shared/heading-focus/heading-focus';
 import { LIST_PATHS } from '../contract/list-paths';
 import { ListEditDialog } from '../edit-dialog/list-edit-dialog';
 import { ListFeedback } from '../feedback/list-feedback';
-import { ListFeedbackStore } from '../feedback/list-feedback-store';
+import { ListFeedbackStore, type Removal } from '../feedback/list-feedback-store';
 import { ListUnreachable } from '../unreachable/list-unreachable';
 import { ListAddStore } from './list-add-store';
 import { ListNewArticle, type NewArticle } from './new-article/list-new-article';
@@ -80,6 +80,7 @@ export class ListAddPage {
   );
 
   constructor() {
+    this.#feedback.dismissRemoved();
     this.#store.reload();
     this.#focusField();
   }
@@ -172,8 +173,8 @@ export class ListAddPage {
     this.#focusField();
   }
 
-  protected removed(item: ListItem): void {
-    this.#feedback.itemRemoved(item);
+  protected removed(removal: Removal): void {
+    this.#feedback.itemRemoved(removal);
   }
 
   #announce(name: string, key: string, params: object): void {

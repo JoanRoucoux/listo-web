@@ -1,66 +1,92 @@
-import { Injectable, computed, inject, linkedSignal } from '@angular/core';
+import { Injectable, computed, effect, inject, signal, untracked } from '@angular/core';
 
 import type { ListItem } from '@core/api-client/listoAPI.schemas';
 import { type AddOutcome, ShoppingListStore } from '@core/shopping-list/shopping-list-store';
 
-export type ListFailure = { retry?: () => void };
+export type Removal = { item: ListItem; listId: string };
+
+export type ListFailure = { retry?: () => void; mutationId?: string };
+
+type ListMessage =
+  ({ kind: 'removed' } & Removal) | ({ kind: 'failed'; listId: string | undefined; after: number } & ListFailure);
 
 @Injectable()
 export class ListFeedbackStore {
   #shoppingList = inject(ShoppingListStore);
 
-  readonly #context = computed(() => `${this.#shoppingList.list()?.id} ${this.#shoppingList.notice()}`);
-  readonly #removed = linkedSignal<string, ListItem | undefined>({
-    source: this.#context,
-    computation: () => undefined,
-  });
-  readonly #failure = linkedSignal<string, ListFailure | undefined>({
-    source: computed(() => `${this.#context()} ${this.#shoppingList.written()}`),
-    computation: () => undefined,
-  });
+  readonly #message = signal<ListMessage | undefined>(undefined);
 
-  readonly removed = this.#removed.asReadonly();
-  readonly failure = this.#failure.asReadonly();
+  readonly removed = computed(() => {
+    const message = this.#message();
+    return message?.kind === 'removed' ? message.item : undefined;
+  });
+  readonly failure = computed(() => {
+    const message = this.#message();
+    if (message?.kind !== 'failed') {
+      return undefined;
+    }
+    const { latest, mutationIds } = this.#shoppingList.landed();
+    const settled = message.retry ? mutationIds.has(message.mutationId!) : latest > message.after;
+    return settled ? undefined : message;
+  });
   readonly notice = this.#shoppingList.notice;
 
-  itemRemoved(item: ListItem): void {
-    this.#shoppingList.dismissNotice();
-    this.#failure.set(undefined);
-    this.#removed.set(item);
+  constructor() {
+    effect(() => {
+      const list = this.#shoppingList.list();
+      const notice = this.#shoppingList.notice();
+      const message = untracked(this.#message);
+      if (!message) {
+        return;
+      }
+      const back = message.kind === 'removed' && list?.items.some((item) => item.articleId === message.item.articleId);
+      if (notice || back || list?.id !== message.listId) {
+        this.#message.set(undefined);
+      }
+    });
   }
 
-  failed(retry?: () => void): void {
+  itemRemoved(removal: Removal): void {
+    if (removal.listId === this.#shoppingList.list()?.id) {
+      this.#shoppingList.dismissNotice();
+      this.#message.set({ kind: 'removed', ...removal });
+    }
+  }
+
+  failed({ retry, mutationId }: ListFailure = {}): void {
     this.#shoppingList.dismissNotice();
-    this.#removed.set(undefined);
-    this.#failure.set({ retry });
+    const listId = this.#shoppingList.list()?.id;
+    this.#message.set({ kind: 'failed', listId, after: this.#shoppingList.started(), retry, mutationId });
   }
 
   report(outcome: AddOutcome): void {
     if (outcome.outcome !== 'failed') {
       return;
     }
-    const retry = outcome.retry;
-    this.failed(retry && (() => void retry().then((next) => this.report(next))));
+    const { retry, mutationId } = outcome;
+    this.failed({ mutationId, retry: retry && (() => void retry().then((next) => this.report(next))) });
   }
 
   async undo(): Promise<void> {
-    const { articleId, quantity } = this.#removed()!;
-    this.#removed.set(undefined);
+    const { articleId, quantity } = this.removed()!;
+    this.#message.set(undefined);
     this.report(await this.#shoppingList.add({ articleId, quantity }));
   }
 
   retry(): void {
-    const retry = this.#failure()?.retry;
-    this.#failure.set(undefined);
+    const retry = this.failure()?.retry;
+    this.#message.set(undefined);
     retry?.();
   }
 
   dismissFailure(): void {
-    this.#failure.set(undefined);
+    this.#message.set(undefined);
   }
 
   dismissRemoved(): void {
-    this.#removed.set(undefined);
+    if (this.#message()?.kind === 'removed') {
+      this.#message.set(undefined);
+    }
   }
 
   dismissNotice(): void {

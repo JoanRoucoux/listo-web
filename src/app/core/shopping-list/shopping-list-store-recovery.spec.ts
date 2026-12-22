@@ -190,4 +190,65 @@ describe('ShoppingListStore, what may be lost or late', () => {
     const [first, second] = sent();
     expect(second).not.toBe(first);
   });
+
+  it.each([
+    ['the next list is there', [list(0, [], { id: 'l2' })]],
+    [
+      'it was taken and the list finished',
+      [list(4, [item('i3', { takenAt: '2026-12-22T09:00:00Z' })]), list(0, [], { id: 'l2' })],
+    ],
+    ['it came and was removed', [list(4, [item('i3', { quantity: 2 })]), list(5, [])]],
+  ])('should forget a lost addition once %s', async (_case, lists) => {
+    await ready();
+    api.on(ADD, 'offline');
+    await store.add(REQUEST);
+    for (const next of lists) {
+      api.on(LIST, { body: next });
+      await store.load();
+    }
+
+    await store.add(REQUEST);
+
+    const [first, second] = sent();
+    expect(second).not.toBe(first);
+  });
+
+  it('should keep the id while the applied lists show the same line', async () => {
+    await ready();
+    api.on(ADD, 'offline');
+    await store.add(REQUEST);
+    api.on(LIST, { body: list(4, [item('i1')]) });
+    await store.load();
+
+    await store.add(REQUEST);
+
+    const [first, second] = sent();
+    expect(second).toBe(first);
+  });
+
+  it('should tell of a completion that follows a write answered after its own lost one', async () => {
+    await ready();
+    api.on(FINISH, 'offline');
+    await store.finish('l1', []);
+    api.on('PUT /api/list/items/i1/taken', { body: { listId: 'l1', revision: 4, item: item('i1') } });
+    await store.take('i1', true);
+    api.on(LIST, { body: list(0, [], { id: 'l2' }) });
+
+    await store.load();
+
+    expect(store.notice()).toBe('finished');
+  });
+
+  it('should not call an item gone when the whole list was replaced by its own completion', async () => {
+    await ready();
+    api.on(FINISH, 'offline');
+    await store.finish('l1', []);
+    api.on('PUT /api/list/items/i1/taken', { status: 404, body: { code: 'item-not-found' } });
+    api.on(LIST, { body: list(0, [], { id: 'l2' }) });
+
+    await store.take('i1', true);
+
+    expect(store.list()?.id).toBe('l2');
+    expect(store.notice()).toBeUndefined();
+  });
 });
