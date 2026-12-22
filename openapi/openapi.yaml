@@ -1,0 +1,55 @@
+openapi: 3.0.3
+info:
+  title: "Listo API"
+  description: Contract-first API of Listo, a shared grocery list for a household.
+  version: 0.1.0
+tags:
+  - name: Session
+    description: Who is signed in on this device
+paths:
+  /session:
+    get:
+      tags: [Session]
+      operationId: getSession
+      summary: Get the current session
+      responses:
+        '200':
+          description: The session of the signed-in member
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Session'
+        '401':
+          description: Nobody is signed in
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+components:
+  schemas:
+    Session:
+      type: object
+      required: [state]
+      properties:
+        state:
+          $ref: '#/components/schemas/SessionState'
+    SessionState:
+      type: string
+      enum: [enrolling, without-household, ready]
+    Problem:
+      type: object
+      description: Problem detail (RFC 9457)
+      properties:
+        type:
+          type: string
+          format: uri-reference
+        title:
+          type: string
+        status:
+          type: integer
+          format: int32
+        detail:
+          type: string
+        instance:
+          type: string
+          format: uri-reference
