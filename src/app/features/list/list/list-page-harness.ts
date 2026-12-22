@@ -1,0 +1,66 @@
+import { provideHttpClient } from '@angular/common/http';
+import { signal } from '@angular/core';
+import { TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
+
+import { provideTranslocoScope } from '@jsverse/transloco';
+import { render, screen } from '@testing-library/angular';
+import userEvent from '@testing-library/user-event';
+
+import { type SessionStatus, SessionStore } from '@core/session/session-store';
+
+import type { FakeApi } from '@shared/testing/fake-api';
+import { SAM, listApi, listItem, sessionStub } from '@shared/testing/list-fixtures';
+import { getTranslocoTestingModule } from '@shared/testing/transloco-testing';
+
+import french from '../../../../../public/i18n/list/fr.json';
+import { ListFeedbackStore } from '../feedback/list-feedback-store';
+import { ListPage } from './list-page';
+
+export const LIST = 'GET /api/list';
+export const ADD = 'POST /api/list/items';
+export const MILK = listItem('milk', { name: 'Lait', unit: 'volume', quantity: 150 });
+export const APPLES = listItem('apples', {
+  name: 'Pommes',
+  aisle: 'fruits-vegetables',
+  unit: 'weight',
+  quantity: 1200,
+});
+export const YOGHURT = listItem('yoghurt', { name: 'Yaourts', quantity: 8, addedBy: SAM });
+export const UNREACHABLE = 'Listo ne répond pas. Réessayez dans un instant.';
+
+export type ListPageHarness = {
+  api: () => FakeApi;
+  renderPage: (items: object[], overrides?: object, setup?: (next: FakeApi) => void) => Promise<() => void>;
+  click: (name: string | RegExp) => Promise<void>;
+  body: (route: string) => unknown;
+  change: (revision: number, item?: object, startedAt?: string) => { body: object };
+};
+
+export const listPageHarness = (): ListPageHarness => {
+  let api: FakeApi;
+
+  return {
+    api: () => api,
+    renderPage: async (items, overrides = {}, setup) => {
+      api = listApi(items, overrides);
+      setup?.(api);
+      const view = await render(ListPage, {
+        imports: [getTranslocoTestingModule({ langs: { fr: {}, 'list/fr': french } })],
+        providers: [
+          provideHttpClient(),
+          provideRouter([]),
+          provideTranslocoScope('list'),
+          ListFeedbackStore,
+          { provide: SessionStore, useValue: sessionStub(signal<SessionStatus>('ready')) },
+        ],
+      });
+      TestBed.tick();
+      await screen.findByText(/au total|Première liste/);
+      return () => view.fixture.destroy();
+    },
+    click: async (name) => userEvent.click(await screen.findByRole('button', { name })),
+    body: (route) => api.calls.find((call) => call.route === route)?.body,
+    change: (revision, item, startedAt) => ({ body: { listId: 'l1', revision, item, startedAt } }),
+  };
+};

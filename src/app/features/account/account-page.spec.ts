@@ -261,4 +261,10 @@ describe('AccountPage', () => {
 
     await vi.waitFor(() => expect(screen.getByRole('heading', { level: 1, name: 'Compte' })).toHaveFocus());
   });
+
+  it('should lead from the store to the order of its aisles', async () => {
+    await renderPage();
+
+    expect(await screen.findByRole('link', { name: /Lidl/ })).toHaveAttribute('href', '/aisles');
+  });
 });

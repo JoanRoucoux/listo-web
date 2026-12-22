@@ -1,0 +1,48 @@
+import { defaultQuantity, formatQuantity, quantityPresets, quantityRange } from './quantity-format';
+
+describe('formatQuantity', () => {
+  it.each([
+    [6, 'piece', undefined, '×6'],
+    [250, 'weight', undefined, '250 g'],
+    [1000, 'weight', undefined, '1 kg'],
+    [1200, 'weight', undefined, '1,2 kg'],
+    [40, 'volume', undefined, '40 cl'],
+    [100, 'volume', undefined, '1 L'],
+    [150, 'volume', undefined, '1,5 L'],
+    [1, 'pack', 'botte', '1 botte'],
+    [2, 'pack', 'botte', '2 bottes'],
+    [2, 'pack', undefined, '2 paquets'],
+  ] as const)('should write %i %s as %s', (quantity, unit, packWord, text) => {
+    expect(formatQuantity(quantity, unit, packWord)).toBe(text);
+  });
+});
+
+describe('quantityRange', () => {
+  it.each([
+    ['piece', 6, { min: 1, max: 99, step: 1 }],
+    ['pack', 1, { min: 1, max: 99, step: 1 }],
+    ['weight', 950, { min: 50, max: 5000, step: 50 }],
+    ['weight', 1000, { min: 50, max: 5000, step: 250 }],
+    ['volume', 90, { min: 10, max: 1000, step: 10 }],
+    ['volume', 100, { min: 10, max: 1000, step: 50 }],
+  ] as const)('should bound a %s at %i', (unit, value, range) => {
+    expect(quantityRange(unit, value)).toEqual(range);
+  });
+
+  it('should raise the maximum to a quantity above it', () => {
+    expect(quantityRange('piece', 140).max).toBe(140);
+  });
+});
+
+describe('quantity suggestions', () => {
+  it.each([
+    ['piece', [1, 2, 6, 12], [1, 2, 6, 12], 1],
+    ['weight', [100, 250, 500, 1000], [250, 500, 1000], 250],
+    ['volume', [20, 50, 100, 150], [50, 100, 150], 50],
+    ['pack', [1, 2, 3], [1, 2, 3], 1],
+  ] as const)('should offer the values of a %s', (unit, adding, editing, usual) => {
+    expect(quantityPresets(unit, 'add')).toEqual(adding);
+    expect(quantityPresets(unit, 'edit')).toEqual(editing);
+    expect(defaultQuantity(unit)).toBe(usual);
+  });
+});

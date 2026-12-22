@@ -1,0 +1,87 @@
+<div class="flex items-center justify-between gap-3">
+  <a
+    icon="chevron-left"
+    ui-icon-button
+    [attr.aria-label]="backLabel | transloco"
+    [label]="backLabel | transloco"
+    [routerLink]="backPath"
+  ></a>
+  @if (name()) {
+    <ui-tag class="min-w-0 shrink! [&>span]:min-w-0 [&>span]:truncate" size="m">{{ name() }}</ui-tag>
+  }
+</div>
+<h1 appHeadingFocus class="type-title mt-6">{{ 'list.aisles.title' | transloco }}</h1>
+<p class="type-body mt-3">{{ 'list.aisles.text' | transloco }}</p>
+@if (unreachable()) {
+  <app-list-unreachable (retried)="reload()" />
+}
+@if (failed()) {
+  <ui-alert class="mt-4">{{ 'list.aisles.failed' | transloco }}</ui-alert>
+}
+<ol class="mt-6 flex list-none flex-col gap-3 p-0">
+  @for (row of rows(); track row.id) {
+    <li
+      class="box-border flex min-h-(--row) items-center gap-2 rounded-(--radius-tile) pr-2 pl-3 text-(--r-ink) shadow-(--lift)"
+      [style.--ink]="'var(--r-ink)'"
+      [style.background]="'var(--' + row.tone + ')'"
+    >
+      <button
+        tone="ink"
+        type="button"
+        ui-check
+        [attr.aria-label]="'list.aisles.drop' | transloco: { name: row.name }"
+        [attr.data-control]="row.id + ':check'"
+        [checked]="true"
+        [disabled]="row.only"
+        [label]="'list.aisles.drop' | transloco: { name: row.name }"
+        (click)="drop(row.id)"
+      ></button>
+      <span class="type-item min-w-0 flex-1">{{ row.name }}</span>
+      <button
+        icon="chevron-up"
+        type="button"
+        ui-icon-button
+        [attr.aria-label]="'list.aisles.up' | transloco: { name: row.name }"
+        [attr.data-control]="row.id + ':up'"
+        [disabled]="row.first"
+        [label]="'list.aisles.up' | transloco: { name: row.name }"
+        (click)="move(row.id, -1)"
+      ></button>
+      <button
+        icon="chevron-down"
+        type="button"
+        ui-icon-button
+        [attr.aria-label]="'list.aisles.down' | transloco: { name: row.name }"
+        [attr.data-control]="row.id + ':down'"
+        [disabled]="row.last"
+        [label]="'list.aisles.down' | transloco: { name: row.name }"
+        (click)="move(row.id, 1)"
+      ></button>
+    </li>
+  }
+</ol>
+<p aria-live="polite" class="sr-only">
+  @if (moved(); as place) {
+    {{ 'list.aisles.position' | transloco: place }}
+  }
+</p>
+@if (others().length) {
+  <h2 class="type-section mt-8">{{ 'list.aisles.off' | transloco }}</h2>
+  <p class="type-small mt-2 text-(--muted)">
+    <span class="pointer-fine:hidden">{{ 'list.aisles.addTouch' | transloco }}</span>
+    <span class="hidden pointer-fine:inline">{{ 'list.aisles.addPointer' | transloco }}</span>
+  </p>
+  <div class="mx-1 mt-4" padding="none" ui-card>
+    @for (other of others(); track other.id) {
+      <button
+        icon="plus"
+        type="button"
+        ui-list-row
+        [attr.aria-label]="other.name"
+        [label]="other.name"
+        [separator]="!$first"
+        (click)="add(other.id)"
+      ></button>
+    }
+  </div>
+}
