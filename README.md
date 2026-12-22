@@ -1,6 +1,6 @@
 # listo-web
 
-Listo, a shared grocery list for a household: an Angular 22 PWA in French, installable on an iPhone, built on [listo-ui](https://github.com/JoanRoucoux/listo-ui) and Tailwind 4.
+Listo, a shared grocery list for a household: an Angular 22 PWA in French, installable on an iPhone, with passkey sign-in, built on [listo-ui](https://github.com/JoanRoucoux/listo-ui) and Tailwind 4.
 
 ## Getting started
 
@@ -9,7 +9,7 @@ pnpm install    # installs dependencies and generates the API client (postinstal
 pnpm start      # dev server on http://localhost:4200
 ```
 
-Calls to `/api` are proxied to `http://localhost:8080` by the dev proxy ([proxy.conf.json](proxy.conf.json)).
+Calls to `/api` are proxied to `http://localhost:8080` by the dev proxy ([proxy.conf.json](proxy.conf.json)). With `listo-api` running there, create the first member through `http://localhost:4200/i#local-founder-token`.
 
 ## Scripts
 

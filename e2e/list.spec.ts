@@ -21,7 +21,7 @@ const collectConsoleErrors = (page: Page): string[] => {
 };
 
 const mockSession = (page: Page, status: number): Promise<unknown> =>
-  page.route('**/api/session', (route) => route.fulfill({ status, json: { status } }));
+  page.route('**/api/session', (route) => route.fulfill({ status, json: status === 200 ? READY : { status } }));
 
 const rendered = (page: Page): Promise<unknown> =>
   page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
@@ -66,8 +66,10 @@ const overflows = (page: Page): Promise<boolean> =>
     ),
   );
 
+const READY = { state: 'ready', member: { id: 'm1', firstName: 'Alex' }, household: { id: 'h1', name: 'Maison' } };
+
 for (const { state, status, alerts } of [
-  { state: 'signed out', status: 401, alerts: 0 },
+  { state: 'ready', status: 200, alerts: 0 },
   { state: 'unreachable', status: 503, alerts: 1 },
 ]) {
   test(`shows the logo when ${state}`, async ({ page }) => {
@@ -110,4 +112,17 @@ test('leaves the unreachable state when the app comes back', async ({ page }) =>
   await returnToApp(page);
 
   await expect(page.getByRole('alert')).toHaveCount(0);
+  await expect(page).toHaveURL('/sign-in');
+});
+
+test('sends a signed-out visitor to the sign-in screen', async ({ page }) => {
+  const errors = collectConsoleErrors(page);
+  await mockSession(page, 401);
+
+  await page.goto('/');
+
+  await expect(page).toHaveURL('/sign-in');
+  await expect(page.getByRole('heading', { level: 1, name: 'Listo' })).toBeVisible();
+  await expectNoAccessibilityViolations(page);
+  expect(errors).toEqual([]);
 });

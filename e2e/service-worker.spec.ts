@@ -126,6 +126,22 @@ test('opens offline and says that Listo does not answer', async ({ page, context
   expect(await page.evaluate(async () => (await fetch('/api/session')).status)).toBe(504);
 });
 
+test('opens a link through the shell while offline, without telling the token', async ({ page, context }) => {
+  const messages: string[] = [];
+  page.on('console', (message) => messages.push(message.text()));
+  await page.goto('/');
+  await takeControl(page);
+  await waitForPrefetch(page);
+
+  await context.setOffline(true);
+  const shell = await page.goto('/i#secret-token');
+
+  expect(shell?.fromServiceWorker()).toBe(true);
+  await expect(page.getByRole('alert')).toHaveText(UNREACHABLE);
+  await expect(page).toHaveURL(/\/i#secret-token$/);
+  expect(messages.join('\n')).not.toContain('secret-token');
+});
+
 test('takes a new version on return, never while it is visible', async ({ page, request }) => {
   const files = await copyBuild(request);
   const { server, url } = await serve(files);

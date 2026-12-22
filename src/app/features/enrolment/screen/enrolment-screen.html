@@ -1,0 +1,10 @@
+<div class="flex flex-1 flex-col items-center justify-center py-6 text-center">
+  <h1 class="m-0"><span ui-logo [size]="heading() ? 's' : 'l'"></span></h1>
+  @if (heading()) {
+    <p class="type-label mt-10 text-(--muted)">{{ eyebrow() }}</p>
+    <h2 appHeadingFocus class="type-title-s mt-2">{{ heading() }}</h2>
+    <p class="type-body mt-4">{{ text() }}</p>
+  }
+  <ng-content select="[screenCode]" />
+</div>
+<ng-content />

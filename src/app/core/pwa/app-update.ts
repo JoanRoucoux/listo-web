@@ -8,16 +8,19 @@ import { filter, fromEvent } from 'rxjs';
 import { Logger } from '@core/logger/logger';
 import { PageReload } from '@core/page-reload/page-reload';
 
+import { UpdateHold } from './update-hold';
+
 @Injectable({
   providedIn: 'root',
 })
 export class AppUpdate {
   #swUpdate = inject(SwUpdate);
   #pageReload = inject(PageReload);
+  #updateHold = inject(UpdateHold);
   #document = inject(DOCUMENT);
   #logger = inject(Logger);
   #destroyRef = inject(DestroyRef);
-  #isVersionReady = false;
+  #isReloadDue = false;
 
   start(): void {
     if (!this.#swUpdate.isEnabled) {
@@ -29,9 +32,12 @@ export class AppUpdate {
         filter(({ type }) => type === 'VERSION_READY'),
         takeUntilDestroyed(this.#destroyRef),
       )
-      .subscribe(() => (this.#isVersionReady = true));
+      .subscribe(() => (this.#isReloadDue = true));
 
-    this.#swUpdate.unrecoverable.pipe(takeUntilDestroyed(this.#destroyRef)).subscribe(() => this.#pageReload.reload());
+    this.#swUpdate.unrecoverable.pipe(takeUntilDestroyed(this.#destroyRef)).subscribe(() => {
+      this.#isReloadDue = true;
+      this.#reloadUnlessHeld();
+    });
 
     fromEvent(this.#document, 'visibilitychange')
       .pipe(
@@ -41,9 +47,15 @@ export class AppUpdate {
       .subscribe(() => void this.#onReturn());
   }
 
-  async #onReturn(): Promise<void> {
-    if (this.#isVersionReady) {
+  #reloadUnlessHeld(): void {
+    if (!this.#updateHold.held()) {
       this.#pageReload.reload();
+    }
+  }
+
+  async #onReturn(): Promise<void> {
+    if (this.#isReloadDue) {
+      this.#reloadUnlessHeld();
       return;
     }
     try {

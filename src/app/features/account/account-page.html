@@ -1,0 +1,107 @@
+<div class="flex items-center gap-3">
+  <a
+    icon="chevron-left"
+    ui-icon-button
+    variant="lift"
+    [attr.aria-label]="'account.back' | transloco"
+    [label]="'account.back' | transloco"
+    [routerLink]="listPath"
+  ></a>
+  <h1 appHeadingFocus class="type-title">{{ 'account.title' | transloco }}</h1>
+</div>
+
+@if (loadFailed()) {
+  <ui-alert class="mt-6">{{ 'account.unreachable' | transloco }}</ui-alert>
+  <div class="mt-3 flex justify-center">
+    <button size="m" type="button" ui-button variant="secondary" (click)="reload()">
+      {{ 'account.retry' | transloco }}
+    </button>
+  </div>
+}
+
+<div class="mx-1 mt-6" ui-card>
+  <div class="flex items-center gap-4">
+    <span size="l" tone="self" ui-avatar [name]="member()?.firstName"></span>
+    <div class="min-w-0 flex-1">
+      <div class="type-section wrap-anywhere">{{ member()?.firstName }}</div>
+      <div class="type-small mt-1 text-(--muted)">
+        {{ 'account.householdName' | transloco: { name: household()?.name } }}
+      </div>
+    </div>
+  </div>
+</div>
+
+<section class="mt-8">
+  <h2 class="type-section mx-1 mb-3">{{ 'account.household' | transloco }}</h2>
+  <div class="mx-1" padding="none" ui-card>
+    @for (other of members(); track other.id) {
+      <div
+        ui-list-row
+        [avatar]="other.firstName"
+        [avatarTone]="other.self ? 'self' : 'other'"
+        [description]="(other.self ? 'account.you' : 'account.joined') | transloco: { date: other.joined }"
+        [label]="other.firstName"
+        [separator]="!$first"
+      ></div>
+    }
+    <button
+      icon="plus"
+      type="button"
+      ui-list-row
+      [attr.aria-label]="'account.invite' | transloco"
+      [label]="'account.invite' | transloco"
+      (click)="inviting.set(true)"
+    ></button>
+  </div>
+</section>
+
+@if (store(); as shop) {
+  <section class="mt-8">
+    <h2 class="type-section mx-1 mb-3">{{ 'account.store' | transloco }}</h2>
+    <div class="mx-1" padding="none" ui-card>
+      <div
+        ui-list-row
+        [description]="
+          (shop.aisles.length > 1 ? 'account.aisles' : 'account.oneAisle') | transloco: { count: shop.aisles.length }
+        "
+        [label]="shop.name"
+        [separator]="false"
+      ></div>
+    </div>
+  </section>
+}
+
+<section class="mt-8">
+  <h2 class="type-section mx-1 mb-3">{{ 'account.appearance' | transloco }}</h2>
+  <div class="mx-1" ui-card>
+    <ui-segmented
+      [label]="'account.appearance' | transloco"
+      [options]="themes"
+      [value]="theme()"
+      (valueChange)="pickTheme($event)"
+    />
+  </div>
+</section>
+
+<app-account-passkeys />
+
+<div class="mx-1 mt-6">
+  @if (signOutFailed()) {
+    <ui-alert class="mb-3">{{ 'account.unreachable' | transloco }}</ui-alert>
+  }
+  <button
+    size="m"
+    type="button"
+    ui-button
+    variant="secondary"
+    [block]="true"
+    [disabled]="signingOut()"
+    (click)="signOut()"
+  >
+    {{ 'account.signOut' | transloco }}
+  </button>
+</div>
+
+@if (inviting()) {
+  <app-account-invite-dialog (closed)="inviting.set(false)" />
+}

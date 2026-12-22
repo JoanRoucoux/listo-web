@@ -1,8 +1,10 @@
 import { provideZonelessChangeDetection, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
+import { Router, provideRouter } from '@angular/router';
 
 import { provideTranslocoScope } from '@jsverse/transloco';
 import { render, screen } from '@testing-library/angular';
+import { vi } from 'vitest';
 
 import { type SessionStatus, SessionStore } from '@core/session/session-store';
 
@@ -13,6 +15,9 @@ import { ListPage } from './list-page';
 
 describe('ListPage', () => {
   const status = signal<SessionStatus>('loading');
+  const member = signal({ id: 'm1', firstName: 'Alex' });
+  const enrolment = signal<{ kind: string; passkeyCreated: boolean } | undefined>(undefined);
+  let navigate: ReturnType<typeof vi.spyOn>;
 
   const renderPage = async (current: SessionStatus): Promise<void> => {
     status.set(current);
@@ -21,13 +26,17 @@ describe('ListPage', () => {
       providers: [
         provideZonelessChangeDetection(),
         provideTranslocoScope('list'),
-        { provide: SessionStore, useValue: { status } },
+        { provide: SessionStore, useValue: { status, member, enrolment } },
+        provideRouter([]),
       ],
+      configureTestBed: (testBed) => {
+        navigate = vi.spyOn(testBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
+      },
     });
     TestBed.tick();
   };
 
-  it.each<SessionStatus>(['loading', 'signed-out', 'signed-in', 'unreachable'])(
+  it.each<SessionStatus>(['loading', 'signed-out', 'ready', 'unreachable'])(
     'should show the logo as the heading when %s',
     async (current) => {
       await renderPage(current);
@@ -36,19 +45,43 @@ describe('ListPage', () => {
     },
   );
 
-  it.each<SessionStatus>(['loading', 'signed-out', 'signed-in'])(
-    'should show nothing else when %s',
-    async (current) => {
-      await renderPage(current);
+  it.each<SessionStatus>(['loading', 'signed-out', 'ready'])('should show nothing else when %s', async (current) => {
+    await renderPage(current);
 
-      expect(screen.queryByRole('alert')).not.toBeInTheDocument();
-    },
-  );
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
 
   it('should say that Listo does not answer when unreachable', async () => {
     await renderPage('unreachable');
 
     expect(await screen.findByText('Listo ne répond pas. Réessayez dans un instant.')).toBeInTheDocument();
     expect(screen.getByRole('alert')).toHaveTextContent('Listo ne répond pas. Réessayez dans un instant.');
+  });
+
+  it('should lead to the account of the member when ready', async () => {
+    await renderPage('ready');
+
+    expect(screen.getByRole('link', { name: 'Compte' })).toHaveAttribute('href', '/account');
+    expect(screen.getByRole('link', { name: 'Compte' })).toHaveTextContent('A');
+  });
+
+  it.each<SessionStatus>(['loading', 'signed-out', 'unreachable'])('should lead nowhere when %s', async (current) => {
+    await renderPage(current);
+
+    expect(screen.queryByRole('link')).not.toBeInTheDocument();
+    expect(navigate).toHaveBeenCalledTimes(current === 'signed-out' ? 1 : 0);
+  });
+
+  it.each<[SessionStatus, string]>([
+    ['signed-out', '/sign-in'],
+    ['enrolling', '/i'],
+    ['without-household', '/welcome'],
+  ])('should move on to the screen of a %s session once Listo answers', async (next, url) => {
+    await renderPage('unreachable');
+
+    status.set(next);
+    TestBed.tick();
+
+    expect(navigate).toHaveBeenCalledWith(url);
   });
 });

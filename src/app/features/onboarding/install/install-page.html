@@ -1,0 +1,33 @@
+<div aria-hidden="true" class="mt-6 flex flex-col items-center gap-2">
+  <div class="grid size-[104px] place-items-center rounded-[24px] bg-(--accent) text-(--accent-ink)">
+    <span class="type-title">Listo</span>
+  </div>
+  <span class="type-small">Listo</span>
+</div>
+<h1 appHeadingFocus class="type-title mx-1 mt-8">{{ 'onboarding.install.title' | transloco }}</h1>
+<p class="type-body mx-1 mt-3">{{ 'onboarding.install.text' | transloco }}</p>
+<div class="mx-1 mt-6" padding="none" ui-card>
+  <div
+    icon="share"
+    ui-list-row
+    [description]="'onboarding.install.shareText' | transloco"
+    [label]="'onboarding.install.shareTitle' | transloco"
+    [separator]="false"
+  ></div>
+  <div
+    icon="plus-square"
+    ui-list-row
+    [description]="'onboarding.install.addText' | transloco"
+    [label]="'onboarding.install.addTitle' | transloco"
+  ></div>
+  <div
+    icon="face-id"
+    ui-list-row
+    [description]="'onboarding.install.openText' | transloco"
+    [label]="'onboarding.install.openTitle' | transloco"
+  ></div>
+</div>
+<div class="min-h-6 flex-1"></div>
+<div class="flex justify-center">
+  <a ui-button variant="text" [routerLink]="listPath">{{ 'onboarding.install.stay' | transloco }}</a>
+</div>
