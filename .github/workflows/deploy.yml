@@ -1,0 +1,167 @@
+name: Deploy
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      sha:
+        description: 'Full 40-character SHA of the commit to redeploy'
+        required: true
+
+permissions:
+  contents: read
+  packages: write
+
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+env:
+  DEPLOY_HOST: 51.255.42.146
+  DEPLOY_KNOWN_HOSTS: '51.255.42.146 ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIEbEn9NUsA5n7n1DSBWaozWpMVcs7JsBn6Y82kH3oGxN'
+
+jobs:
+  tag:
+    runs-on: ubuntu-latest
+    outputs:
+      image: ${{ steps.tag.outputs.image }}
+      sha: ${{ steps.tag.outputs.sha }}
+    steps:
+      - name: Resolve the image tag
+        id: tag
+        env:
+          SHA: ${{ inputs.sha || github.sha }}
+        run: |
+          [[ "$SHA" =~ ^[0-9a-f]{40}$ ]] || { echo "::error::Not a full commit SHA: $SHA"; exit 1; }
+          echo "sha=$SHA" >> "$GITHUB_OUTPUT"
+          echo "image=sha-${SHA:0:7}" >> "$GITHUB_OUTPUT"
+
+  ci:
+    if: github.event_name == 'push'
+    uses: ./.github/workflows/ci.yml
+
+  image:
+    needs: tag
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          push: true
+          tags: ghcr.io/joanroucoux/listo-web:${{ needs.tag.outputs.image }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+  check_image:
+    needs: tag
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      checks: read
+      packages: read
+    steps:
+      - name: Refuse a commit whose CI did not pass
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SHA: ${{ needs.tag.outputs.sha }}
+        run: |
+          passed=$(gh api "repos/${GITHUB_REPOSITORY}/commits/${SHA}/check-runs?check_name=ci%20%2F%20ci" \
+            --jq '[.check_runs[] | select(.conclusion == "success")] | length')
+          [ "$passed" -gt 0 ] || { echo "::error::CI never passed on ${SHA}"; exit 1; }
+
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Refuse a commit that has no image
+        env:
+          TAG: ${{ needs.tag.outputs.image }}
+        run: |
+          docker manifest inspect "ghcr.io/joanroucoux/listo-web:${TAG}" > /dev/null \
+            || { echo "::error::No listo-web image tagged ${TAG}"; exit 1; }
+
+  deploy:
+    needs: [tag, ci, image, check_image]
+    if: ${{ !cancelled() && needs.tag.result == 'success' && ((needs.ci.result == 'success' && needs.image.result == 'success') || needs.check_image.result == 'success') }}
+    runs-on: ubuntu-latest
+    environment: production
+    env:
+      IMAGE_TAG: ${{ needs.tag.outputs.image }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.tag.outputs.sha }}
+
+      - name: Authorize this runner on the server
+        run: |
+          mkdir -p ~/.ssh
+          printf '%s\n' "${{ secrets.DEPLOY_SSH_KEY }}" | tr -d '\r' > ~/.ssh/id_ed25519
+          chmod 600 ~/.ssh/id_ed25519
+          printf '%s\n' "$DEPLOY_KNOWN_HOSTS" > ~/.ssh/known_hosts
+
+      - name: Start the new frontend
+        run: |
+          scp -i ~/.ssh/id_ed25519 deploy/deploy.sh "deploy@${DEPLOY_HOST}:/srv/listo/deploy-web.sh"
+          printf '%s\n' "${{ secrets.GITHUB_TOKEN }}" \
+            | ssh -i ~/.ssh/id_ed25519 "deploy@${DEPLOY_HOST}" \
+                "bash /srv/listo/deploy-web.sh '${IMAGE_TAG}' '${{ github.actor }}'"
+
+      - name: Check the page is served
+        run: |
+          code=$(curl -sS --retry 12 --retry-delay 5 --retry-all-errors -o /dev/null -w '%{http_code}' https://listo.joanroucoux.fr/)
+          echo "GET / -> $code"
+          [ "$code" = "200" ] || exit 1
+
+      - name: Check that the worker manifest and the translations are served uncacheable
+        run: |
+          for path in ngsw.json i18n/fr.json; do
+            cache=$(curl -sSI "https://listo.joanroucoux.fr/$path" | tr -d '\r' | grep -i '^cache-control:' || true)
+            echo "GET /$path -> ${cache:-no Cache-Control}"
+            echo "$cache" | grep -qi 'no-cache' || exit 1
+          done
+
+  release:
+    needs: deploy
+    if: ${{ !cancelled() && needs.deploy.result == 'success' && github.event_name == 'push' }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+
+      - name: Name the release after the day it shipped
+        id: calver
+        run: |
+          day=$(date -u +%Y.%m.%d)
+          echo "tag=v${day}.$(( $(git tag -l "v${day}.*" | wc -l) + 1 ))" >> "$GITHUB_OUTPUT"
+
+      - uses: orhun/git-cliff-action@a9a95522b26fe6403f7bb24031f21fb573d0f5ff # v4.9.1
+        env:
+          OUTPUT: release-notes.md
+        with:
+          args: --unreleased
+
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.calver.outputs.tag }}
+        run: |
+          gh release create "$TAG" --target "$GITHUB_SHA" --title "$TAG" \
+            --notes-file release-notes.md --latest
