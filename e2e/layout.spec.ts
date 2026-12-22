@@ -86,6 +86,23 @@ const ticksAt = (sheet: Locator, share: number): Promise<{ reach: number; ticks:
     return { reach, ticks };
   }, share);
 
+test('scrolls the whole finish sheet with the wheel in a very short window', async ({ page }) => {
+  await page.setViewportSize({ width: 568, height: 250 });
+  await open(page, long);
+  await page.getByRole('button', { name: 'Terminer les courses' }).click();
+  const sheet = page.getByRole('dialog', { name: 'Terminer les courses ?' });
+  await expect(sheet).toBeVisible();
+  await page.mouse.move(284, 180);
+
+  await expect(async () => {
+    await page.mouse.wheel(0, 600);
+    await expect(sheet.getByRole('button', { name: 'Terminer et archiver' })).toBeInViewport({
+      ratio: 1,
+      timeout: 200,
+    });
+  }).toPass({ timeout: 10_000 });
+});
+
 test('keeps the shopping when a tap lands just under the articles', async ({ page }) => {
   await open(page, long);
   await page.getByRole('button', { name: 'Terminer les courses' }).click();
