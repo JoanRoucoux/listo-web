@@ -51,10 +51,19 @@
         }
       </div>
     }
-    @if (failed()) {
+    @if (offline()) {
+      <p class="type-small mt-3" role="status">{{ 'list.finish.offline' | transloco }}</p>
+    } @else if (failed()) {
       <ui-alert class="mt-3">{{ 'list.unreachable' | transloco }}</ui-alert>
     }
-    <button type="button" ui-button uiSheetActions [block]="true" [disabled]="pending()" (click)="confirm()">
+    <button
+      type="button"
+      ui-button
+      uiSheetActions
+      [block]="true"
+      [disabled]="pending() || offline()"
+      (click)="confirm()"
+    >
       {{ 'list.finish.confirm' | transloco }}
     </button>
     <button

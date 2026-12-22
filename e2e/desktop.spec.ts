@@ -3,7 +3,8 @@ import { type Locator, type Page } from '@playwright/test';
 import { expectNoAccessibilityViolations } from './fixtures/accessibility';
 import { expect, test } from './fixtures/base-test';
 import { type ListoApi, member, mockListoApi } from './fixtures/listo-api';
-import { shopping } from './fixtures/listo-list';
+import { SAM, shopping } from './fixtures/listo-list';
+import { emit } from './fixtures/listo-stream';
 
 test.use({ serviceWorkers: 'block', contextOptions: { reducedMotion: 'reduce' } });
 
@@ -82,4 +83,23 @@ test('takes, changes, removes and finishes with the keyboard alone', async ({ pa
   await tabTo(page, page.getByRole('button', { name: 'Voir la nouvelle liste' }));
   await page.keyboard.press('Enter');
   await expect(page.getByText('2 articles au total')).toBeVisible();
+});
+
+test('shows what someone else does, and what waits for the network', async ({ page }) => {
+  const api = await openList(page);
+  const [milk] = api.list.items.filter(({ name }) => name === 'Lait');
+  Object.assign(milk!, { takenBy: SAM, takenAt: new Date().toISOString() });
+  api.list.startedAt = milk!.takenAt;
+  api.list.revision += 1;
+  const { id: listId, revision, startedAt } = api.list;
+
+  await emit(page, { type: 'item-taken', listId, revision, startedAt, author: SAM, item: milk });
+  await expect(page.getByText('Sam a pris Lait')).toBeVisible();
+  await expect(page.locator('ui-presence')).toContainText('Sam fait les courses');
+  await expectNoAccessibilityViolations(page);
+
+  api.offline = true;
+  await page.getByRole('button', { name: /^Bananes/ }).click();
+  await expect(page.getByText('Hors connexion, 1 envoi en attente')).toBeVisible();
+  await expectNoAccessibilityViolations(page);
 });

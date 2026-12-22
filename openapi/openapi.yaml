@@ -2,7 +2,7 @@ openapi: 3.0.3
 info:
   title: "Listo API"
   description: Contract-first API of Listo, a shared grocery list for a household.
-  version: 0.3.0
+  version: 0.4.0
 tags:
   - name: Session
     description: Who is signed in on this device
@@ -922,6 +922,40 @@ components:
           format: date-time
         item:
           $ref: '#/components/schemas/ListItem'
+    ListEvent:
+      type: object
+      description: >-
+        One message of `GET /list/events`, the `text/event-stream` of the household, which this
+        contract does not describe as a path because the generators do not cover it. A `ping` event
+        without content is sent every 25 seconds. Nothing is replayed: read the list again when the
+        stream opens.
+      required: [type, listId, revision, author]
+      properties:
+        type:
+          type: string
+          enum: [item-added, item-taken, item-changed, item-removed, list-finished, store-changed]
+        listId:
+          type: string
+          format: uuid
+          description: The list that changed. For `list-finished`, the one that was archived.
+        revision:
+          type: integer
+          format: int64
+        startedAt:
+          type: string
+          format: date-time
+        author:
+          $ref: '#/components/schemas/Author'
+        item:
+          $ref: '#/components/schemas/ListItem'
+        itemId:
+          type: string
+          format: uuid
+          description: The item that left the list, for `item-removed` only.
+        mutationId:
+          type: string
+          format: uuid
+          description: The addition this event comes from, for `item-added` only.
     ItemAddition:
       type: object
       description: Exactly one of `articleId` and `article`

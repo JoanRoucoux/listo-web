@@ -170,48 +170,42 @@ describe('ListAddPage', () => {
     expect(screen.queryByRole('button', { name: 'Ajouter 40 cl' })).not.toBeInTheDocument();
   });
 
-  it('should retry with the same id when the answer is lost', async () => {
-    await renderPage([], (next) =>
-      next.on(ADD, 'offline', 'offline', added(2, listItem('i2', { articleId: 'cream' }))),
-    );
+  it('should confirm at once and keep an addition that waits for the network', async () => {
+    await renderPage([], (next) => next.on(ADD, 'offline'));
     await type('crè');
     await click('Ajouter Crème entière');
 
     await click('Ajouter 40 cl');
-    expect(await screen.findByRole('alert')).toHaveTextContent(UNREACHABLE);
-    await click('Ajouter 40 cl');
-    await screen.findByRole('alert');
-    await click('Réessayer');
 
-    expect(await screen.findByText('Ajouté 40 cl')).toBeInTheDocument();
+    expect(screen.getByText('Ajouté 40 cl')).toBeInTheDocument();
+    expect(field()).toHaveFocus();
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
-    expect(new Set(sent().map(({ mutationId }) => mutationId)).size).toBe(1);
-    expect(sent()).toHaveLength(3);
+    expect(sent()).toHaveLength(1);
   });
 
-  it('should offer no retry for a refused addition', async () => {
+  it('should say that an addition was refused', async () => {
     await renderPage([], (next) => next.on(ADD, { status: 400 }));
     await type('crè');
     await click('Ajouter Crème entière');
 
     await click('Ajouter 40 cl');
 
-    expect(await screen.findByRole('alert')).toHaveTextContent(UNREACHABLE);
-    expect(screen.queryByRole('button', { name: 'Réessayer' })).not.toBeInTheDocument();
+    expect(await screen.findByText('Un changement n’a pas pu être enregistré.')).toBeInTheDocument();
   });
 
-  it('should not send a second addition while one is pending', async () => {
+  it('should take a second addition while the first waits', async () => {
     await renderPage([], (next) => void next.hold(ADD));
     await type('crè');
     await click('Ajouter Crème entière');
-
     await click('Ajouter 40 cl');
 
-    expect(screen.getByRole('button', { name: 'Ajouter 40 cl' })).toBeDisabled();
+    await click('Ajouter Crème fraîche');
+
+    expect(screen.getByRole('button', { name: 'Ajouter 20 cl' })).toBeEnabled();
   });
 
-  it.each(['article-exists', 'article-not-found'])('should read the catalogue again on %s', async (code) => {
-    await renderPage([], (next) => next.on(ADD, { status: code === 'article-exists' ? 422 : 404, body: { code } }));
+  it('should read the catalogue again when the article is gone', async () => {
+    await renderPage([], (next) => next.on(ADD, { status: 404, body: { code: 'article-not-found' } }));
     await type('crè');
     await click('Ajouter Crème entière');
     const before = api.routes().filter((route) => route === ARTICLES).length;
@@ -281,23 +275,26 @@ describe('ListAddPage', () => {
       expect(field()).toHaveFocus();
     });
 
-    it('should wait for the server before adding twice', async () => {
+    it('should confirm before the server answers', async () => {
       await start((next) => void next.hold(ADD));
       await click('Boissons');
 
       await click('Ajouter à la liste');
 
-      expect(screen.getByRole('button', { name: 'Ajouter à la liste' })).toBeDisabled();
+      expect(screen.getByRole('heading', { level: 1, name: /^Ajouté au rayon Boissons/ })).toBeInTheDocument();
     });
 
-    it('should show the existing article when the name is taken', async () => {
-      await start((next) => next.on(ADD, { status: 422, body: { code: 'article-exists' } }));
+    it('should add the existing article when the name is taken', async () => {
+      await start((next) =>
+        next.on(ADD, { status: 422, body: { code: 'article-exists' } }, added(2, listItem('i3', { articleId: 'c' }))),
+      );
       api.on(ARTICLES, { body: [article('c', 'Crémant d’Alsace')] });
       await click('Boissons');
 
       await click('Ajouter à la liste');
 
-      expect(await screen.findByRole('button', { name: 'Ajouter Crémant d’Alsace' })).toBeInTheDocument();
+      await vi.waitFor(() => expect(sent()).toHaveLength(2));
+      expect(sent()[1]).toEqual({ articleId: 'c', quantity: 1, mutationId: sent()[0]!.mutationId });
     });
   });
 

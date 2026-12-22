@@ -2,74 +2,45 @@ import { DOCUMENT } from '@angular/common';
 import { Injectable, computed, effect, inject, signal, untracked } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 
-import { type Observable, filter, firstValueFrom, fromEvent } from 'rxjs';
+import { filter, fromEvent } from 'rxjs';
 
-import { ListService } from '@core/api-client/list/list.service';
-import type { ItemAddition, ListChange, ListItem, ShoppingList, Store } from '@core/api-client/listoAPI.schemas';
-import { StoreService } from '@core/api-client/store/store.service';
-import { problemCode, problemStatus } from '@core/api-problem/problem-code';
-import { foldName } from '@core/catalogue/article-search';
-import { UpdateHold } from '@core/pwa/update-hold';
+import type { ListChange, ListEvent, ListItem, ShoppingList, Store } from '@core/api-client/listoAPI.schemas';
+import { CatalogueStore } from '@core/catalogue/catalogue-store';
 import { SessionStore } from '@core/session/session-store';
 
-import { applyChange, judgeChange, sectionsOf, trolleyOf } from './list-rules';
+import { ListEvents, type StreamSignal } from './list-events';
+import { sectionsOf, trolleyOf } from './list-rules';
+import { type AddRequest, LOCAL, project } from './pending-writes';
+import { ServerList } from './server-list';
+import { WriteLane } from './write-lane';
 
-export type ListNotice = 'finished' | 'gone';
-export type BusyKind = 'take' | 'write';
-export type WriteOutcome = 'done' | 'gone' | 'busy' | 'failed';
-export type AddRequest = Omit<ItemAddition, 'mutationId'>;
-export type AddOutcome = {
-  outcome: 'done' | 'article-exists' | 'article-not-found' | 'failed';
-  item?: ListItem;
-  mutationId?: string;
-  retry?: () => Promise<AddOutcome>;
-};
-
-type Unanswered = { mutationId: string; request: AddRequest; seen: string };
-export type Landed = { latest: number; mutationIds: ReadonlySet<string> };
-
-const WRITE = { timeout: 10_000 };
-
-const answerMayBeLost = (error: unknown): boolean => {
-  const status = problemStatus(error);
-  return status === undefined || status === 0 || status >= 500;
-};
+export type News = { type: 'item-added' | 'item-taken'; by: string; item: ListItem };
 
 @Injectable({ providedIn: 'root' })
 export class ShoppingListStore {
-  #listService = inject(ListService);
-  #storeService = inject(StoreService);
+  #server = inject(ServerList);
+  #lane = inject(WriteLane);
+  #catalogue = inject(CatalogueStore);
   #sessionStore = inject(SessionStore);
-  #updateHold = inject(UpdateHold);
   #document = inject(DOCUMENT);
 
-  readonly #list = signal<ShoppingList | undefined>(undefined);
-  readonly #store = signal<Store | undefined>(undefined);
-  readonly #failure = signal(false);
-  readonly #notice = signal<ListNotice | undefined>(undefined);
-  readonly #busy = signal<ReadonlyMap<string, BusyKind>>(new Map());
-  readonly #landed = signal<Landed>({ latest: 0, mutationIds: new Set() });
+  readonly #news = signal<News | undefined>(undefined);
 
-  #retired = new Set<string>();
-  #unanswered = new Map<string, Unanswered>();
-  #lostCompletion: string | undefined;
-  #storeVersion = 0;
-  #started = 0;
-  #generation = 0;
-  #finishing = false;
-  #reading: Promise<void> | undefined;
-  #readAgain = false;
+  readonly news = this.#news.asReadonly();
+  readonly store = this.#server.store;
+  readonly failure = this.#server.failure;
+  readonly notice = this.#server.notice;
+  readonly pending = this.#lane.pending;
+  readonly offline = this.#lane.offline;
+  readonly shownOffline = this.#lane.shownOffline;
 
-  readonly list = this.#list.asReadonly();
-  readonly store = this.#store.asReadonly();
-  readonly failure = this.#failure.asReadonly();
-  readonly notice = this.#notice.asReadonly();
-  readonly busy = this.#busy.asReadonly();
-  readonly landed = this.#landed.asReadonly();
-
-  readonly sections = computed(() => sectionsOf(this.#list()?.items ?? [], this.#store()?.aisles ?? []));
-  readonly trolley = computed(() => trolleyOf(this.#list()?.items ?? []));
-  readonly total = computed(() => this.#list()?.items.length ?? 0);
+  readonly list = computed<ShoppingList | undefined>(() => {
+    const list = this.#server.list();
+    return list && project(list, this.#lane.queue(), this.#sessionStore.member()!, this.#catalogue.articles());
+  });
+  readonly sections = computed(() => sectionsOf(this.list()?.items ?? [], this.store()?.aisles ?? []));
+  readonly trolley = computed(() => trolleyOf(this.list()?.items ?? []));
+  readonly total = computed(() => this.list()?.items.length ?? 0);
   readonly left = computed(() => this.total() - this.trolley().length);
 
   constructor() {
@@ -83,227 +54,97 @@ export class ShoppingListStore {
         filter(() => this.#document.visibilityState === 'visible' && this.#sessionStore.status() === 'ready'),
         takeUntilDestroyed(),
       )
-      .subscribe(() => void this.load());
+      .subscribe(() => this.#catchUp());
+
+    inject(ListEvents)
+      .signals.pipe(takeUntilDestroyed())
+      .subscribe((heard) => this.#hear(heard));
   }
 
   load(): Promise<void> {
-    if (this.#reading) {
-      this.#readAgain = true;
-      return this.#reading;
-    }
-    this.#reading = this.#read().finally(() => (this.#reading = undefined));
-    return this.#reading;
+    return this.#lane.load();
   }
 
-  add(request: AddRequest): Promise<AddOutcome> {
-    const key = JSON.stringify(request);
-    const mutationId = this.#unanswered.get(key)?.mutationId ?? crypto.randomUUID();
-    return this.#send(request, { mutationId, request, seen: this.#lineOf(request) });
+  add(request: AddRequest, from?: ListItem): void {
+    this.#server.dismissNotice();
+    const key = crypto.randomUUID();
+    const at = new Date().toISOString();
+    this.#lane.enqueue({ kind: 'add', key, itemId: `${LOCAL}${key}`, request, at, from });
   }
 
-  started(): number {
-    return this.#started;
+  change(itemId: string, quantity: number): void {
+    this.#server.dismissNotice();
+    this.#lane.enqueue({ kind: 'change', key: crypto.randomUUID(), itemId, quantity });
   }
 
-  change(itemId: string, quantity: number): Promise<WriteOutcome> {
-    return this.#write(itemId, 'write', () => this.#listService.changeItem(itemId, { quantity }, WRITE));
+  remove(itemId: string): void {
+    this.#server.dismissNotice();
+    this.#lane.enqueue({ kind: 'remove', key: crypto.randomUUID(), itemId });
   }
 
-  remove(itemId: string): Promise<WriteOutcome> {
-    return this.#write(itemId, 'write', () => this.#listService.removeItem(itemId, WRITE), itemId);
-  }
-
-  take(itemId: string, taken: boolean): Promise<WriteOutcome> {
-    return this.#write(itemId, taken ? 'take' : 'write', () => this.#listService.takeItem(itemId, { taken }, WRITE));
+  take(itemId: string, taken: boolean): void {
+    this.#server.dismissNotice();
+    this.#lane.enqueue({ kind: 'take', key: crypto.randomUUID(), itemId, taken, at: new Date().toISOString() });
   }
 
   async finish(listId: string, forgottenItemIds: string[]): Promise<ShoppingList | undefined> {
-    const generation = this.#generation;
-    const sequence = (this.#started += 1);
-    this.#finishing = true;
-    try {
-      const next = await this.#updateHold.during(() =>
-        firstValueFrom(this.#listService.finishList({ listId, forgottenItemIds }, WRITE)),
-      );
-      if (generation === this.#generation) {
-        this.#adopt(next);
-        this.#land(sequence);
-      }
-      return next;
-    } catch (error) {
-      if (answerMayBeLost(error)) {
-        this.#lostCompletion = listId;
-      }
-      return undefined;
-    } finally {
-      this.#finishing = false;
-    }
+    return (await this.#lane.idle()) ? this.#server.finish(listId, forgottenItemIds) : undefined;
   }
 
   storeChanged(store: Store): void {
-    this.#storeVersion += 1;
-    this.#store.set(store);
+    this.#server.setStore(store);
     void this.load();
   }
 
+  reportGone(): void {
+    this.#server.warn('gone');
+  }
+
   dismissNotice(): void {
-    this.#notice.set(undefined);
+    this.#server.dismissNotice();
   }
 
-  async #read(): Promise<void> {
-    do {
-      this.#readAgain = false;
-      const generation = this.#generation;
-      const storeVersion = this.#storeVersion;
-      try {
-        const [list, store] = await Promise.all([
-          firstValueFrom(this.#listService.getList(WRITE)),
-          firstValueFrom(this.#storeService.getStore(WRITE)),
-        ]);
-        if (generation === this.#generation) {
-          if (storeVersion === this.#storeVersion) {
-            this.#store.set(store);
-          }
-          this.#adopt(list);
-          this.#failure.set(false);
-        }
-      } catch {
-        if (generation === this.#generation) {
-          this.#failure.set(true);
-        }
+  #catchUp(): void {
+    this.#lane.wake();
+    void this.load();
+  }
+
+  #hear(heard: StreamSignal): void {
+    if (heard.kind === 'opened') {
+      this.#catchUp();
+    } else if (heard.kind === 'refused') {
+      void this.load();
+    } else {
+      this.#receive(heard.event);
+    }
+  }
+
+  #receive(event: ListEvent): void {
+    const { type, listId, revision, startedAt, item, itemId, mutationId, author } = event;
+    if (type === 'list-finished' || type === 'store-changed') {
+      if (type === 'store-changed' || !this.#server.isRetired(listId)) {
+        void this.load();
       }
-    } while (this.#readAgain);
-  }
-
-  #adopt(next: ShoppingList): void {
-    const current = this.#list();
-    const sameList = current?.id === next.id;
-    if (this.#retired.has(next.id) || (sameList && next.revision < current.revision)) {
       return;
     }
-    if (current && !sameList) {
-      this.#retired.add(current.id);
-      if (!this.#finishing && current.id !== this.#lostCompletion) {
-        this.#notice.set('finished');
+    const change: ListChange = { listId, revision, startedAt, item };
+    const settled = !!mutationId && this.#lane.settle(mutationId, change);
+    if (!settled) {
+      if (this.#server.needsRead(change, itemId)) {
+        void this.load();
+      } else {
+        this.#server.receive(change, itemId);
       }
     }
-    this.#lostCompletion = undefined;
-    this.#apply(next);
-  }
-
-  #apply(next: ShoppingList): void {
-    this.#list.set(next);
-    for (const [key, { request, seen }] of this.#unanswered) {
-      if (this.#lineOf(request) !== seen) {
-        this.#unanswered.delete(key);
-      }
-    }
-  }
-
-  async #receive(change: ListChange, removedId?: string): Promise<void> {
-    const list = this.#list();
-    const verdict = list ? judgeChange(list, change, removedId) : 'reload';
-    if (change.listId === list?.id) {
-      this.#lostCompletion = undefined;
-    }
-    if (verdict === 'apply') {
-      this.#apply(applyChange(list!, change, removedId));
-    } else if (verdict === 'reload') {
-      await this.load();
-    }
-  }
-
-  #land(sequence: number, mutationId?: string): void {
-    this.#landed.update(({ latest, mutationIds }) => ({
-      latest: Math.max(latest, sequence),
-      mutationIds: mutationId ? new Set(mutationIds).add(mutationId) : mutationIds,
-    }));
-  }
-
-  #lineOf({ articleId, article }: AddRequest): string {
-    const list = this.#list();
-    const item = list?.items.find((other) =>
-      article ? foldName(other.name) === foldName(article.name) : other.articleId === articleId,
-    );
-    return `${list?.id} ${item?.quantity} ${item?.takenAt}`;
-  }
-
-  async #send(request: AddRequest, sent: Unanswered): Promise<AddOutcome> {
-    const generation = this.#generation;
-    const sequence = (this.#started += 1);
-    const key = JSON.stringify(request);
-    const { mutationId } = sent;
-    try {
-      return await this.#updateHold.during(async () => {
-        const change = await firstValueFrom(this.#listService.addItem({ ...request, mutationId }, WRITE));
-        if (generation === this.#generation) {
-          this.#unanswered.delete(key);
-          this.#land(sequence, mutationId);
-          await this.#receive(change);
-        }
-        return { outcome: 'done' as const, item: change.item };
-      });
-    } catch (error) {
-      const code = problemCode(error);
-      if (!answerMayBeLost(error)) {
-        this.#unanswered.delete(key);
-        return { outcome: code === 'article-exists' || code === 'article-not-found' ? code : 'failed' };
-      }
-      if (generation === this.#generation && this.#lineOf(request) === sent.seen) {
-        this.#unanswered.set(key, sent);
-      }
-      return { outcome: 'failed', mutationId, retry: () => this.#send(request, sent) };
-    }
-  }
-
-  async #write(
-    itemId: string,
-    kind: BusyKind,
-    request: () => Observable<ListChange>,
-    removedId?: string,
-  ): Promise<WriteOutcome> {
-    if (this.#busy().has(itemId)) {
-      return 'busy';
-    }
-    const generation = this.#generation;
-    const sequence = (this.#started += 1);
-    this.#busy.update((busy) => new Map(busy).set(itemId, kind));
-    try {
-      return await this.#updateHold.during(async () => {
-        const change = await firstValueFrom(request());
-        if (generation === this.#generation) {
-          this.#land(sequence);
-          await this.#receive(change, removedId);
-        }
-        return 'done' as const;
-      });
-    } catch (error) {
-      if (problemStatus(error) !== 404) {
-        return 'failed';
-      }
-      const listId = this.#list()?.id;
-      await this.load();
-      if (this.#list()?.id === listId && this.#notice() !== 'finished') {
-        this.#notice.set('gone');
-      }
-      return 'gone';
-    } finally {
-      this.#busy.update((busy) => {
-        const next = new Map(busy);
-        next.delete(itemId);
-        return next;
-      });
+    const announced = type === 'item-added' || type === 'item-taken';
+    if (announced && startedAt && author.id !== this.#sessionStore.member()?.id && listId === this.#server.list()?.id) {
+      this.#news.set({ type, by: author.firstName, item: item! });
     }
   }
 
   #clear(): void {
-    this.#generation += 1;
-    this.#retired.clear();
-    this.#unanswered.clear();
-    this.#lostCompletion = undefined;
-    this.#list.set(undefined);
-    this.#store.set(undefined);
-    this.#failure.set(false);
-    this.#notice.set(undefined);
+    this.#lane.clear();
+    this.#server.clear();
+    this.#news.set(undefined);
   }
 }

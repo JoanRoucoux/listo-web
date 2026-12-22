@@ -50,7 +50,7 @@
               [value]="quantity()"
               (valueChange)="quantity.set($event)"
             />
-            <button type="button" ui-button [block]="true" [disabled]="pending()" (click)="add(row.article)">
+            <button type="button" ui-button [block]="true" (click)="add(row.article)">
               {{ row.cta }}
             </button>
             @if (row.item; as item) {

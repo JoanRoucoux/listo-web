@@ -142,15 +142,18 @@ test('never leaves the focus on the page itself', async ({ page }) => {
   await expect.poll(lost).toBe(false);
 });
 
-test('keeps the focus on the row of a take that failed', async ({ page }) => {
+test('keeps the focus on the list when a take is refused', async ({ page }) => {
   await open(page, (api) => {
     api.list = shopping();
-    api.failing.add('PUT /list/items/item-milk/taken');
   });
+  await page.route('**/api/list/items/item-milk/taken', (route) =>
+    route.fulfill({ status: 400, contentType: 'application/problem+json', body: '{"status":400}' }),
+  );
   const row = page.getByRole('button', { name: /^Lait/ });
 
   await row.press('Enter');
 
-  await expect(page.getByRole('alert').or(page.getByText('Listo ne répond pas'))).toBeVisible();
-  await expect(row).toBeFocused();
+  await expect(page.getByText('Un changement n’a pas pu être enregistré.')).toBeVisible();
+  await expect(row).toBeVisible();
+  await expect.poll(() => page.evaluate(() => document.activeElement?.tagName)).not.toBe('BODY');
 });

@@ -5,6 +5,7 @@ import { TestBed } from '@angular/core/testing';
 import { vi } from 'vitest';
 
 import type { ListItem, ShoppingList, Store } from '@core/api-client/listoAPI.schemas';
+import { CatalogueStore } from '@core/catalogue/catalogue-store';
 import { type SessionStatus, SessionStore } from '@core/session/session-store';
 
 import { type FakeApi, fakeApi } from '@shared/testing/fake-api';
@@ -70,9 +71,11 @@ describe('ShoppingListStore', () => {
     api.on(LIST, { body: list(3, [item('i1'), item('i2', { aisle: 'grocery' })]) });
     api.on(STORE, { body: SHOP });
     TestBed.configureTestingModule({
-      providers: [provideHttpClient(), { provide: SessionStore, useValue: { status } }],
+      providers: [provideHttpClient(), { provide: SessionStore, useValue: { status, member: signal(ME) } }],
     });
   });
+
+  const settled = async (): Promise<void> => vi.waitFor(() => expect(store.pending()).toBe(0));
 
   afterEach(() => vi.unstubAllGlobals());
 
@@ -123,30 +126,35 @@ describe('ShoppingListStore', () => {
     await ready();
     api.on(ADD, { body: { listId: 'l1', revision: 4, item: line } });
 
-    await store.add({ articleId: line.articleId, quantity: 1 });
+    store.add({ articleId: line.articleId, quantity: 1 });
+    await settled();
 
-    expect(names()).toEqual(expected);
+    expect(store.list()!.items.map(({ name }) => name)).toEqual(expected);
   });
 
   it('should read the list again when a repeated addition finds its line gone', async () => {
     await ready();
-    api.on(ADD, { body: { listId: 'l1', revision: 4 } });
+    api.on(ADD, { body: { listId: 'l1', revision: 5 } });
 
-    await expect(store.add({ articleId: 'a-i1', quantity: 1 })).resolves.toEqual({ outcome: 'done', item: undefined });
+    store.add({ articleId: 'a-i1', quantity: 1 });
+    await settled();
 
     expect(reads()).toBe(2);
   });
 
-  it('should apply the next revision without reading the list again', async () => {
+  it('should show a write at once, then apply the next revision without reading the list again', async () => {
     await ready();
     const taken = item('i1', { takenBy: ME, takenAt: '2026-12-22T09:00:00Z' });
     api.on(TAKE, { body: { listId: 'l1', revision: 4, startedAt: '2026-12-22T09:00:00Z', item: taken } });
 
-    await expect(store.take('i1', true)).resolves.toBe('done');
+    store.take('i1', true);
 
+    expect(store.trolley()).toHaveLength(1);
+    expect(store.left()).toBe(1);
+    expect(store.pending()).toBe(1);
+    await settled();
     expect(store.list()).toMatchObject({ revision: 4, startedAt: '2026-12-22T09:00:00Z' });
     expect(names()).toEqual(['i1', 'i2']);
-    expect(store.trolley()).toHaveLength(1);
     expect(reads()).toBe(1);
     expect(api.calls.find(({ route }) => route === TAKE)?.body).toEqual({ taken: true });
   });
@@ -155,7 +163,8 @@ describe('ShoppingListStore', () => {
     await ready();
     api.on(TAKE, { body: { listId: 'l1', revision, item: item('i1', { quantity: 9 }) } });
 
-    await store.take('i1', true);
+    store.take('i1', true);
+    await settled();
 
     expect(store.list()?.items[0]?.quantity).toBe(1);
     expect(store.list()?.revision).toBe(3);
@@ -166,7 +175,8 @@ describe('ShoppingListStore', () => {
     api.on(LIST, { body: list(6, [item('i9')]) });
     api.on(CHANGE, { body: { listId: 'l1', revision: 6, item: item('i1', { quantity: 2 }) } });
 
-    await store.change('i1', 2);
+    store.change('i1', 2);
+    await settled();
 
     expect(names()).toEqual(['i9']);
     expect(store.notice()).toBeUndefined();
@@ -177,7 +187,8 @@ describe('ShoppingListStore', () => {
     api.on(LIST, { body: list(4, [item('i9')]) });
     api.on(CHANGE, { body: { listId: 'l1', revision: 4 } });
 
-    await store.change('i1', 2);
+    store.change('i1', 2);
+    await settled();
 
     expect(names()).toEqual(['i9']);
   });
@@ -187,7 +198,8 @@ describe('ShoppingListStore', () => {
     api.on(LIST, { body: list(0, [], { id: 'l2' }) });
     api.on(REMOVE, { body: { listId: 'l2', revision: 0 } });
 
-    await expect(store.remove('i1')).resolves.toBe('done');
+    store.remove('i1');
+    await settled();
 
     expect(store.list()?.id).toBe('l2');
     expect(store.notice()).toBe('finished');
@@ -199,79 +211,27 @@ describe('ShoppingListStore', () => {
     await ready();
     api.on(REMOVE, { body: { listId: 'l1', revision: 4 } });
 
-    await store.remove('i1');
+    store.remove('i1');
+    await settled();
 
     expect(names()).toEqual(['i2']);
   });
 
-  it('should append an added item and send one mutation id', async () => {
+  it('should show an added item at once and send one mutation id', async () => {
+    api.on('GET /api/articles', {
+      body: [{ id: 'a-i3', name: 'i3', aisle: 'fresh', unit: 'piece', usualQuantity: 1, uses: 0 }],
+    });
     await ready();
     api.on(ADD, { body: { listId: 'l1', revision: 4, item: item('i3') } });
+    await vi.waitFor(() => expect(TestBed.inject(CatalogueStore).loaded()).toBe(true));
 
-    await expect(store.add({ articleId: 'a-i3', quantity: 2 })).resolves.toMatchObject({ outcome: 'done' });
+    store.add({ articleId: 'a-i3', quantity: 2 });
 
-    expect(names()).toEqual(['i1', 'i2', 'i3']);
+    const [first, second, added] = names();
+    expect([first, second]).toEqual(['i1', 'i2']);
+    await settled();
+    expect(names()).toEqual(['i1', 'i2', added]);
     expect(api.calls.at(-1)?.body).toEqual({ articleId: 'a-i3', quantity: 2, mutationId: expect.any(String) });
-  });
-
-  it.each(['offline', { status: 503 }] as const)('should retry an addition with the same id after %j', async (lost) => {
-    await ready();
-    api.on(ADD, lost, { body: { listId: 'l1', revision: 4, item: item('i3') } });
-
-    const first = await store.add({ articleId: 'a-i3', quantity: 2 });
-
-    expect(first.outcome).toBe('failed');
-    await expect(first.retry!()).resolves.toMatchObject({ outcome: 'done' });
-    const [before, after] = api.calls.filter(({ route }) => route === ADD).map(({ body }) => body);
-    expect(after).toEqual(before);
-    expect(names()).toContain('i3');
-  });
-
-  it.each(['article-exists', 'article-not-found'] as const)('should say %s without offering a retry', async (code) => {
-    await ready();
-    api.on(ADD, { status: code === 'article-exists' ? 422 : 404, body: { code } });
-
-    await expect(store.add({ articleId: 'a-i3', quantity: 1 })).resolves.toEqual({ outcome: code });
-  });
-
-  it('should offer no retry for a refused addition', async () => {
-    await ready();
-    api.on(ADD, { status: 400 });
-
-    await expect(store.add({ articleId: 'a-i3', quantity: 1 })).resolves.toEqual({ outcome: 'failed' });
-  });
-
-  it.each([
-    ['take', (): Promise<string> => store.take('i1', true), TAKE],
-    ['change', (): Promise<string> => store.change('i1', 2), CHANGE],
-    ['remove', (): Promise<string> => store.remove('i1'), REMOVE],
-  ])('should report a %s that did not go through', async (_name, write, route) => {
-    await ready();
-    api.on(route, 'offline');
-
-    await expect(write()).resolves.toBe('failed');
-    expect(store.list()?.revision).toBe(3);
-  });
-
-  it('should read the list again and say that the item is gone', async () => {
-    await ready();
-    api.on(LIST, { body: list(4, [item('i2')]) });
-    api.on(CHANGE, { status: 404, body: { code: 'item-not-found' } });
-
-    await expect(store.change('i1', 2)).resolves.toBe('gone');
-
-    expect(names()).toEqual(['i2']);
-    expect(store.notice()).toBe('gone');
-  });
-
-  it('should say that the list was finished rather than the item gone', async () => {
-    await ready();
-    api.on(LIST, { body: list(0, [], { id: 'l2' }) });
-    api.on(TAKE, { status: 404, body: { code: 'item-not-found' } });
-
-    await expect(store.take('i1', true)).resolves.toBe('gone');
-
-    expect(store.notice()).toBe('finished');
   });
 
   it('should ignore a late copy of a list already archived', async () => {
@@ -308,5 +268,50 @@ describe('ShoppingListStore', () => {
 
     await expect(store.finish('l1', [])).resolves.toBeUndefined();
     expect(store.list()?.id).toBe('l1');
+  });
+
+  it('should keep a write on screen while there is no network', async () => {
+    await ready();
+    api.on(TAKE, 'offline');
+
+    store.take('i1', true);
+
+    await vi.waitFor(() => expect(store.offline()).toBe(true));
+    expect(store.pending()).toBe(1);
+    expect(store.trolley()).toHaveLength(1);
+  });
+
+  it('should say that a change was refused and take it back', async () => {
+    await ready();
+    api.on(CHANGE, { status: 400 });
+
+    store.change('i1', 2);
+    await settled();
+
+    expect(store.list()?.items[0]?.quantity).toBe(1);
+    expect(store.notice()).toBe('failed');
+  });
+
+  it('should read the list again and say that the item is gone', async () => {
+    await ready();
+    api.on(LIST, { body: list(4, [item('i2')]) });
+    api.on(CHANGE, { status: 404, body: { code: 'item-not-found' } });
+
+    store.change('i1', 2);
+    await settled();
+
+    expect(names()).toEqual(['i2']);
+    expect(store.notice()).toBe('gone');
+  });
+
+  it('should say that the list was finished rather than the item gone', async () => {
+    await ready();
+    api.on(LIST, { body: list(0, [], { id: 'l2' }) });
+    api.on(TAKE, { status: 404, body: { code: 'item-not-found' } });
+
+    store.take('i1', true);
+    await settled();
+
+    expect(store.notice()).toBe('finished');
   });
 });

@@ -8,7 +8,11 @@
 
     <app-list-title class="mt-6" [count]="count()" />
 
-    @if (failure()) {
+    <app-list-offline [offline]="shownOffline()" [pending]="pending()" />
+
+    <app-list-presence [memberId]="member()?.id" [trolley]="shownOffline() ? [] : trolley()" />
+
+    @if (failure() && !offline()) {
       <app-list-unreachable (retried)="reload()" />
     }
 
@@ -24,7 +28,6 @@
       } @else if (total() > 0) {
         <app-list-sections
           [allTaken]="left() === 0"
-          [busy]="busy()"
           [memberId]="member()?.id"
           [sections]="sections()"
           [shopping]="!!current.startedAt"
@@ -35,7 +38,6 @@
         @if (current.startedAt) {
           <app-list-trolley
             class="mt-8.5"
-            [busy]="busy()"
             [freshId]="freshId()"
             [items]="trolley()"
             [memberId]="member()?.id"
@@ -48,6 +50,7 @@
   </div>
 
   <app-list-feedback (answered)="refocus(0)" />
+  <app-list-news [muted]="!!editing() || finishing()" (closed)="refocus(0)" />
 
   @if (editing(); as item) {
     <app-list-edit-dialog [item]="item" (closed)="closeSheet()" (removed)="removedFromSheet($event)" />
