@@ -1,0 +1,23 @@
+<app-enrolment-screen
+  [eyebrow]="'enrolment.newCode.eyebrow' | transloco"
+  [heading]="'enrolment.newCode.title' | transloco"
+  [text]="'enrolment.newCode.text' | transloco"
+>
+  <div class="mt-8" screenCode>
+    <code class="select-all" ui-code [fresh]="true" [value]="code()"></code>
+    <p class="type-body mt-6 text-(--muted)">{{ 'enrolment.newCode.warning' | transloco }}</p>
+  </div>
+  @if (copyFailed()) {
+    <ui-alert class="mb-3">{{ 'enrolment.newCode.copyFailed' | transloco }}</ui-alert>
+  }
+  <div class="mt-5">
+    <button type="button" ui-button [block]="true" [disabled]="pending()" (click)="done.emit()">
+      {{ 'enrolment.newCode.done' | transloco }}
+    </button>
+  </div>
+  <div class="mt-3 flex justify-center">
+    <button type="button" ui-button variant="text" (click)="copy()">
+      {{ (copied() ? 'enrolment.newCode.copied' : 'enrolment.newCode.copy') | transloco }}
+    </button>
+  </div>
+</app-enrolment-screen>

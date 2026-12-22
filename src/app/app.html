@@ -1,10 +1,15 @@
 <p aria-live="polite" class="sr-only" data-testid="route-announcer">{{ pageTitle() }}</p>
 
-<div class="flex h-dvh flex-col bg-(--paper) text-(--ink)">
+<div class="relative flex h-dvh flex-col bg-(--paper) text-(--ink)">
   <main
-    class="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pt-(--page-top) pb-(--safe-bottom)"
+    class="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 pt-(--page-top) pb-(--safe-bottom)"
     id="main-content"
   >
     <router-outlet />
   </main>
+  @if (status() === 'loading' && !pageTitle()) {
+    <div aria-hidden="true" class="pointer-events-none absolute inset-0 grid place-items-center" data-testid="splash">
+      <span size="l" ui-logo></span>
+    </div>
+  }
 </div>

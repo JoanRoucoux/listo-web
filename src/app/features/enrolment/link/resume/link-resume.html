@@ -1,0 +1,33 @@
+<app-enrolment-screen [heading]="'enrolment.resume.title' | transloco" [text]="'enrolment.resume.text' | transloco">
+  @if (!supported()) {
+    <ui-alert class="mt-6">{{ 'enrolment.passkeys.unsupported' | transloco }}</ui-alert>
+  } @else if (errorKey(); as key) {
+    <ui-alert class="mt-6">{{ key | transloco }}</ui-alert>
+  }
+  <ui-field class="mt-6" requiredText="" [label]="'enrolment.link.firstName' | transloco" [showLabel]="true">
+    <input readonly ui-input [value]="name()" />
+  </ui-field>
+  <div class="mt-5">
+    @if (exists()) {
+      <button icon="face-id" type="button" ui-button [block]="true" [disabled]="pending()" (click)="continued.emit()">
+        {{ 'enrolment.passkeys.continue' | transloco }}
+      </button>
+    } @else {
+      <button
+        icon="face-id"
+        type="button"
+        ui-button
+        [block]="true"
+        [disabled]="!supported() || pending()"
+        (click)="create.emit(name())"
+      >
+        {{ 'enrolment.passkeys.create' | transloco }}
+      </button>
+    }
+  </div>
+  <div class="mt-3 flex justify-center">
+    <button type="button" ui-button variant="text" [disabled]="pending()" (click)="leave.emit()">
+      {{ 'enrolment.leave' | transloco }}
+    </button>
+  </div>
+</app-enrolment-screen>

@@ -1,0 +1,56 @@
+{
+  "title": "Compte",
+  "back": "Retour à la liste",
+  "retry": "Réessayer",
+  "unreachable": "Listo ne répond pas. Réessayez dans un instant.",
+  "householdName": "Foyer {{name}}",
+  "household": "Foyer",
+  "you": "vous",
+  "joined": "a rejoint le {{date}}",
+  "invite": "Inviter quelqu’un",
+  "store": "Magasin",
+  "oneAisle": "1 rayon, ordre du parcours",
+  "aisles": "{{count}} rayons, ordre du parcours",
+  "appearance": "Apparence",
+  "themes": {
+    "light": "Clair",
+    "dark": "Sombre",
+    "system": "Système"
+  },
+  "signOut": "Se déconnecter",
+  "passkeys": {
+    "title": "Clés d’accès",
+    "text": "Vous vous connectez avec Face ID, sans mot de passe.",
+    "current": "Ce téléphone, clé créée le {{date}}",
+    "lastUsed": "Dernière connexion {{when}}",
+    "created": "Clé créée le {{date}}",
+    "add": "Ajouter une clé d’accès",
+    "exists": "Ce téléphone a déjà une clé d’accès.",
+    "failed": "La clé d’accès n’a pas pu être créée. Réessayez.",
+    "remove": "Supprimer {{name}}"
+  },
+  "code": {
+    "label": "Code de secours",
+    "generate": "Générer un nouveau code",
+    "warning": "Notez-le en lieu sûr. L’ancien ne fonctionne plus."
+  },
+  "delete": {
+    "title": "Supprimer cette clé ?",
+    "text": "{{name}} devra créer une nouvelle clé pour rouvrir Listo.",
+    "confirm": "Supprimer la clé",
+    "keep": "Garder la clé",
+    "close": "Fermer",
+    "last": "C’est la dernière clé d’accès, elle reste."
+  },
+  "invitation": {
+    "title": "Inviter quelqu’un",
+    "text": "Envoyez ce lien à une personne de votre foyer. Il ne sert qu’une fois et reste valable 7 jours.",
+    "label": "Lien d’invitation, foyer {{household}}",
+    "preparing": "Préparation du lien…",
+    "share": "Partager le lien",
+    "copy": "Copier le lien",
+    "copied": "Lien copié",
+    "copyFailed": "Impossible de copier. Sélectionnez le lien.",
+    "close": "Fermer"
+  }
+}

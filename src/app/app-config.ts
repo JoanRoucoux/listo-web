@@ -7,6 +7,8 @@ import { provideTranslocoGlobal } from '@core/i18n/transloco-provider';
 import { errorHandlerInterceptor } from '@core/interceptors/error-handler-interceptor';
 import { navigationErrorHandler } from '@core/navigation-error-page/navigation-error-handler';
 import { providePwa } from '@core/pwa/pwa-provider';
+import { sessionOverInterceptor } from '@core/session/session-over-interceptor';
+import { provideTheme } from '@core/theme/theme-provider';
 
 import { routes } from './app-routes';
 
@@ -14,9 +16,10 @@ export const appConfig: ApplicationConfig = {
   providers: [
     provideBrowserGlobalErrorListeners(),
     provideRouter(routes, withNavigationErrorHandler(navigationErrorHandler)),
-    provideHttpClient(withInterceptors([errorHandlerInterceptor])),
+    provideHttpClient(withInterceptors([errorHandlerInterceptor, sessionOverInterceptor])),
     provideTranslocoGlobal(),
     providePwa(),
+    provideTheme(),
     { provide: TitleStrategy, useClass: AppTitleStrategy },
   ],
 };

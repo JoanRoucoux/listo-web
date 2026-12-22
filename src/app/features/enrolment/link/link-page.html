@@ -1,0 +1,123 @@
+@switch (view()) {
+  @case ('loading') {
+    <app-enrolment-screen />
+  }
+  @case ('offline') {
+    <app-enrolment-screen>
+      <ui-alert>{{ 'enrolment.unreachable' | transloco }}</ui-alert>
+      <div class="mt-5">
+        <button type="button" ui-button [block]="true" (click)="retry()">{{ 'enrolment.retry' | transloco }}</button>
+      </div>
+    </app-enrolment-screen>
+  }
+  @case ('form') {
+    @let kind = preview()?.kind === 'invitation' ? 'invitation' : 'founder';
+    @let names = { name: preview()?.inviterFirstName, household: preview()?.householdName };
+    <app-enrolment-screen
+      [eyebrow]="'enrolment.link.' + kind + '.eyebrow' | transloco"
+      [heading]="'enrolment.link.' + kind + '.title' | transloco: names"
+      [text]="'enrolment.link.' + kind + '.text' | transloco"
+    >
+      @if (!supported) {
+        <ui-alert class="mt-6">{{ 'enrolment.passkeys.unsupported' | transloco }}</ui-alert>
+      } @else if (errorKey(); as key) {
+        <ui-alert class="mt-6">{{ key | transloco }}</ui-alert>
+      }
+      <form class="mt-6" novalidate (submit)="create($event)">
+        <ui-field requiredText="" [label]="'enrolment.link.firstName' | transloco" [showLabel]="true">
+          <input autocomplete="given-name" ui-input [formField]="form.firstName" />
+        </ui-field>
+        <div class="mt-5">
+          @if (error() === 'exists') {
+            <button
+              icon="face-id"
+              type="button"
+              ui-button
+              [block]="true"
+              [disabled]="pending()"
+              (click)="continueWithPasskey()"
+            >
+              {{ 'enrolment.passkeys.continue' | transloco }}
+            </button>
+          } @else {
+            <button
+              icon="face-id"
+              type="submit"
+              ui-button
+              [block]="true"
+              [disabled]="!supported || pending() || form().invalid()"
+            >
+              {{ 'enrolment.passkeys.create' | transloco }}
+            </button>
+          }
+        </div>
+      </form>
+      <div class="mt-3 flex justify-center">
+        <button type="button" ui-button variant="text" (click)="help.set(true)">
+          {{ 'enrolment.link.helpButton' | transloco }}
+        </button>
+      </div>
+      <p class="type-small mt-2 text-center text-(--muted)">{{ 'enrolment.link.' + kind + '.hint' | transloco }}</p>
+    </app-enrolment-screen>
+  }
+  @case ('resume') {
+    <app-link-resume
+      [errorKey]="errorKey()"
+      [exists]="error() === 'exists'"
+      [name]="member()?.firstName ?? ''"
+      [pending]="pending()"
+      [supported]="supported"
+      (continued)="continueWithPasskey()"
+      (create)="resume($event)"
+      (leave)="leave()"
+    />
+  }
+  @case ('finish') {
+    <app-enrolment-screen
+      [eyebrow]="'enrolment.finish.eyebrow' | transloco"
+      [heading]="'enrolment.finish.title' | transloco"
+      [text]="'enrolment.finish.text' | transloco"
+    >
+      <ui-alert>{{ 'enrolment.unreachable' | transloco }}</ui-alert>
+      <div class="mt-5">
+        <button type="button" ui-button [block]="true" [disabled]="pending()" (click)="finish()">
+          {{ 'enrolment.retry' | transloco }}
+        </button>
+      </div>
+      <div class="mt-3 flex justify-center">
+        <button type="button" ui-button variant="text" [disabled]="pending()" (click)="leave()">
+          {{ 'enrolment.leave' | transloco }}
+        </button>
+      </div>
+    </app-enrolment-screen>
+  }
+  @case ('code') {
+    <app-enrolment-new-code [code]="code()" [pending]="pending()" (done)="acknowledge()" />
+  }
+  @case ('expired') {
+    <app-enrolment-screen
+      [eyebrow]="'enrolment.link.expired.eyebrow' | transloco"
+      [heading]="'enrolment.link.expired.title' | transloco"
+      [text]="'enrolment.link.expired.text' | transloco"
+    >
+      <div class="mt-5">
+        <button icon="face-id" type="button" ui-button [block]="true" [disabled]="pending()" (click)="signIn()">
+          {{ 'enrolment.signIn.submit' | transloco }}
+        </button>
+      </div>
+    </app-enrolment-screen>
+  }
+}
+
+@if (help()) {
+  <ui-sheet
+    appUpdateHold
+    [closeLabel]="'enrolment.link.help.close' | transloco"
+    [title]="'enrolment.link.help.title' | transloco"
+    (closed)="help.set(false)"
+  >
+    <p class="type-body mt-4">{{ 'enrolment.link.help.replaces' | transloco }}</p>
+    <p class="type-body mt-3">{{ 'enrolment.link.help.private' | transloco }}</p>
+    <p class="type-body mt-3 mb-6">{{ 'enrolment.link.help.synced' | transloco }}</p>
+  </ui-sheet>
+}

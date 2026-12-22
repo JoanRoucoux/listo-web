@@ -1,0 +1,111 @@
+<div class="flex h-(--control) shrink-0 items-center gap-3">
+  @if (canGoBack()) {
+    <button
+      icon="chevron-left"
+      type="button"
+      ui-icon-button
+      variant="lift"
+      [attr.aria-label]="'onboarding.back' | transloco"
+      [label]="'onboarding.back' | transloco"
+      (click)="back()"
+    ></button>
+  }
+  <div
+    class="flex flex-1 gap-2"
+    role="img"
+    [attr.aria-label]="
+      step() === 'ready' ? ('onboarding.done' | transloco) : ('onboarding.progress' | transloco: { step: stepNumber() })
+    "
+  >
+    @for (segment of segments(); track $index) {
+      <span class="h-2 flex-1 rounded-(--radius-pill)" [class]="segment"></span>
+    }
+  </div>
+</div>
+
+<div class="flex-1 pt-7 pb-6">
+  @switch (step()) {
+    @case ('household') {
+      <h1 appHeadingFocus class="type-title">{{ 'onboarding.household.title' | transloco }}</h1>
+      <ui-field class="mt-6" requiredText="" [label]="'onboarding.household.field' | transloco" [showLabel]="true">
+        <input ui-input [formField]="form.household" (keydown.enter)="next()" />
+      </ui-field>
+      <p class="type-body mt-4">{{ 'onboarding.household.text' | transloco }}</p>
+    }
+    @case ('store') {
+      <h1 appHeadingFocus class="type-title">{{ 'onboarding.store.title' | transloco }}</h1>
+      <p class="type-body mt-4">{{ 'onboarding.store.text' | transloco }}</p>
+      <ui-field class="mt-6" requiredText="" [label]="'onboarding.store.field' | transloco" [showLabel]="true">
+        <input ui-input [formField]="form.store" (keydown.enter)="next()" />
+      </ui-field>
+      <div class="mt-4 flex flex-wrap gap-2">
+        @for (name of suggestions; track name) {
+          <button
+            type="button"
+            ui-chip
+            [pressed]="store() === name"
+            [toggle]="true"
+            (pressedChange)="suggest($event ? name : '')"
+          >
+            {{ name }}
+          </button>
+        }
+      </div>
+    }
+    @case ('aisles') {
+      <h1 appHeadingFocus class="type-title">{{ 'onboarding.aisles.title' | transloco }}</h1>
+      <p class="type-body mt-4">{{ 'onboarding.aisles.text' | transloco }}</p>
+      <app-welcome-aisles class="mt-5" [selected]="aisles()" (selectedChange)="aisles.set($event)" />
+    }
+    @case ('invite') {
+      <h1 appHeadingFocus class="type-title">{{ 'onboarding.invite.title' | transloco }}</h1>
+      <p class="type-body mt-4">{{ 'onboarding.invite.text' | transloco }}</p>
+      @if (shownLink(); as shown) {
+        <div class="mx-1 mt-6" ui-card>
+          <p class="type-label text-(--muted)">
+            {{ 'onboarding.invite.label' | transloco: { household: household() } }}
+          </p>
+          <p class="type-item mt-2 wrap-anywhere select-all">{{ shown }}</p>
+        </div>
+      }
+    }
+    @case ('ready') {
+      <div class="mt-18 flex flex-col items-start gap-5">
+        <h1
+          appHeadingFocus
+          class="slap type-title-s ml-1 flex items-center gap-3 rounded-(--radius-tile) bg-(--mark) py-3 pr-6 pl-4 text-(--mark-ink) shadow-(--lift-l)"
+        >
+          <ui-icon name="check" [size]="30" [strokeWidth]="3.6" />
+          {{ 'onboarding.ready.title' | transloco }}
+        </h1>
+        <p class="type-body">
+          {{
+            'onboarding.ready.text'
+              | transloco
+                : { household: household(), store: store(), count: countKey() | transloco: { count: aisles().length } }
+          }}
+        </p>
+      </div>
+    }
+  }
+</div>
+
+<app-welcome-bar
+  [blocked]="blocked()"
+  [copied]="copied()"
+  [copyFailed]="copyFailed()"
+  [count]="aisles().length"
+  [countKey]="countKey()"
+  [inviting]="inviting()"
+  [keyboard]="keyboard()"
+  [link]="link()"
+  [pending]="pending()"
+  [step]="step()"
+  [unreachable]="unreachable()"
+  (copyLink)="copy($event)"
+  (later)="later()"
+  (leave)="leave()"
+  (next)="next()"
+  (retry)="invite()"
+  (share)="share($event)"
+/>

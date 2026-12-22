@@ -1,0 +1,43 @@
+@if (unreachable()) {
+  <ui-alert class="mb-3">{{ 'onboarding.unreachable' | transloco }}</ui-alert>
+} @else if (copyFailed()) {
+  <ui-alert class="mb-3">{{ 'onboarding.invite.copyFailed' | transloco }}</ui-alert>
+}
+@switch (step()) {
+  @case ('invite') {
+    <div class="flex flex-col gap-2">
+      @if (link(); as url) {
+        <button type="button" ui-button [block]="true" (click)="share.emit(url)">
+          {{ 'onboarding.invite.share' | transloco }}
+        </button>
+        <button size="m" type="button" ui-button variant="secondary" [block]="true" (click)="copyLink.emit(url)">
+          {{ (copied() ? 'onboarding.invite.copied' : 'onboarding.invite.copy') | transloco }}
+        </button>
+      } @else if (unreachable()) {
+        <button type="button" ui-button [block]="true" [disabled]="inviting()" (click)="retry.emit()">
+          {{ 'onboarding.retry' | transloco }}
+        </button>
+      }
+      <button class="self-center" type="button" ui-button variant="text" (click)="later.emit()">
+        {{ 'onboarding.invite.later' | transloco }}
+      </button>
+    </div>
+  }
+  @case ('ready') {
+    <button type="button" ui-button [block]="true" [disabled]="pending()" (click)="leave.emit()">
+      {{ 'onboarding.continue' | transloco }}
+    </button>
+  }
+  @default {
+    <button type="button" ui-button [block]="true" [disabled]="blocked()" (click)="next.emit()">
+      {{ 'onboarding.continue' | transloco }}
+      @if (step() === 'aisles') {
+        <span
+          class="type-label ml-3 inline-grid h-(--badge) place-items-center rounded-(--radius-pill) bg-(--mark) px-2 text-(--mark-ink)"
+        >
+          {{ countKey() | transloco: { count: count() } }}
+        </span>
+      }
+    </button>
+  }
+}

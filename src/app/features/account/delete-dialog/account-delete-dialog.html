@@ -1,0 +1,28 @@
+<ui-sheet
+  appUpdateHold
+  [closeLabel]="'account.delete.close' | transloco"
+  [dismissible]="!pending()"
+  [title]="'account.delete.title' | transloco"
+  (closed)="closed.emit()"
+>
+  <p class="type-body mt-3 mb-6">{{ 'account.delete.text' | transloco: { name: passkey().label } }}</p>
+  @if (error(); as reason) {
+    <ui-alert class="mb-3">{{
+      (reason === 'last' ? 'account.delete.last' : 'account.unreachable') | transloco
+    }}</ui-alert>
+  }
+  <button type="button" ui-button uiSheetActions [block]="true" [disabled]="pending()" (click)="confirm()">
+    {{ 'account.delete.confirm' | transloco }}
+  </button>
+  <button
+    type="button"
+    ui-button
+    uiSheetActions
+    variant="secondary"
+    [block]="true"
+    [disabled]="pending()"
+    (click)="closed.emit()"
+  >
+    {{ 'account.delete.keep' | transloco }}
+  </button>
+</ui-sheet>

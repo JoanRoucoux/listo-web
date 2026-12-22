@@ -2,7 +2,13 @@
   "pageTitle": {
     "list": "Liste",
     "notFound": "Page introuvable",
-    "navigationError": "Page indisponible"
+    "navigationError": "Page indisponible",
+    "signIn": "Connexion",
+    "link": "Bienvenue",
+    "recovery": "Code de secours",
+    "welcome": "Premier lancement",
+    "install": "Installer l’app",
+    "account": "Compte"
   },
   "notFound": {
     "title": "Page introuvable",
@@ -13,5 +19,10 @@
     "title": "Cette page n'a pas pu être chargée",
     "description": "L'application a peut-être été mise à jour. Rechargez la page pour réessayer.",
     "reload": "Recharger la page"
+  },
+  "device": {
+    "computer": "Ordinateur",
+    "passkey": "{{device}} de {{name}}",
+    "passkeyElided": "{{device}} d’{{name}}"
   }
 }

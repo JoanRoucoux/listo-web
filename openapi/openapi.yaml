@@ -2,10 +2,18 @@ openapi: 3.0.3
 info:
   title: "Listo API"
   description: Contract-first API of Listo, a shared grocery list for a household.
-  version: 0.1.0
+  version: 0.2.0
 tags:
   - name: Session
     description: Who is signed in on this device
+  - name: Enrolment
+    description: Getting in with a link or a recovery code
+  - name: Account
+    description: Passkeys and recovery code of the member
+  - name: Household
+    description: The household and its members
+  - name: Store
+    description: The store and its aisles
 paths:
   /session:
     get:
@@ -25,17 +33,477 @@ paths:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/Problem'
+  /enrolments/preview:
+    post:
+      tags: [Enrolment]
+      operationId: previewEnrolment
+      summary: Tell what an enrolment link opens, without using it
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EnrolmentLink'
+      responses:
+        '200':
+          description: The link can be used
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EnrolmentPreview'
+        '422':
+          description: The link cannot be used (`enrolment-link-unusable`)
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+  /enrolments:
+    post:
+      tags: [Enrolment]
+      operationId: startEnrolment
+      summary: Accept an enrolment link and open a session limited to creating a passkey
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EnrolmentStart'
+      responses:
+        '204':
+          description: The limited session is open
+        '422':
+          description: The link cannot be used (`enrolment-link-unusable`)
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+  /enrolments/completion:
+    post:
+      tags: [Enrolment]
+      operationId: completeEnrolment
+      summary: Finish an enrolment or a recovery once the passkey exists
+      responses:
+        '200':
+          description: The session is a full one, and this is the new recovery code
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RecoveryCode'
+        '401':
+          description: Nobody is signed in
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: The session does not allow this request
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '422':
+          description: This session has no passkey of its own (`passkey-missing`), or somebody else finished first (`enrolment-link-unusable`)
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+  /recovery:
+    post:
+      tags: [Enrolment]
+      operationId: startRecovery
+      summary: Enter with a recovery code and open a session limited to creating a passkey
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RecoveryCode'
+      responses:
+        '204':
+          description: The limited session is open
+        '422':
+          description: The code is refused (`recovery-code-refused`)
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '429':
+          description: Too many attempts from this address, see Retry-After
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+  /recovery-code:
+    post:
+      tags: [Account]
+      operationId: replaceRecoveryCode
+      summary: Replace the recovery code of the signed-in member
+      responses:
+        '200':
+          description: The new recovery code, shown once
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RecoveryCode'
+        '401':
+          description: Nobody is signed in
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: The session does not allow this request
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+  /passkeys:
+    get:
+      tags: [Account]
+      operationId: listPasskeys
+      summary: List the passkeys of the signed-in member, oldest first
+      responses:
+        '200':
+          description: The passkeys
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Passkey'
+        '401':
+          description: Nobody is signed in
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: The session does not allow this request
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+  /passkeys/{passkeyId}:
+    delete:
+      tags: [Account]
+      operationId: deletePasskey
+      summary: Delete a passkey and end every other session of the member
+      parameters:
+        - name: passkeyId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '204':
+          description: The passkey is deleted
+        '401':
+          description: Nobody is signed in
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: The session does not allow this request
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: The member has no such passkey
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '422':
+          description: It is the last passkey (`last-passkey`)
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+  /household:
+    post:
+      tags: [Household]
+      operationId: createHousehold
+      summary: Create the household and its store in one write
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/HouseholdCreation'
+      responses:
+        '201':
+          description: The household is created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Household'
+        '401':
+          description: Nobody is signed in
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: The session does not allow this request
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '422':
+          description: The member already has a household (`household-exists`)
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+  /household/members:
+    get:
+      tags: [Household]
+      operationId: listMembers
+      summary: List the members of the household, first to join first
+      responses:
+        '200':
+          description: The members
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/HouseholdMember'
+        '401':
+          description: Nobody is signed in
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: The session does not allow this request
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+  /household/invitations:
+    post:
+      tags: [Household]
+      operationId: createInvitation
+      summary: Create a link that lets one person join the household
+      responses:
+        '201':
+          description: The invitation, whose token is shown once
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Invitation'
+        '401':
+          description: Nobody is signed in
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: The session does not allow this request
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+  /store:
+    get:
+      tags: [Store]
+      operationId: getStore
+      summary: Get the store of the household
+      responses:
+        '200':
+          description: The store
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Store'
+        '401':
+          description: Nobody is signed in
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: The session does not allow this request
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
 components:
   schemas:
     Session:
       type: object
-      required: [state]
+      required: [state, member]
       properties:
         state:
           $ref: '#/components/schemas/SessionState'
+        member:
+          $ref: '#/components/schemas/SessionMember'
+        household:
+          $ref: '#/components/schemas/Household'
+        enrolment:
+          $ref: '#/components/schemas/SessionEnrolment'
     SessionState:
       type: string
       enum: [enrolling, without-household, ready]
+    SessionMember:
+      type: object
+      required: [id, firstName]
+      properties:
+        id:
+          type: string
+          format: uuid
+        firstName:
+          type: string
+    SessionEnrolment:
+      type: object
+      description: Present in the enrolling state only
+      required: [kind, passkeyCreated]
+      properties:
+        kind:
+          $ref: '#/components/schemas/EnrolmentKind'
+        passkeyCreated:
+          type: boolean
+          description: The passkey of this very session exists, only the completion is missing
+    EnrolmentKind:
+      type: string
+      enum: [founder, invitation, recovery]
+    EnrolmentLink:
+      type: object
+      required: [token]
+      properties:
+        token:
+          type: string
+          minLength: 1
+          maxLength: 200
+    EnrolmentPreview:
+      type: object
+      required: [kind]
+      properties:
+        kind:
+          $ref: '#/components/schemas/EnrolmentKind'
+        inviterFirstName:
+          type: string
+        householdName:
+          type: string
+        firstName:
+          type: string
+          description: First name already given on this link, when the enrolment was started and not finished
+    EnrolmentStart:
+      type: object
+      required: [token, firstName]
+      properties:
+        token:
+          type: string
+          minLength: 1
+          maxLength: 200
+        firstName:
+          type: string
+          minLength: 1
+          maxLength: 40
+          pattern: '\S'
+    RecoveryCode:
+      type: object
+      required: [code]
+      properties:
+        code:
+          type: string
+          minLength: 1
+          maxLength: 40
+          example: 4F7K-2QMD-9XHT
+    Passkey:
+      type: object
+      required: [id, label, createdAt, current]
+      properties:
+        id:
+          type: string
+        label:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+        lastUsedAt:
+          type: string
+          format: date-time
+        current:
+          type: boolean
+          description: The passkey that opened this session
+    Household:
+      type: object
+      required: [id, name]
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+    HouseholdCreation:
+      type: object
+      required: [name, storeName, aisles]
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 40
+          pattern: '\S'
+        storeName:
+          type: string
+          minLength: 1
+          maxLength: 40
+          pattern: '\S'
+        aisles:
+          $ref: '#/components/schemas/AisleOrder'
+    HouseholdMember:
+      type: object
+      required: [id, firstName, self, joinedAt]
+      properties:
+        id:
+          type: string
+          format: uuid
+        firstName:
+          type: string
+        self:
+          type: boolean
+        joinedAt:
+          type: string
+          format: date-time
+    Invitation:
+      type: object
+      required: [token, expiresAt]
+      properties:
+        token:
+          type: string
+        expiresAt:
+          type: string
+          format: date-time
+    Store:
+      type: object
+      required: [id, name, aisles]
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        aisles:
+          $ref: '#/components/schemas/AisleOrder'
+    AisleOrder:
+      type: array
+      description: The aisles of the store in walking order
+      minItems: 1
+      maxItems: 8
+      uniqueItems: true
+      items:
+        $ref: '#/components/schemas/Aisle'
+    Aisle:
+      type: string
+      enum: [fruits-vegetables, fresh, grocery, frozen, hygiene, bakery, drinks, cleaning]
+    ErrorCode:
+      type: string
+      description: What a client words by itself
+      enum: [enrolment-link-unusable, passkey-missing, recovery-code-refused, last-passkey, household-exists]
     Problem:
       type: object
       description: Problem detail (RFC 9457)
@@ -53,3 +521,5 @@ components:
         instance:
           type: string
           format: uri-reference
+        code:
+          $ref: '#/components/schemas/ErrorCode'
