@@ -8,13 +8,14 @@ import { sessionGuard } from '@core/session/session-guard';
 import { ListAddPage } from './add/list-add-page';
 import { ListAislesPage } from './aisles/list-aisles-page';
 import { LIST_PATHS } from './contract/list-paths';
+import { ListFeedbackStore } from './feedback/list-feedback-store';
 import { isListHomeOpen, isListOpen } from './list-access-guard';
 import { ListPage } from './list/list-page';
 
 export const LIST_ROUTES: Routes = [
   {
     path: '',
-    providers: [provideTranslocoScope('list')],
+    providers: [provideTranslocoScope('list'), ListFeedbackStore],
     resolve: { translations: preloadScope('list') },
     children: [
       {

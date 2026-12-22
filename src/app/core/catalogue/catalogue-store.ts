@@ -1,5 +1,7 @@
-import { Injectable, computed, inject } from '@angular/core';
+import { Injectable, computed, effect, inject, signal, untracked } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
+
+import { tap } from 'rxjs';
 
 import { CatalogueService } from '@core/api-client/catalogue/catalogue.service';
 import type { Article } from '@core/api-client/listoAPI.schemas';
@@ -12,14 +14,24 @@ export class CatalogueStore {
   #catalogueService = inject(CatalogueService);
   #sessionStore = inject(SessionStore);
 
+  readonly #kept = signal<Article[] | undefined>(undefined);
+
   #articles = rxResource({
     params: () => (this.#sessionStore.status() === 'ready' ? true : undefined),
-    stream: () => this.#catalogueService.listArticles(),
+    stream: () => this.#catalogueService.listArticles().pipe(tap((articles) => this.#kept.set(articles))),
   });
 
-  readonly loaded = computed(() => this.#articles.hasValue());
-  readonly failed = computed(() => !!this.#articles.error());
-  readonly articles = computed<Article[]>(() => (this.#articles.hasValue() ? this.#articles.value() : []));
+  readonly loaded = computed(() => this.#kept() !== undefined);
+  readonly failed = computed(() => !this.loaded() && !!this.#articles.error());
+  readonly articles = computed<Article[]>(() => this.#kept() ?? []);
+
+  constructor() {
+    effect(() => {
+      if (this.#sessionStore.status() !== 'ready') {
+        untracked(() => this.#kept.set(undefined));
+      }
+    });
+  }
 
   search(query: string): ArticleMatch[] {
     return searchArticles(this.articles(), query);

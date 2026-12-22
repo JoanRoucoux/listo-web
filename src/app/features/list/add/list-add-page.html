@@ -16,7 +16,7 @@
 
 @if (lost(); as addition) {
   <ui-alert class="mt-4">{{ 'list.unreachable' | transloco }}</ui-alert>
-  @if (addition.retryable) {
+  @if (addition.retry) {
     <div class="mt-3 flex justify-center">
       <button
         size="m"
@@ -24,7 +24,7 @@
         ui-button
         variant="secondary"
         [disabled]="pending()"
-        (click)="send(addition.request)"
+        (click)="send(addition.request, addition.retry)"
       >
         {{ 'list.retry' | transloco }}
       </button>
@@ -35,11 +35,15 @@
   <app-list-unreachable (retried)="reload()" />
 }
 
+<app-list-feedback class="mt-4" [floating]="false" (answered)="refocus()" />
+
+<p aria-live="polite" class="sr-only" data-testid="addition-announcer">{{ announced() }}</p>
+
 <div class="mt-6">
   @if (confirmation(); as done) {
     <div class="mt-4 flex flex-col items-start gap-4">
       <ui-tag class="slap" size="m" [aisle]="done.tone">{{ done.label }}</ui-tag>
-      <p class="type-body">{{ 'list.add.done' | transloco: { aisle: done.aisle } }}</p>
+      <h1 appHeadingFocus class="type-body m-0">{{ 'list.add.done' | transloco: { aisle: done.aisle } }}</h1>
       <button size="m" type="button" ui-button variant="secondary" (click)="again()">
         {{ 'list.add.again' | transloco }}
       </button>
@@ -49,7 +53,7 @@
       [aisleOrder]="aisleOrder()"
       [name]="name()"
       [pending]="pending()"
-      (back)="creating.set(false)"
+      (back)="backToSuggestions()"
       (confirmed)="create($event)"
     />
   } @else if (!typed()) {
@@ -69,8 +73,6 @@
   }
 </div>
 
-<app-list-feedback />
-
 @if (editing(); as item) {
-  <app-list-edit-dialog [item]="item" (closed)="editing.set(undefined)" (removed)="removed($event)" />
+  <app-list-edit-dialog [item]="item" (closed)="closeSheet()" (removed)="removed($event)" />
 }

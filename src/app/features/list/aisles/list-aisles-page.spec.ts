@@ -141,4 +141,24 @@ describe('ListAislesPage', () => {
 
     expect(screen.queryByRole('heading', { name: 'Pas dans ce magasin' })).not.toBeInTheDocument();
   });
+
+  it('should say so and try again when the store did not come', async () => {
+    api = listApi([]);
+    api.on('GET /api/store', 'offline', store(['fresh']));
+    await render(ListAislesPage, {
+      imports: [getTranslocoTestingModule({ langs: { fr: {}, 'list/fr': french } })],
+      providers: [
+        provideHttpClient(),
+        provideRouter([]),
+        provideTranslocoScope('list'),
+        { provide: SessionStore, useValue: sessionStub() },
+      ],
+    });
+    TestBed.tick();
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Réessayer' }));
+
+    expect(await screen.findByRole('checkbox', { name: 'Retirer Frais de ce magasin' })).toBeInTheDocument();
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
 });

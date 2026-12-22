@@ -1,4 +1,4 @@
-<div class="flex items-center justify-between">
+<div class="flex items-center justify-between gap-3">
   <a
     icon="chevron-left"
     ui-icon-button
@@ -7,11 +7,14 @@
     [routerLink]="backPath"
   ></a>
   @if (name()) {
-    <ui-tag size="m">{{ name() }}</ui-tag>
+    <ui-tag class="min-w-0 shrink! [&>span]:min-w-0 [&>span]:truncate" size="m">{{ name() }}</ui-tag>
   }
 </div>
 <h1 appHeadingFocus class="type-title mt-6">{{ 'list.aisles.title' | transloco }}</h1>
 <p class="type-body mt-3">{{ 'list.aisles.text' | transloco }}</p>
+@if (unreachable()) {
+  <app-list-unreachable (retried)="reload()" />
+}
 @if (failed()) {
   <ui-alert class="mt-4">{{ 'list.aisles.failed' | transloco }}</ui-alert>
 }

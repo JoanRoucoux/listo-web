@@ -1,4 +1,4 @@
-import { Component, computed, inject, input, linkedSignal, output } from '@angular/core';
+import { Component, computed, inject, input, linkedSignal, output, untracked } from '@angular/core';
 
 import { UiAisleTag } from '@joanroucoux/listo-ui/aisle-tag';
 import { UiButton } from '@joanroucoux/listo-ui/button';
@@ -43,9 +43,11 @@ export class ListSuggestions {
     source: this.query,
     computation: () => undefined,
   });
-  protected readonly quantity = linkedSignal(
-    () => this.matches().find(({ article }) => article.id === this.openId())?.article.usualQuantity ?? 1,
-  );
+  protected readonly quantity = linkedSignal<string | undefined, number>({
+    source: this.openId,
+    computation: (openId) =>
+      untracked(() => this.matches().find(({ article }) => article.id === openId)?.article.usualQuantity ?? 1),
+  });
 
   protected readonly rows = computed(() =>
     this.matches().map(({ article, before, match, after }) => {

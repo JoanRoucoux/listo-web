@@ -131,7 +131,7 @@ describe('ListPage, finishing and starting', () => {
     const starters = Array.from({ length: 11 }, (_, index) =>
       article(`s${index}`, `Article ${index}`, { uses: index < 10 ? 1 : 0, usualQuantity: 2 }),
     );
-    const open = (setup?: (next: FakeApi) => void): Promise<void> =>
+    const open = (setup?: (next: FakeApi) => void): Promise<unknown> =>
       renderPage([], { first: true }, (next) => {
         next.on('GET /api/articles', { body: starters });
         setup?.(next);

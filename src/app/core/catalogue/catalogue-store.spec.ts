@@ -63,6 +63,21 @@ describe('CatalogueStore', () => {
     expect(store.articles()).toEqual([]);
   });
 
+  it('should keep the catalogue it has when reading it again fails', async () => {
+    api.on(ARTICLES, { body: [MILK] }, 'offline');
+    const store = create();
+    await vi.waitFor(() => expect(store.loaded()).toBe(true));
+
+    store.reload();
+    TestBed.tick();
+    await new Promise((resolve) => setTimeout(resolve));
+    TestBed.tick();
+
+    expect(store.articles()).toEqual([MILK]);
+    expect(store.loaded()).toBe(true);
+    expect(store.failed()).toBe(false);
+  });
+
   it('should empty itself when the session is over', async () => {
     const store = create();
     await vi.waitFor(() => expect(store.loaded()).toBe(true));

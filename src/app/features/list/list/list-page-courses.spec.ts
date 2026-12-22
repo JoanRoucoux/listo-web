@@ -12,6 +12,7 @@ import { ALEX, SAM, listApi, sessionStub, shoppingList, takenBy } from '@shared/
 import { getTranslocoTestingModule } from '@shared/testing/transloco-testing';
 
 import french from '../../../../../public/i18n/list/fr.json';
+import { ListFeedbackStore } from '../feedback/list-feedback-store';
 import { ListPage } from './list-page';
 import { ADD, APPLES, LIST, MILK, UNREACHABLE, YOGHURT, listPageHarness } from './list-page-harness';
 
@@ -276,6 +277,7 @@ describe('ListPage, the courses', () => {
       await click('Modifier Lait');
       const sheet = screen.getByRole('dialog', { name: 'Lait' });
 
+      await userEvent.click(screen.getByRole('radio', { name: '1 L' }));
       await click(/^Enregistrer/);
       expect(await within(sheet).findByRole('alert')).toHaveTextContent(UNREACHABLE);
       await click('Retirer de la liste');
@@ -292,6 +294,7 @@ describe('ListPage, the courses', () => {
       await click('Modifier Lait');
       harness.api().on(LIST, { body: shoppingList([], { revision: 2 }) });
 
+      await userEvent.click(screen.getByRole('radio', { name: '1 L' }));
       await click(/^Enregistrer/);
 
       expect(await screen.findByText('Cet article n’est plus sur la liste.')).toBeInTheDocument();
@@ -308,6 +311,7 @@ describe('ListPage, the courses', () => {
         provideHttpClient(),
         provideRouter([]),
         provideTranslocoScope('list'),
+        ListFeedbackStore,
         { provide: SessionStore, useValue: sessionStub() },
       ],
     });

@@ -20,7 +20,7 @@
       <app-list-add-bar class="mt-1.5" [tall]="!current.startedAt && !picking()" />
 
       @if (picking()) {
-        <app-list-starters class="mt-3" [started]="total() > 0" (done)="picking.set(false)" />
+        <app-list-starters class="mt-3" [started]="total() > 0" (done)="showList()" />
       } @else if (total() > 0) {
         <app-list-sections
           [allTaken]="left() === 0"
@@ -28,7 +28,7 @@
           [memberId]="member()?.id"
           [sections]="sections()"
           [shopping]="!!current.startedAt"
-          (edited)="editing.set($event)"
+          (edited)="edit($event)"
           (removed)="remove($event)"
           (taken)="take($event)"
         />
@@ -47,13 +47,13 @@
     }
   </div>
 
-  <app-list-feedback />
+  <app-list-feedback (answered)="refocus(0)" />
 
   @if (editing(); as item) {
-    <app-list-edit-dialog [item]="item" (closed)="editing.set(undefined)" (removed)="removedFromSheet($event)" />
+    <app-list-edit-dialog [item]="item" (closed)="closeSheet()" (removed)="removedFromSheet($event)" />
   }
   @if (finishing()) {
-    <app-list-finish-dialog (closed)="finishing.set(false)" />
+    <app-list-finish-dialog (closed)="closeFinishing()" />
   }
 } @else {
   <div class="relative mx-auto grid h-full max-w-md grid-rows-[1fr_auto_1fr] justify-items-center">

@@ -169,6 +169,10 @@ const changeItem = (state: ListState, route: Route, method: string, id: string, 
       body: JSON.stringify({ status: 404, code: 'item-not-found' }),
     });
   }
+  const same = method === 'PATCH' ? body.quantity === item.quantity : !!body.taken === !!item.takenAt;
+  if (same) {
+    return change(route, state.list, item);
+  }
   if (method === 'PATCH') {
     item.quantity = body.quantity;
   } else {

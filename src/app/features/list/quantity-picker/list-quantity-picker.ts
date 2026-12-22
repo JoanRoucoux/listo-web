@@ -27,9 +27,10 @@ export class ListQuantityPicker {
   protected readonly options = computed(() =>
     quantityPresets(this.unit(), this.screen()).map((value) => ({ value, label: this.format()(value) })),
   );
-  protected readonly highest = linkedSignal<number, number>({
-    source: this.value,
-    computation: (value, previous) => Math.max(value, previous?.value ?? value),
+  protected readonly highest = linkedSignal<{ unit: Unit; value: number }, number>({
+    source: () => ({ unit: this.unit(), value: this.value() }),
+    computation: ({ unit, value }, previous) =>
+      previous?.source.unit === unit ? Math.max(value, previous.value) : value,
   });
   protected readonly range = computed(() => {
     const { min, step } = quantityRange(this.unit(), this.value());

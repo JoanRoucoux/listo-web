@@ -3,7 +3,7 @@
   <h1 appHeadingFocus class="type-title-s mt-1 wrap-anywhere">{{ name() }}</h1>
   <h2 class="type-section mt-6">{{ 'list.add.whichAisle' | transloco }}</h2>
   <p class="type-small mt-1 text-(--muted)">{{ 'list.add.remember' | transloco }}</p>
-  <div class="mt-4 grid grid-cols-2 gap-2">
+  <div class="mt-4 grid grid-cols-2 gap-2 max-[360px]:grid-cols-1">
     @for (option of aisles(); track option.id) {
       <button
         class="m-0 box-border min-h-(--control) cursor-pointer rounded-(--radius-tile) border-0 bg-transparent px-3 py-2 text-left text-(--ink)"

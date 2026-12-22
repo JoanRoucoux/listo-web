@@ -1,4 +1,4 @@
-import { Component, ElementRef, Injector, afterNextRender, computed, inject, signal } from '@angular/core';
+import { Component, DestroyRef, ElementRef, Injector, afterNextRender, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 
 import type { Aisle as AisleTone } from '@joanroucoux/listo-ui/aisle-tag';
@@ -7,13 +7,15 @@ import { UiButton } from '@joanroucoux/listo-ui/button';
 import { UiField } from '@joanroucoux/listo-ui/field';
 import { UiInput } from '@joanroucoux/listo-ui/input';
 import { UiTag } from '@joanroucoux/listo-ui/tag';
-import { TranslocoPipe } from '@jsverse/transloco';
+import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 
 import type { ListItem } from '@core/api-client/listoAPI.schemas';
 import { aisleName, aisleTone } from '@core/catalogue/aisle-tones';
 import { findByName, tidyName } from '@core/catalogue/article-search';
 import { formatQuantity } from '@core/catalogue/quantity-format';
-import type { AddRequest } from '@core/shopping-list/shopping-list-store';
+import type { AddOutcome, AddRequest } from '@core/shopping-list/shopping-list-store';
+
+import { HeadingFocus } from '@shared/heading-focus/heading-focus';
 
 import { LIST_PATHS } from '../contract/list-paths';
 import { ListEditDialog } from '../edit-dialog/list-edit-dialog';
@@ -29,6 +31,7 @@ type Confirmation = { tone: AisleTone; aisle: string; label: string };
 @Component({
   selector: 'app-list-add-page',
   imports: [
+    HeadingFocus,
     ListEditDialog,
     ListFeedback,
     ListNewArticle,
@@ -42,7 +45,7 @@ type Confirmation = { tone: AisleTone; aisle: string; label: string };
     UiInput,
     UiTag,
   ],
-  providers: [ListAddStore, ListFeedbackStore],
+  providers: [ListAddStore],
   templateUrl: './list-add-page.html',
   host: { class: 'mx-auto block max-w-md pb-9' },
 })
@@ -51,6 +54,8 @@ export class ListAddPage {
   #feedback = inject(ListFeedbackStore);
   #injector = inject(Injector);
   #element = inject<ElementRef<HTMLElement>>(ElementRef);
+  #destroyRef = inject(DestroyRef);
+  #translocoService = inject(TranslocoService);
 
   protected readonly listPath = LIST_PATHS.home;
   protected readonly loaded = this.#store.loaded;
@@ -65,6 +70,7 @@ export class ListAddPage {
   protected readonly confirmation = signal<Confirmation | undefined>(undefined);
   protected readonly added = signal<ReadonlyMap<string, number>>(new Map());
   protected readonly editing = signal<ListItem | undefined>(undefined);
+  protected readonly announced = signal('');
 
   protected readonly typed = computed(() => this.query().trim());
   protected readonly name = computed(() => tidyName(this.query()));
@@ -90,6 +96,29 @@ export class ListAddPage {
 
   protected reload(): void {
     this.#store.reload();
+    this.#focusField();
+  }
+
+  protected backToSuggestions(): void {
+    this.creating.set(false);
+    this.#focusField();
+  }
+
+  protected closeSheet(): void {
+    this.editing.set(undefined);
+    this.refocus();
+  }
+
+  protected refocus(): void {
+    afterNextRender(
+      () => {
+        const { activeElement, body } = this.#element.nativeElement.ownerDocument;
+        if (activeElement === body) {
+          this.#focusField();
+        }
+      },
+      { injector: this.#injector },
+    );
   }
 
   protected add({ article, quantity }: Addition): Promise<void> {
@@ -100,25 +129,41 @@ export class ListAddPage {
     return this.send({ article: { name: this.name(), aisle, unit }, quantity });
   }
 
-  protected async send(request: AddRequest): Promise<void> {
-    const outcome = await this.#store.add(request);
+  protected async send(request: AddRequest, retry?: () => Promise<AddOutcome>): Promise<void> {
+    const query = this.query();
+    const outcome = await this.#store.add(request, retry);
+    if (this.#destroyRef.destroyed) {
+      this.#feedback.report(outcome);
+      return;
+    }
     if (outcome.outcome === 'article-exists') {
-      this.creating.set(false);
+      this.backToSuggestions();
     }
     if (outcome.outcome !== 'done') {
       return;
     }
+    const current = query === this.query();
     const { article, articleId, quantity } = request;
     if (article) {
-      this.creating.set(false);
-      this.confirmation.set({
-        tone: aisleTone(article.aisle),
-        aisle: aisleName(article.aisle),
-        label: `${article.name} ${formatQuantity(quantity, article.unit)}`,
-      });
+      const aisle = aisleName(article.aisle);
+      this.#announce(article.name, 'list.add.done', { aisle });
+      if (current) {
+        this.creating.set(false);
+        this.confirmation.set({
+          tone: aisleTone(article.aisle),
+          aisle,
+          label: `${article.name} ${formatQuantity(quantity, article.unit)}`,
+        });
+      }
     } else {
-      this.added.update((added) => new Map(added).set(articleId!, quantity));
-      this.#focusField();
+      const known = this.#store.articles().find(({ id }) => id === articleId)!;
+      this.added.update((added) => new Map(added).set(known.id, quantity));
+      this.#announce(known.name, 'list.add.added', {
+        quantity: formatQuantity(quantity, known.unit, known.packWord),
+      });
+      if (current) {
+        this.#focusField();
+      }
     }
   }
 
@@ -129,6 +174,10 @@ export class ListAddPage {
 
   protected removed(item: ListItem): void {
     this.#feedback.itemRemoved(item);
+  }
+
+  #announce(name: string, key: string, params: object): void {
+    this.announced.set(`${name}. ${this.#translocoService.translate(key, params)}`);
   }
 
   #focusField(): void {

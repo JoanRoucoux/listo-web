@@ -38,9 +38,9 @@
           >
             <span class="flex min-w-0 flex-1 flex-col gap-1">
               <span class="type-item" [class]="item.kept ? '' : 'text-(--muted) line-through'">{{ item.name }}</span>
-              <span class="flex items-center gap-2">
-                <ui-aisle-tag [aisle]="item.tone" />
-                <span class="type-small text-(--muted)"
+              <span class="flex flex-wrap items-center gap-x-2">
+                <ui-aisle-tag class="whitespace-nowrap" [aisle]="item.tone" />
+                <span class="type-small whitespace-nowrap text-(--muted)"
                   >· {{ (item.kept ? 'list.finish.carried' : 'list.finish.forgotten') | transloco }}</span
                 >
               </span>

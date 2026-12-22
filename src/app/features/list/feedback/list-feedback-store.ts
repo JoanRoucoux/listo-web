@@ -1,4 +1,4 @@
-import { Injectable, inject, signal } from '@angular/core';
+import { Injectable, computed, inject, linkedSignal } from '@angular/core';
 
 import type { ListItem } from '@core/api-client/listoAPI.schemas';
 import { type AddOutcome, ShoppingListStore } from '@core/shopping-list/shopping-list-store';
@@ -9,19 +9,29 @@ export type ListFailure = { retry?: () => void };
 export class ListFeedbackStore {
   #shoppingList = inject(ShoppingListStore);
 
-  readonly #removed = signal<ListItem | undefined>(undefined);
-  readonly #failure = signal<ListFailure | undefined>(undefined);
+  readonly #context = computed(() => `${this.#shoppingList.list()?.id} ${this.#shoppingList.notice()}`);
+  readonly #removed = linkedSignal<string, ListItem | undefined>({
+    source: this.#context,
+    computation: () => undefined,
+  });
+  readonly #failure = linkedSignal<string, ListFailure | undefined>({
+    source: computed(() => `${this.#context()} ${this.#shoppingList.written()}`),
+    computation: () => undefined,
+  });
 
   readonly removed = this.#removed.asReadonly();
   readonly failure = this.#failure.asReadonly();
   readonly notice = this.#shoppingList.notice;
 
   itemRemoved(item: ListItem): void {
+    this.#shoppingList.dismissNotice();
     this.#failure.set(undefined);
     this.#removed.set(item);
   }
 
   failed(retry?: () => void): void {
+    this.#shoppingList.dismissNotice();
+    this.#removed.set(undefined);
     this.#failure.set({ retry });
   }
 

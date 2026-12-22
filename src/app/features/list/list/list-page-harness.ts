@@ -14,6 +14,7 @@ import { SAM, listApi, listItem, sessionStub } from '@shared/testing/list-fixtur
 import { getTranslocoTestingModule } from '@shared/testing/transloco-testing';
 
 import french from '../../../../../public/i18n/list/fr.json';
+import { ListFeedbackStore } from '../feedback/list-feedback-store';
 import { ListPage } from './list-page';
 
 export const LIST = 'GET /api/list';
@@ -30,7 +31,7 @@ export const UNREACHABLE = 'Listo ne répond pas. Réessayez dans un instant.';
 
 export type ListPageHarness = {
   api: () => FakeApi;
-  renderPage: (items: object[], overrides?: object, setup?: (next: FakeApi) => void) => Promise<void>;
+  renderPage: (items: object[], overrides?: object, setup?: (next: FakeApi) => void) => Promise<() => void>;
   click: (name: string | RegExp) => Promise<void>;
   body: (route: string) => unknown;
   change: (revision: number, item?: object, startedAt?: string) => { body: object };
@@ -44,17 +45,19 @@ export const listPageHarness = (): ListPageHarness => {
     renderPage: async (items, overrides = {}, setup) => {
       api = listApi(items, overrides);
       setup?.(api);
-      await render(ListPage, {
+      const view = await render(ListPage, {
         imports: [getTranslocoTestingModule({ langs: { fr: {}, 'list/fr': french } })],
         providers: [
           provideHttpClient(),
           provideRouter([]),
           provideTranslocoScope('list'),
+          ListFeedbackStore,
           { provide: SessionStore, useValue: sessionStub(signal<SessionStatus>('ready')) },
         ],
       });
       TestBed.tick();
       await screen.findByText(/au total|Première liste/);
+      return () => view.fixture.destroy();
     },
     click: async (name) => userEvent.click(await screen.findByRole('button', { name })),
     body: (route) => api.calls.find((call) => call.route === route)?.body,

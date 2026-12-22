@@ -13,6 +13,7 @@ import { listApi } from '@shared/testing/list-fixtures';
 import { getTranslocoTestingModule } from '@shared/testing/transloco-testing';
 
 import french from '../../../../../public/i18n/list/fr.json';
+import { ListFeedbackStore } from '../feedback/list-feedback-store';
 import { ListPage } from './list-page';
 
 describe('ListPage', () => {
@@ -32,6 +33,7 @@ describe('ListPage', () => {
       providers: [
         provideZonelessChangeDetection(),
         provideTranslocoScope('list'),
+        ListFeedbackStore,
         provideHttpClient(),
         { provide: SessionStore, useValue: { status, member, enrolment } },
         provideRouter([]),

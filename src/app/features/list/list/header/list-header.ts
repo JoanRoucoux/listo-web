@@ -14,7 +14,7 @@ import { LIST_PATHS } from '../../contract/list-paths';
   selector: 'app-list-header',
   imports: [RouterLink, TranslocoPipe, UiAvatar, UiChip, UiLogo],
   templateUrl: './list-header.html',
-  host: { class: 'flex items-center justify-between' },
+  host: { class: 'flex items-center justify-between gap-2' },
 })
 export class ListHeader {
   readonly storeName = input<string>();

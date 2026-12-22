@@ -1,4 +1,4 @@
-import { Component, computed, inject, input, linkedSignal, output } from '@angular/core';
+import { Component, DestroyRef, computed, inject, input, linkedSignal, output } from '@angular/core';
 
 import { UiAisleTag } from '@joanroucoux/listo-ui/aisle-tag';
 import { UiAlert } from '@joanroucoux/listo-ui/alert';
@@ -11,7 +11,9 @@ import { aisleTone } from '@core/catalogue/aisle-tones';
 import { formatQuantity } from '@core/catalogue/quantity-format';
 import { UpdateHoldDirective } from '@core/pwa/update-hold-directive';
 import { SessionStore } from '@core/session/session-store';
+import type { WriteOutcome } from '@core/shopping-list/shopping-list-store';
 
+import { ListFeedbackStore } from '../feedback/list-feedback-store';
 import { ListQuantityPicker } from '../quantity-picker/list-quantity-picker';
 import { ListEditDialogStore } from './list-edit-dialog-store';
 
@@ -34,6 +36,8 @@ import { ListEditDialogStore } from './list-edit-dialog-store';
 export class ListEditDialog {
   #store = inject(ListEditDialogStore);
   #sessionStore = inject(SessionStore);
+  #feedback = inject(ListFeedbackStore);
+  #destroyRef = inject(DestroyRef);
 
   readonly item = input.required<ListItem>();
   readonly closed = output<void>();
@@ -49,18 +53,30 @@ export class ListEditDialog {
   );
 
   protected async save(): Promise<void> {
-    if ((await this.#store.save(this.item().id, this.quantity())) !== 'failed') {
+    const { id, quantity } = this.item();
+    if (this.quantity() === quantity) {
       this.closed.emit();
+      return;
     }
+    this.#settle(await this.#store.save(id, this.quantity()));
   }
 
   protected async remove(): Promise<void> {
     const item = this.item();
-    const outcome = await this.#store.remove(item.id);
-    if (outcome === 'done') {
-      this.removed.emit(item);
+    this.#settle(await this.#store.remove(item.id), item);
+  }
+
+  #settle(outcome: WriteOutcome, removed?: ListItem): void {
+    if (this.#destroyRef.destroyed) {
+      if (outcome === 'failed') {
+        this.#feedback.failed();
+      }
+      return;
     }
-    if (outcome !== 'failed') {
+    if (outcome === 'done' && removed) {
+      this.removed.emit(removed);
+    }
+    if (outcome === 'done' || outcome === 'gone') {
       this.closed.emit();
     }
   }

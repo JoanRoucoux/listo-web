@@ -1,3 +1,6 @@
+@if (failed()) {
+  <app-list-unreachable class="mb-3" (retried)="reload()" />
+}
 <section class="mx-1" ui-card>
   <h2 class="type-section">{{ 'list.starters.title' | transloco }}</h2>
   <p class="type-small mt-2 text-(--muted)">

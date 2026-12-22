@@ -1,9 +1,12 @@
-<span ui-logo></span>
-<div class="flex items-center gap-2">
+<span class="shrink-0" ui-logo></span>
+<div class="flex min-w-0 items-center gap-2">
   @if (storeName(); as name) {
-    <a ui-chip [chevron]="true" [routerLink]="aislesPath">{{ name }}</a>
+    <a class="min-w-0 [&>span]:min-w-0 [&>span]:truncate" ui-chip [chevron]="true" [routerLink]="aislesPath">{{
+      name
+    }}</a>
   }
   <a
+    class="shrink-0"
     size="m"
     tone="self"
     ui-avatar

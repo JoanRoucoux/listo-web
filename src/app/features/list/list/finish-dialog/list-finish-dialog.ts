@@ -92,7 +92,8 @@ export class ListFinishDialog {
   constructor() {
     effect(() => {
       const current = this.#store.list()?.id;
-      if (current !== this.#listId && !this.pending() && untracked(this.carried) === undefined) {
+      const stale = current !== this.#listId || this.#store.trolley().length === 0;
+      if (stale && !this.pending() && untracked(this.carried) === undefined) {
         this.closed.emit();
       }
     });

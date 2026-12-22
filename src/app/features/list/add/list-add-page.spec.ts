@@ -14,6 +14,7 @@ import { ALEX, article, listApi, listItem, sessionStub, takenBy } from '@shared/
 import { getTranslocoTestingModule } from '@shared/testing/transloco-testing';
 
 import french from '../../../../../public/i18n/list/fr.json';
+import { ListFeedbackStore } from '../feedback/list-feedback-store';
 import { ListAddPage } from './list-add-page';
 
 const ADD = 'POST /api/list/items';
@@ -47,6 +48,7 @@ describe('ListAddPage', () => {
         provideHttpClient(),
         provideRouter([]),
         provideTranslocoScope('list'),
+        ListFeedbackStore,
         { provide: SessionStore, useValue: sessionStub() },
       ],
     });

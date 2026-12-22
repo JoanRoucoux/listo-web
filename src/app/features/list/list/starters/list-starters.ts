@@ -12,12 +12,13 @@ import { CatalogueStore } from '@core/catalogue/catalogue-store';
 import { ShoppingListStore } from '@core/shopping-list/shopping-list-store';
 
 import { ListFeedbackStore } from '../../feedback/list-feedback-store';
+import { ListUnreachable } from '../../unreachable/list-unreachable';
 
 const SHOWN = 10;
 
 @Component({
   selector: 'app-list-starters',
-  imports: [TranslocoPipe, UiButton, UiCard, UiIcon],
+  imports: [ListUnreachable, TranslocoPipe, UiButton, UiCard, UiIcon],
   templateUrl: './list-starters.html',
   host: { class: 'block' },
 })
@@ -25,6 +26,8 @@ export class ListStarters {
   #catalogue = inject(CatalogueStore);
   #shoppingList = inject(ShoppingListStore);
   #feedback = inject(ListFeedbackStore);
+
+  protected readonly failed = this.#catalogue.failed;
 
   readonly started = input(false);
   readonly done = output<void>();
@@ -46,6 +49,10 @@ export class ListStarters {
       pending: this.#pending().has(article.id),
     }));
   });
+
+  protected reload(): void {
+    this.#catalogue.reload();
+  }
 
   protected async toggle(article: Article, itemId: string | undefined): Promise<void> {
     this.#mark(article.id, true);

@@ -21,6 +21,11 @@ export class ListAislesStore {
   readonly name = computed(() => this.#shoppingList.store()?.name);
   readonly aisles = computed(() => this.#draft() ?? this.#shoppingList.store()?.aisles ?? []);
   readonly failed = signal(false);
+  readonly unreachable = computed(() => this.#shoppingList.failure() && !this.#shoppingList.store());
+
+  load(): Promise<void> {
+    return this.#shoppingList.load();
+  }
 
   order(aisles: Aisle[]): void {
     this.#draft.set(aisles);

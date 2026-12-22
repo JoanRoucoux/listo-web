@@ -17,11 +17,23 @@ import { ACCOUNT_PATHS } from '@features/account/contract/account-paths';
 import { HeadingFocus } from '@shared/heading-focus/heading-focus';
 
 import { LIST_PATHS } from '../contract/list-paths';
+import { ListUnreachable } from '../unreachable/list-unreachable';
 import { ListAislesStore } from './list-aisles-store';
 
 @Component({
   selector: 'app-list-aisles-page',
-  imports: [HeadingFocus, RouterLink, TranslocoPipe, UiAlert, UiCard, UiCheck, UiIconButton, UiListRow, UiTag],
+  imports: [
+    HeadingFocus,
+    ListUnreachable,
+    RouterLink,
+    TranslocoPipe,
+    UiAlert,
+    UiCard,
+    UiCheck,
+    UiIconButton,
+    UiListRow,
+    UiTag,
+  ],
   providers: [ListAislesStore],
   templateUrl: './list-aisles-page.html',
   host: { class: 'mx-auto block max-w-md pb-9' },
@@ -37,6 +49,7 @@ export class ListAislesPage {
   protected readonly backLabel = this.#fromAccount ? 'list.aisles.backToAccount' : 'list.aisles.backToList';
   protected readonly name = this.#store.name;
   protected readonly failed = this.#store.failed;
+  protected readonly unreachable = this.#store.unreachable;
   protected readonly moved = signal<{ name: string; position: number; count: number } | undefined>(undefined);
 
   protected readonly rows = computed(() => {
@@ -56,6 +69,11 @@ export class ListAislesPage {
       ? EVERY_AISLE.filter((id) => !aisles.includes(id)).map((id) => ({ id, name: aisleName(id) }))
       : [];
   });
+
+  protected async reload(): Promise<void> {
+    await this.#store.load();
+    this.#element.nativeElement.querySelector('h1')?.focus();
+  }
 
   protected add(aisle: Aisle): void {
     this.#store.order([...this.#store.aisles(), aisle]);

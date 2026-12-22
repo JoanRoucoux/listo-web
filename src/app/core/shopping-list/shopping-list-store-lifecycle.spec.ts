@@ -84,7 +84,7 @@ describe('ShoppingListStore lifecycle', () => {
 
     expect(store.busy().get('i1')).toBe('take');
     expect(TestBed.inject(UpdateHold).held()).toBe(true);
-    await expect(store.change('i1', 2)).resolves.toBe('done');
+    await expect(store.change('i1', 2)).resolves.toBe('busy');
     expect(api.routes()).not.toContain(CHANGE);
     release({ body: { listId: 'l1', revision: 4, item: item('i1') } });
     await writing;

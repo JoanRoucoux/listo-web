@@ -21,7 +21,7 @@ test('adds a known article and a new one', async ({ page }) => {
   await page.getByRole('button', { name: 'Ajouter Crème entière' }).tap();
   await checkScreen(page);
   await page.getByRole('button', { name: 'Ajouter 40 cl' }).tap();
-  await expect(page.getByText('Ajouté 40 cl')).toBeVisible();
+  await expect(page.locator('ui-tag', { hasText: 'Ajouté 40 cl' })).toBeVisible();
   await expect(field).toBeFocused();
 
   await field.fill('crémant d’Alsace');
@@ -30,7 +30,9 @@ test('adds a known article and a new one', async ({ page }) => {
   await checkScreen(page);
   await page.getByRole('button', { name: 'Boissons' }).tap();
   await page.getByRole('button', { name: 'Ajouter à la liste' }).tap();
-  await expect(page.getByText('Ajouté au rayon Boissons, et rangé là pour les prochaines fois.')).toBeVisible();
+  await expect(
+    page.getByRole('heading', { name: 'Ajouté au rayon Boissons, et rangé là pour les prochaines fois.' }),
+  ).toBeVisible();
   await checkScreen(page);
   await page.getByRole('link', { name: 'Fermer' }).tap();
 
@@ -56,6 +58,6 @@ test('edits from the suggestions and retries a lost addition once', async ({ pag
   await checkScreen(page);
   await page.getByRole('button', { name: 'Réessayer' }).tap();
 
-  await expect(page.getByText('Ajouté 1 L')).toBeVisible();
+  await expect(page.locator('ui-tag', { hasText: 'Ajouté 1 L' })).toBeVisible();
   expect(api.list.items.find(({ name }) => name === 'Lait')?.quantity).toBe(250);
 });

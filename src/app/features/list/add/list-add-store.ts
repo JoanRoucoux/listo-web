@@ -3,7 +3,7 @@ import { Injectable, inject, signal } from '@angular/core';
 import { CatalogueStore } from '@core/catalogue/catalogue-store';
 import { type AddOutcome, type AddRequest, ShoppingListStore } from '@core/shopping-list/shopping-list-store';
 
-export type LostAddition = { request: AddRequest; retryable: boolean };
+export type LostAddition = { request: AddRequest; retry?: () => Promise<AddOutcome> };
 
 @Injectable()
 export class ListAddStore {
@@ -18,8 +18,6 @@ export class ListAddStore {
   readonly pending = signal(false);
   readonly lost = signal<LostAddition | undefined>(undefined);
 
-  #retry: { key: string; run: () => Promise<AddOutcome> } | undefined;
-
   search(query: string): ReturnType<CatalogueStore['search']> {
     return this.#catalogue.search(query);
   }
@@ -28,12 +26,10 @@ export class ListAddStore {
     this.#catalogue.reload();
   }
 
-  async add(request: AddRequest): Promise<AddOutcome> {
+  async add(request: AddRequest, retry?: () => Promise<AddOutcome>): Promise<AddOutcome> {
     this.pending.set(true);
-    const key = JSON.stringify(request);
-    const outcome = await (this.#retry?.key === key ? this.#retry.run() : this.#shoppingList.add(request));
-    this.#retry = outcome.retry && { key, run: outcome.retry };
-    this.lost.set(outcome.outcome === 'failed' ? { request, retryable: !!outcome.retry } : undefined);
+    const outcome = await (retry ? retry() : this.#shoppingList.add(request));
+    this.lost.set(outcome.outcome === 'failed' ? { request, retry: outcome.retry } : undefined);
     const catalogueChanged = outcome.outcome === 'done' ? !!request.article : outcome.outcome !== 'failed';
     if (catalogueChanged) {
       this.#catalogue.reload();

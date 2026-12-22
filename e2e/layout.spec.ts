@@ -1,0 +1,143 @@
+import { type Locator, type Page } from '@playwright/test';
+
+import { expect, test } from './fixtures/base-test';
+import { type ListoApi, member, mockListoApi } from './fixtures/listo-api';
+import { ME, catalogue, emptyList, itemOf, shopping } from './fixtures/listo-list';
+
+test.use({ serviceWorkers: 'block', contextOptions: { reducedMotion: 'reduce' } });
+
+const LONG_NAME = 'Carrefour Market Lyon Part-Dieu Centre !';
+
+const open = async (page: Page, setup: (api: ListoApi) => void, path = '/'): Promise<void> => {
+  const api = member();
+  setup(api);
+  await mockListoApi(page, api);
+  await page.goto(path);
+};
+
+const boxOf = async (target: Locator): Promise<{ x: number; y: number; width: number; height: number }> => {
+  await expect(target).toBeVisible();
+  return (await target.boundingBox())!;
+};
+
+const sideways = (page: Page): Promise<boolean> =>
+  page.locator('main').evaluate((main) => main.scrollWidth > main.clientWidth);
+
+const long = (api: ListoApi): void => {
+  const at = new Date().toISOString();
+  const items = Array.from({ length: 30 }, (_, index) => ({
+    ...itemOf(catalogue()[index % 10]!, 1),
+    id: `item-${index}`,
+  }));
+  Object.assign(items[0]!, { takenAt: at, takenBy: ME });
+  api.list = emptyList({ first: false, startedAt: at, items });
+};
+
+test('keeps the sheet at the bottom of the screen over a long list', async ({ page }) => {
+  await open(page, long);
+  await expect(page.getByRole('button', { name: 'Terminer les courses' })).toBeAttached();
+
+  expect(await page.evaluate(() => document.body.scrollHeight - document.body.clientHeight)).toBe(0);
+
+  await page.getByRole('button', { name: 'Terminer les courses' }).click();
+  const sheet = await boxOf(page.getByRole('dialog'));
+
+  expect(Math.round(sheet.y + sheet.height)).toBe(page.viewportSize()!.height);
+  expect(await page.evaluate(() => document.body.scrollTop)).toBe(0);
+});
+
+test('keeps the account on screen with a long store name', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  await open(page, (api) => {
+    api.list = shopping();
+    api.store = { ...api.store, name: LONG_NAME };
+  });
+
+  const account = await boxOf(page.getByRole('link', { name: 'Mon compte' }));
+
+  expect(account.x + account.width).toBeLessThanOrEqual(320);
+  expect(await sideways(page)).toBe(false);
+  await page.getByRole('link', { name: LONG_NAME }).click();
+  await expect(page.getByRole('heading', { level: 1, name: 'Ordre des rayons' })).toBeVisible();
+  expect(await sideways(page)).toBe(false);
+});
+
+for (const width of [390, 320]) {
+  test(`never breaks an aisle or a status of the finish sheet at ${width} px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 844 });
+    await open(page, (api) => {
+      api.list = shopping();
+      const at = new Date().toISOString();
+      Object.assign(api.list.items[1]!, { takenAt: at, takenBy: ME });
+      Object.assign(api.list.items[0]!, { unit: 'weight', quantity: 1200 });
+      Object.assign(api.list.items[2]!, { quantity: 99_999 });
+      api.list.startedAt = at;
+    });
+    await page.getByRole('button', { name: 'Terminer les courses' }).click();
+    const sheet = page.getByRole('dialog');
+
+    for (const text of [
+      sheet.locator('ui-aisle-tag').first(),
+      sheet.getByText('· Prochaine liste').first(),
+      sheet.locator('ui-aisle-tag').last(),
+    ]) {
+      expect((await boxOf(text)).height).toBeLessThan(28);
+    }
+    const tag = await boxOf(sheet.getByRole('button', { name: /^Café/ }).getByText('· Prochaine liste'));
+    const quantity = await boxOf(sheet.getByText('99,999 kg'));
+    const apart = tag.x + tag.width <= quantity.x || tag.y >= quantity.y + quantity.height;
+    expect(apart).toBe(true);
+  });
+}
+
+test('keeps every aisle inside its button on a small phone', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  await open(page, () => undefined, '/add');
+  await page.getByRole('textbox', { name: 'Ajouter un article' }).fill('houmous');
+  await page.getByRole('button', { name: /Nouvel article/ }).click();
+
+  const spilling = await page.locator('app-list-new-article button[aria-pressed]').evaluateAll((buttons) =>
+    buttons.filter((button) => {
+      const inner = button.querySelector('ui-aisle-tag')!.getBoundingClientRect();
+      return inner.right > button.getBoundingClientRect().right - 4;
+    }),
+  );
+
+  expect(spilling).toHaveLength(0);
+});
+
+test('shows a message of the add screen without covering the field', async ({ page }) => {
+  await open(page, (api) => (api.list = shopping()), '/add');
+  const field = page.getByRole('textbox', { name: 'Ajouter un article' });
+  await field.fill('lait');
+  await page.getByRole('button', { name: 'Ajouter Lait' }).click();
+  await page.getByRole('button', { name: 'Modifier ou retirer de la liste' }).click();
+  await page.getByRole('button', { name: 'Retirer de la liste', exact: true }).click();
+
+  const message = await boxOf(page.locator('ui-toast'));
+  const input = await boxOf(field);
+  const close = await boxOf(page.getByRole('link', { name: 'Fermer' }));
+
+  expect(message.y).toBeGreaterThanOrEqual(Math.max(input.y + input.height, close.y + close.height));
+  await expect(field).toBeFocused();
+});
+
+test('never leaves the focus on the page itself', async ({ page }) => {
+  const lost = (): Promise<boolean> => page.evaluate(() => document.activeElement === document.body);
+  await open(page, (api) => (api.list = shopping()));
+
+  await page.getByRole('button', { name: 'Modifier Lait' }).focus();
+  await page.keyboard.press('Enter');
+  await page.getByRole('button', { name: 'Retirer de la liste' }).press('Enter');
+  await expect(page.getByText('Vous avez retiré Lait')).toBeVisible();
+  await expect.poll(lost).toBe(false);
+  await page.getByRole('button', { name: 'Annuler' }).press('Enter');
+  await expect(page.getByRole('button', { name: /^Lait/ })).toBeVisible();
+  await expect.poll(lost).toBe(false);
+  await page.getByRole('button', { name: /^Bananes/ }).press('Enter');
+  await page.getByRole('button', { name: 'Terminer les courses' }).press('Enter');
+  await page.getByRole('button', { name: 'Terminer et archiver' }).press('Enter');
+  await page.getByRole('button', { name: 'Voir la nouvelle liste' }).press('Enter');
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await expect.poll(lost).toBe(false);
+});
