@@ -28,7 +28,6 @@ export class ListNewArticle {
 
   readonly name = input.required<string>();
   readonly aisleOrder = input.required<Aisle[]>();
-  readonly pending = input(false);
 
   readonly confirmed = output<NewArticle>();
   readonly back = output<void>();

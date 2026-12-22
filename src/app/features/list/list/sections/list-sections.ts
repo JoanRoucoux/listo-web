@@ -9,7 +9,6 @@ import type { ListItem } from '@core/api-client/listoAPI.schemas';
 import { aisleTone } from '@core/catalogue/aisle-tones';
 import { formatQuantity } from '@core/catalogue/quantity-format';
 import type { ListSection } from '@core/shopping-list/list-rules';
-import type { BusyKind } from '@core/shopping-list/shopping-list-store';
 
 import { ListHint } from '../hint/list-hint';
 
@@ -26,7 +25,6 @@ export class ListSections {
   readonly shopping = input(false);
   readonly allTaken = input(false);
   readonly memberId = input<string>();
-  readonly busy = input.required<ReadonlyMap<string, BusyKind>>();
 
   readonly taken = output<ListItem>();
   readonly edited = output<ListItem>();

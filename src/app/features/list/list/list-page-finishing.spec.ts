@@ -10,7 +10,7 @@ import { ShoppingListStore } from '@core/shopping-list/shopping-list-store';
 import type { FakeApi } from '@shared/testing/fake-api';
 import { ALEX, SAM, article, listItem, shoppingList, takenBy } from '@shared/testing/list-fixtures';
 
-import { ADD, APPLES, LIST, MILK, UNREACHABLE, YOGHURT, listPageHarness } from './list-page-harness';
+import { ADD, APPLES, LIST, MILK, PENDING, REFUSED, UNREACHABLE, YOGHURT, listPageHarness } from './list-page-harness';
 
 describe('ListPage, finishing and starting', () => {
   const harness = listPageHarness();
@@ -116,6 +116,19 @@ describe('ListPage, finishing and starting', () => {
       expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     });
 
+    it('should not finish without network, and say why', async () => {
+      const sheet = await open();
+      vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
+      window.dispatchEvent(new Event('offline'));
+
+      expect(
+        await within(sheet).findByText('Hors connexion : la liste se terminera quand le réseau reviendra.'),
+      ).toBeInTheDocument();
+      expect(within(sheet).getByRole('button', { name: 'Terminer et archiver' })).toBeDisabled();
+      vi.restoreAllMocks();
+      window.dispatchEvent(new Event('online'));
+    });
+
     it('should close and say so when someone else finishes meanwhile', async () => {
       await open();
       harness.api().on(LIST, { body: shoppingList([APPLES], { id: 'l2', revision: 0 }) });
@@ -185,26 +198,26 @@ describe('ListPage, finishing and starting', () => {
       expect(screen.queryByText('Vos premiers articles')).not.toBeInTheDocument();
     });
 
-    it('should offer to retry a pick that did not go through, and wait for one at a time', async () => {
-      await open((next) => next.on(ADD, 'offline', change(2, picked)));
+    it('should keep a pick that waits for the network', async () => {
+      await open((next) => next.on(ADD, 'offline'));
 
       await click('Article 0');
-      await click('Réessayer');
 
-      expect(await screen.findByRole('button', { name: 'Voir la liste' })).toBeInTheDocument();
+      expect(await screen.findByText(PENDING)).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Voir la liste' })).toBeInTheDocument();
     });
 
-    it('should say when an unpick does not go through', async () => {
+    it('should say when an unpick is refused', async () => {
       await open((next) => {
         next.on(ADD, change(2, picked));
-        next.on('DELETE /api/list/items/i0', 'offline');
+        next.on('DELETE /api/list/items/i0', { status: 400 });
       });
       await click('Article 0');
       await screen.findByRole('button', { name: 'Voir la liste' });
 
       await click('Article 0');
 
-      expect(await screen.findByText(UNREACHABLE)).toBeInTheDocument();
+      expect(await screen.findByText(REFUSED)).toBeInTheDocument();
     });
   });
 });

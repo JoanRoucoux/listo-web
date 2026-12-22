@@ -8,13 +8,13 @@ import { vi } from 'vitest';
 
 import { SessionStore } from '@core/session/session-store';
 
-import { ALEX, SAM, listApi, sessionStub, shoppingList, takenBy } from '@shared/testing/list-fixtures';
+import { ALEX, SAM, article, listApi, sessionStub, shoppingList, takenBy } from '@shared/testing/list-fixtures';
 import { getTranslocoTestingModule } from '@shared/testing/transloco-testing';
 
 import french from '../../../../../public/i18n/list/fr.json';
 import { ListFeedbackStore } from '../feedback/list-feedback-store';
 import { ListPage } from './list-page';
-import { ADD, APPLES, LIST, MILK, UNREACHABLE, YOGHURT, listPageHarness } from './list-page-harness';
+import { ADD, APPLES, LIST, MILK, PENDING, REFUSED, YOGHURT, listPageHarness } from './list-page-harness';
 
 describe('ListPage, the courses', () => {
   const harness = listPageHarness();
@@ -88,24 +88,14 @@ describe('ListPage, the courses', () => {
       expect(screen.getByRole('button', { name: /^Pommes\s*1,2 kg$/ })).toHaveFocus();
     });
 
-    it('should show the row as busy while the server answers', async () => {
-      let release!: () => void;
-      await renderPage([MILK], {}, (next) => {
-        const held = next.hold('PUT /api/list/items/milk/taken');
-        release = () => held({ status: 500 });
-      });
-      const row = screen.getByRole('button', { name: /^Lait\s*1,5 L$/ });
+    it('should move the row before the server answers', async () => {
+      await renderPage([MILK, APPLES], {}, (next) => void next.hold('PUT /api/list/items/milk/taken'));
 
-      await userEvent.click(row);
+      await click(/^Lait\s*1,5 L$/);
 
-      expect(row).toBeDisabled();
-      expect(row).toHaveAttribute('aria-pressed', 'true');
-      release();
-      expect(await screen.findByText(UNREACHABLE)).toBeInTheDocument();
-      expect(row).toBeEnabled();
-      expect(row).toHaveAttribute('aria-pressed', 'false');
-      await click('Fermer');
-      expect(screen.queryByText(UNREACHABLE)).not.toBeInTheDocument();
+      expect(screen.getByRole('button', { name: /Remettre\s*Lait/ })).toBeEnabled();
+      expect(screen.queryByRole('button', { name: /^Lait\s*1,5 L$/ })).not.toBeInTheDocument();
+      expect(screen.queryByText(/Hors connexion/)).not.toBeInTheDocument();
     });
 
     it('should leave the focus where the member moved it meanwhile', async () => {
@@ -137,7 +127,7 @@ describe('ListPage, the courses', () => {
       expect(await screen.findByRole('button', { name: /^Lait\s*1,5 L$/ })).toBeInTheDocument();
     });
 
-    it('should say when a put back does not go through', async () => {
+    it('should keep a put back that waits for the network, and say so', async () => {
       await renderPage([{ ...MILK, ...takenBy(ALEX) }], { startedAt: '2026-12-22T09:00:00Z' }, (next) =>
         next.on('PUT /api/list/items/milk/taken', 'offline'),
       );
@@ -146,7 +136,8 @@ describe('ListPage, the courses', () => {
       expect(screen.queryByRole('img', { name: /est au magasin/ })).not.toBeInTheDocument();
       await click(/Remettre\s*Lait/);
 
-      expect(await screen.findByText(UNREACHABLE)).toBeInTheDocument();
+      expect(await screen.findByText(PENDING)).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: /^Lait\s*1,5 L$/ })).toBeInTheDocument();
     });
 
     it('should say that an item is gone', async () => {
@@ -181,25 +172,37 @@ describe('ListPage, the courses', () => {
       expect(screen.queryByText('Vous avez retiré Lait')).not.toBeInTheDocument();
     });
 
-    it('should offer to retry an undo that did not go through', async () => {
+    it('should keep an undo that waits for the network', async () => {
       await renderPage([MILK], {}, (next) => {
         next.on('DELETE /api/list/items/milk', change(2));
-        next.on(ADD, 'offline', change(3, MILK));
+        next.on('GET /api/articles', { body: [article('a-milk', 'Lait', { unit: 'volume' })] });
+        next.on(ADD, 'offline');
       });
       await click('Retirer Lait');
+
       await click('Annuler');
 
-      await click('Réessayer');
-
-      expect(await screen.findByRole('button', { name: /^Lait\s*1,5 L$/ })).toBeInTheDocument();
-      const sent = harness
-        .api()
-        .calls.filter(({ route }) => route === ADD)
-        .map((call) => call.body);
-      expect(sent[1]).toEqual(sent[0]);
+      expect(await screen.findByText(PENDING)).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: /^Lait\s*1,5 L$/ })).toBeInTheDocument();
     });
 
-    it('should not offer to retry a refused undo', async () => {
+    it('should undo the removal of an article that the server does not know yet by its name', async () => {
+      await renderPage([{ ...MILK, articleId: 'local:k1' }], {}, (next) => {
+        next.on('DELETE /api/list/items/milk', change(2));
+        next.on(ADD, change(3, MILK));
+      });
+      await click('Retirer Lait');
+
+      await click('Annuler');
+
+      expect(body(ADD)).toEqual({
+        article: { name: 'Lait', aisle: 'fresh', unit: 'volume' },
+        quantity: 150,
+        mutationId: expect.any(String),
+      });
+    });
+
+    it('should say that an undo was refused', async () => {
       await renderPage([MILK], {}, (next) => {
         next.on('DELETE /api/list/items/milk', change(2));
         next.on(ADD, { status: 400 });
@@ -208,17 +211,24 @@ describe('ListPage, the courses', () => {
 
       await click('Annuler');
 
-      expect(await screen.findByText(UNREACHABLE)).toBeInTheDocument();
-      expect(screen.queryByRole('button', { name: 'Réessayer' })).not.toBeInTheDocument();
+      expect(await screen.findByText(REFUSED)).toBeInTheDocument();
+      await click('Fermer');
+      expect(screen.queryByText(REFUSED)).not.toBeInTheDocument();
     });
 
-    it('should say when a removal does not go through', async () => {
-      await renderPage([MILK], {}, (next) => next.on('DELETE /api/list/items/milk', 'offline'));
+    it.each([
+      [1, 'Hors connexion, 1 envoi en attente'],
+      [2, 'Hors connexion, 2 envois en attente'],
+    ])('should keep %i removals that wait for the network, and count them', async (count, text) => {
+      await renderPage([MILK, APPLES], {}, (next) => next.on('DELETE /api/list/items/milk', 'offline'));
 
       await click('Retirer Lait');
+      if (count === 2) {
+        await click('Retirer Pommes');
+      }
 
-      expect(await screen.findByText(UNREACHABLE)).toBeInTheDocument();
-      expect(screen.getByRole('button', { name: /^Lait\s*1,5 L$/ })).toBeInTheDocument();
+      expect(await screen.findByText(text)).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: /^Lait\s*1,5 L$/ })).not.toBeInTheDocument();
     });
 
     it('should change the quantity in a sheet', async () => {
@@ -269,22 +279,16 @@ describe('ListPage, the courses', () => {
       expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     });
 
-    it('should keep the sheet open when the server does not answer', async () => {
-      await renderPage([MILK], {}, (next) => {
-        next.on('PATCH /api/list/items/milk', 'offline');
-        next.on('DELETE /api/list/items/milk', 'offline');
-      });
+    it('should close the sheet at once without network', async () => {
+      await renderPage([MILK], {}, (next) => next.on('PATCH /api/list/items/milk', 'offline'));
       await click('Modifier Lait');
-      const sheet = screen.getByRole('dialog', { name: 'Lait' });
-
       await userEvent.click(screen.getByRole('radio', { name: '1 L' }));
-      await click(/^Enregistrer/);
-      expect(await within(sheet).findByRole('alert')).toHaveTextContent(UNREACHABLE);
-      await click('Retirer de la liste');
-      expect(await within(sheet).findByRole('alert')).toHaveTextContent(UNREACHABLE);
 
-      await userEvent.click(within(sheet).getByRole('button', { name: 'Fermer' }));
+      await click(/^Enregistrer/);
+
       expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+      expect(await screen.findByRole('button', { name: /^Lait\s*1 L$/ })).toBeInTheDocument();
+      expect(await screen.findByText(PENDING)).toBeInTheDocument();
     });
 
     it('should close the sheet of an item removed by someone else', async () => {

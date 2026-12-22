@@ -10,8 +10,6 @@
             type="button"
             ui-item-row
             [addedBy]="row.addedBy"
-            [checked]="busy().get(row.item.id) === 'take'"
-            [disabled]="busy().has(row.item.id)"
             [name]="row.item.name"
             [quantity]="row.quantity"
             (click)="taken.emit(row.item)"

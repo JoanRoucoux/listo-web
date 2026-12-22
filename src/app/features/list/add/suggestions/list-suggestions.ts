@@ -33,7 +33,6 @@ export class ListSuggestions {
   readonly items = input.required<ListItem[]>();
   readonly added = input.required<ReadonlyMap<string, number>>();
   readonly newName = input<string>();
-  readonly pending = input(false);
 
   readonly picked = output<Addition>();
   readonly edited = output<ListItem>();

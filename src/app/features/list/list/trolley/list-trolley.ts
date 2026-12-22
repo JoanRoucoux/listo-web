@@ -6,7 +6,6 @@ import { TranslocoPipe } from '@jsverse/transloco';
 
 import type { ListItem } from '@core/api-client/listoAPI.schemas';
 import { aisleTone } from '@core/catalogue/aisle-tones';
-import type { BusyKind } from '@core/shopping-list/shopping-list-store';
 
 @Component({
   selector: 'app-list-trolley',
@@ -18,7 +17,6 @@ export class ListTrolley {
   readonly items = input.required<ListItem[]>();
   readonly memberId = input<string>();
   readonly freshId = input<string>();
-  readonly busy = input.required<ReadonlyMap<string, BusyKind>>();
 
   readonly putBack = output<ListItem>();
   readonly finished = output<void>();

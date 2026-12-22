@@ -17,7 +17,7 @@ export const judgeChange = (list: ShoppingList, change: ListChange, removedId?: 
 const byAddition = (left: ListItem, right: ListItem): number =>
   Date.parse(left.addedAt) - Date.parse(right.addedAt) || (left.id < right.id ? -1 : 1);
 
-const upsert = (items: ListItem[], item: ListItem): ListItem[] =>
+export const upsert = (items: ListItem[], item: ListItem): ListItem[] =>
   [...items.filter(({ id }) => id !== item.id), item].sort(byAddition);
 
 export const applyChange = (list: ShoppingList, change: ListChange, removedId?: string): ShoppingList => ({

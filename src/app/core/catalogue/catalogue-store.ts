@@ -1,7 +1,7 @@
 import { Injectable, computed, effect, inject, signal, untracked } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 
-import { tap } from 'rxjs';
+import { firstValueFrom, tap } from 'rxjs';
 
 import { CatalogueService } from '@core/api-client/catalogue/catalogue.service';
 import type { Article } from '@core/api-client/listoAPI.schemas';
@@ -39,5 +39,11 @@ export class CatalogueStore {
 
   reload(): void {
     this.#articles.reload();
+  }
+
+  async refresh(): Promise<Article[]> {
+    const articles = await firstValueFrom(this.#catalogueService.listArticles({ timeout: 10_000 }));
+    this.#kept.set(articles);
+    return articles;
   }
 }

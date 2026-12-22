@@ -17,18 +17,12 @@ export class ListFeedback {
   readonly floating = input(true);
   readonly answered = output<void>();
 
-  protected async undo(): Promise<void> {
-    const undone = this.store.undo();
-    this.answered.emit();
-    await undone;
-  }
-
-  protected retry(): void {
-    this.store.retry();
+  protected undo(): void {
+    this.store.undo();
     this.answered.emit();
   }
 
-  protected dismiss(kind: 'Failure' | 'Removed' | 'Notice'): void {
+  protected dismiss(kind: 'Removed' | 'Notice'): void {
     this.store[`dismiss${kind}`]();
     this.answered.emit();
   }

@@ -33,7 +33,7 @@
     (valueChange)="quantity.set($event)"
   />
   <div class="mt-6">
-    <button type="button" ui-button [block]="true" [disabled]="!aisle() || pending()" (click)="confirm()">
+    <button type="button" ui-button [block]="true" [disabled]="!aisle()" (click)="confirm()">
       {{ 'list.add.confirm' | transloco }}
     </button>
   </div>

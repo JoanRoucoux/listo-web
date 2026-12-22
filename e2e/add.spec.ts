@@ -54,10 +54,9 @@ test('edits from the suggestions and retries a lost addition once', async ({ pag
 
   api.failing.add('POST /list/items');
   await page.getByRole('button', { name: 'Ajouter, total 2,5 L' }).tap();
-  await expect(page.getByRole('alert')).toHaveText('Listo ne répond pas. Réessayez dans un instant.');
-  await checkScreen(page);
-  await page.getByRole('button', { name: 'Réessayer' }).tap();
 
   await expect(page.locator('ui-tag', { hasText: 'Ajouté 1 L' })).toBeVisible();
-  expect(api.list.items.find(({ name }) => name === 'Lait')?.quantity).toBe(250);
+  await checkScreen(page);
+  await expect.poll(() => api.requests.filter((request) => request === 'POST /list/items')).toHaveLength(2);
+  await expect.poll(() => api.list.items.find(({ name }) => name === 'Lait')?.quantity).toBe(250);
 });

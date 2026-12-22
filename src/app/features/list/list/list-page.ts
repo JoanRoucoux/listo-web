@@ -4,11 +4,13 @@ import {
   ElementRef,
   Injector,
   afterNextRender,
+  afterRenderEffect,
   computed,
   effect,
   inject,
   linkedSignal,
   signal,
+  untracked,
 } from '@angular/core';
 import { Router } from '@angular/router';
 
@@ -20,7 +22,8 @@ import { TranslocoPipe } from '@jsverse/transloco';
 import type { ListItem, ShoppingList } from '@core/api-client/listoAPI.schemas';
 import { homeOf } from '@core/session/session-home';
 import { SessionStore } from '@core/session/session-store';
-import { ShoppingListStore, type WriteOutcome } from '@core/shopping-list/shopping-list-store';
+import { ShoppingListStore } from '@core/shopping-list/shopping-list-store';
+import { WakeLock } from '@core/wake-lock/wake-lock';
 
 import { ListEditDialog } from '../edit-dialog/list-edit-dialog';
 import { ListFeedback } from '../feedback/list-feedback';
@@ -30,6 +33,9 @@ import { ListAddBar } from './add-bar/list-add-bar';
 import { ListCourseBanner } from './banner/list-course-banner';
 import { ListFinishDialog } from './finish-dialog/list-finish-dialog';
 import { ListHeader } from './header/list-header';
+import { ListNews } from './news/list-news';
+import { ListOffline } from './offline/list-offline';
+import { ListPresence } from './presence/list-presence';
 import { ListSections } from './sections/list-sections';
 import { ListStarters } from './starters/list-starters';
 import { ListTitle } from './title/list-title';
@@ -42,6 +48,9 @@ const ROWS = 'button[ui-item-row]';
   imports: [
     ListAddBar,
     ListHeader,
+    ListNews,
+    ListOffline,
+    ListPresence,
     ListCourseBanner,
     ListEditDialog,
     ListFeedback,
@@ -57,7 +66,7 @@ const ROWS = 'button[ui-item-row]';
     UiLogo,
   ],
   templateUrl: './list-page.html',
-  host: { class: 'block h-full' },
+  host: { class: 'block h-full', '(focusin)': 'remember($event)' },
 })
 export class ListPage {
   #sessionStore = inject(SessionStore);
@@ -67,6 +76,8 @@ export class ListPage {
   #element = inject<ElementRef<HTMLElement>>(ElementRef);
   #injector = inject(Injector);
   #destroyRef = inject(DestroyRef);
+  #wakeLock = inject(WakeLock);
+  #held: { element: Element; position: number } | undefined;
   #editedAt = 0;
 
   protected readonly status = this.#sessionStore.status;
@@ -74,11 +85,13 @@ export class ListPage {
   protected readonly list = this.#shoppingList.list;
   protected readonly store = this.#shoppingList.store;
   protected readonly failure = this.#shoppingList.failure;
-  protected readonly busy = this.#shoppingList.busy;
   protected readonly sections = this.#shoppingList.sections;
   protected readonly trolley = this.#shoppingList.trolley;
   protected readonly total = this.#shoppingList.total;
   protected readonly left = this.#shoppingList.left;
+  protected readonly offline = this.#shoppingList.offline;
+  protected readonly pending = this.#shoppingList.pending;
+  readonly #shopping = computed(() => !!this.list()?.startedAt);
 
   protected readonly editing = signal<ListItem | undefined>(undefined);
   protected readonly finishing = signal(false);
@@ -101,6 +114,21 @@ export class ListPage {
 
       if (status !== 'loading' && status !== 'ready' && status !== 'unreachable') {
         void this.#router.navigateByUrl(homeOf(status, this.#sessionStore.enrolment()?.kind));
+      }
+    });
+
+    effect((onCleanup) => {
+      if (this.#shopping()) {
+        onCleanup(untracked(() => this.#wakeLock.hold()));
+      }
+    });
+
+    afterRenderEffect(() => {
+      this.list();
+      const held = this.#held;
+      if (held && !held.element.isConnected) {
+        this.#held = undefined;
+        this.#focusRow(held.position);
       }
     });
   }
@@ -134,55 +162,52 @@ export class ListPage {
     if (this.#destroyRef.destroyed) {
       return;
     }
-    afterNextRender(
-      () => {
-        const host = this.#element.nativeElement;
-        if (host.ownerDocument.activeElement === host.ownerDocument.body) {
-          const rows = host.querySelectorAll<HTMLElement>(ROWS);
-          const row = rows[Math.max(0, Math.min(position, rows.length - 1))];
-          (row ?? host.querySelector('h1')!).focus({ preventScroll: true });
-        }
-      },
-      { injector: this.#injector },
-    );
+    afterNextRender(() => this.#focusRow(position), { injector: this.#injector });
   }
 
-  protected async take(item: ListItem): Promise<void> {
+  protected remember({ target }: FocusEvent): void {
+    const element = target as Element;
+    const row = element.closest('ui-swipe-row, [ui-sticker]');
+    const rows = [...this.#element.nativeElement.querySelectorAll(ROWS)];
+    this.#held = row ? { element, position: Math.max(0, rows.indexOf(row.querySelector(ROWS)!)) } : undefined;
+  }
+
+  protected take(item: ListItem): void {
     const position = this.#position(item);
     this.freshId.set(item.id);
-    this.#settle(await this.#shoppingList.take(item.id, true), position);
+    this.#shoppingList.take(item.id, true);
+    this.refocus(position);
   }
 
-  protected async putBack(item: ListItem): Promise<void> {
-    this.#settle(await this.#shoppingList.take(item.id, false), 0);
+  protected putBack(item: ListItem): void {
+    this.#shoppingList.take(item.id, false);
+    this.refocus(0);
   }
 
-  protected async remove(item: ListItem): Promise<void> {
+  protected remove(item: ListItem): void {
     const position = this.#position(item);
     const listId = this.list()!.id;
-    const outcome = await this.#shoppingList.remove(item.id);
-    if (outcome === 'done') {
-      this.#feedback.itemRemoved({ item, listId });
-    }
-    this.#settle(outcome, position);
+    this.#shoppingList.remove(item.id);
+    this.#feedback.itemRemoved({ item, listId });
+    this.refocus(position);
   }
 
   protected removedFromSheet(removal: Removal): void {
     this.#feedback.itemRemoved(removal);
   }
 
+  #focusRow(position: number): void {
+    const host = this.#element.nativeElement;
+    if (host.ownerDocument.activeElement === host.ownerDocument.body) {
+      const rows = host.querySelectorAll<HTMLElement>(ROWS);
+      const row = rows[Math.max(0, Math.min(position, rows.length - 1))];
+      (row ?? host.querySelector('h1')!).focus({ preventScroll: true });
+    }
+  }
+
   #position(item: ListItem): number {
     return this.sections()
       .flatMap(({ items }) => items)
       .findIndex(({ id }) => id === item.id);
-  }
-
-  #settle(outcome: WriteOutcome, position: number): void {
-    if (outcome === 'failed') {
-      this.#feedback.failed();
-    }
-    if (outcome !== 'busy') {
-      this.refocus(position);
-    }
   }
 }

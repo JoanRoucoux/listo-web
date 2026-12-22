@@ -28,6 +28,8 @@ export const APPLES = listItem('apples', {
 });
 export const YOGHURT = listItem('yoghurt', { name: 'Yaourts', quantity: 8, addedBy: SAM });
 export const UNREACHABLE = 'Listo ne répond pas. Réessayez dans un instant.';
+export const REFUSED = 'Un changement n’a pas pu être enregistré.';
+export const PENDING = 'Hors connexion, 1 envoi en attente';
 
 export type ListPageHarness = {
   api: () => FakeApi;
