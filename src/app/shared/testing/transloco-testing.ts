@@ -6,10 +6,10 @@ export const getTranslocoTestingModule = (
   options: TranslocoTestingOptions = {},
 ): ModuleWithProviders<TranslocoTestingModule> => {
   return TranslocoTestingModule.forRoot({
-    langs: { en: {}, fr: {}, 'list/en': {}, 'list/fr': {} },
+    langs: { fr: {}, 'list/fr': {} },
     translocoConfig: {
-      availableLangs: ['en', 'fr'],
-      defaultLang: 'en',
+      availableLangs: ['fr'],
+      defaultLang: 'fr',
     },
     preloadLangs: true,
     ...options,

@@ -1,12 +1,13 @@
 import { Component, inject } from '@angular/core';
 
+import { UiButton } from '@joanroucoux/listo-ui/button';
 import { TranslocoPipe } from '@jsverse/transloco';
 
-import { PageReload } from './page-reload';
+import { PageReload } from '@core/page-reload/page-reload';
 
 @Component({
   selector: 'app-navigation-error-page',
-  imports: [TranslocoPipe],
+  imports: [TranslocoPipe, UiButton],
   templateUrl: './navigation-error-page.html',
 })
 export class NavigationErrorPage {

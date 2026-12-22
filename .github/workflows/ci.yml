@@ -1,9 +1,8 @@
 name: CI
 
 on:
-  push:
-    branches: [main]
   pull_request:
+  workflow_call:
 
 permissions:
   contents: read
@@ -18,6 +17,16 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Check the API contract matches the backend
+        run: |
+          curl -fsSL -o "$RUNNER_TEMP/upstream-openapi.yaml" "$CONTRACT_URL"
+          diff -u "$RUNNER_TEMP/upstream-openapi.yaml" openapi/openapi.yaml || {
+            echo "::error file=openapi/openapi.yaml::Out of sync with listo-api. Run: pnpm run api:sync"
+            exit 1
+          }
+        env:
+          CONTRACT_URL: https://raw.githubusercontent.com/JoanRoucoux/listo/main/listo-api/openapi/openapi.yaml
 
       - name: Set up pnpm
         uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
@@ -92,9 +101,12 @@ jobs:
             sleep 2
           done
           [ "$(docker inspect -f '{{.State.Health.Status}}' web)" = healthy ]
-          curl -sf http://localhost:8080/users/1 | grep -q "<app-root>"
+          curl -sf http://localhost:8080/unknown/page | grep -q "<app-root>"
           curl -sfI http://localhost:8080/ | tr -d '\r' | grep -qi "^content-security-policy:.*trusted-types angular"
-          curl -sfI http://localhost:8080/i18n/en.json | tr -d '\r' | grep -qi "^cache-control: no-cache"
+          for path in index.html ngsw.json ngsw-worker.js manifest.webmanifest i18n/fr.json; do
+            curl -sfI "http://localhost:8080/$path" | tr -d '\r' | grep -qi "^cache-control: no-cache"
+          done
+          curl -sfI http://localhost:8080/manifest.webmanifest | tr -d '\r' | grep -qi "^content-type: application/manifest+json"
           [ "$(curl -s -o /dev/null -w '%{http_code}' http://localhost:8080/missing.js)" = 404 ]
           [ "$(docker exec web id -u)" != "0" ]
 

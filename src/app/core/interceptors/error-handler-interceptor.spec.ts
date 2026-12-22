@@ -1,4 +1,4 @@
-import { HttpClient, HttpRequest, provideHttpClient, withInterceptors } from '@angular/common/http';
+import { HttpClient, HttpContext, HttpRequest, provideHttpClient, withInterceptors } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 
@@ -7,7 +7,7 @@ import { vi } from 'vitest';
 
 import { Logger } from '@core/logger/logger';
 
-import { errorHandlerInterceptor } from './error-handler-interceptor';
+import { IS_PROBE, errorHandlerInterceptor } from './error-handler-interceptor';
 
 describe('errorHandlerInterceptor', () => {
   let httpClient: HttpClient;
@@ -70,5 +70,31 @@ describe('errorHandlerInterceptor', () => {
     TestBed.runInInjectionContext(() => errorHandlerInterceptor(request, next)).subscribe({ error: () => undefined });
 
     expect(errorSpy).not.toHaveBeenCalled();
+  });
+
+  it('should stay silent when a probe is told that nobody is signed in', () => {
+    const errorSpy = vi.spyOn(logger, 'error');
+    const warnSpy = vi.spyOn(logger, 'warn');
+
+    httpClient
+      .get('/api/session', { context: new HttpContext().set(IS_PROBE, true) })
+      .subscribe({ error: () => undefined });
+    httpTesting.expectOne('/api/session').flush(null, { status: 401, statusText: 'Unauthorized' });
+
+    expect(errorSpy).not.toHaveBeenCalled();
+    expect(warnSpy).not.toHaveBeenCalled();
+  });
+
+  it('should only warn when a probe fails, since its caller shows the failure', () => {
+    const errorSpy = vi.spyOn(logger, 'error');
+    const warnSpy = vi.spyOn(logger, 'warn').mockImplementation(() => undefined);
+
+    httpClient
+      .get('/api/session', { context: new HttpContext().set(IS_PROBE, true) })
+      .subscribe({ error: () => undefined });
+    httpTesting.expectOne('/api/session').flush(null, { status: 503, statusText: 'Service Unavailable' });
+
+    expect(errorSpy).not.toHaveBeenCalled();
+    expect(warnSpy).toHaveBeenCalledWith('HttpInterceptor', 'API error on GET /api/session', expect.anything());
   });
 });

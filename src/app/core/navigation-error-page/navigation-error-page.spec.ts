@@ -3,10 +3,11 @@ import { provideZonelessChangeDetection } from '@angular/core';
 import { render, screen } from '@testing-library/angular';
 import userEvent from '@testing-library/user-event';
 
+import { PageReload } from '@core/page-reload/page-reload';
+
 import { getTranslocoTestingModule } from '@shared/testing/transloco-testing';
 
 import { NavigationErrorPage } from './navigation-error-page';
-import { PageReload } from './page-reload';
 
 describe('NavigationErrorPage', () => {
   const reload = vi.fn();

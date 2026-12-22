@@ -2,6 +2,13 @@ import { defineConfig, devices } from '@playwright/test';
 
 const baseURL = process.env.E2E_BASE_URL ?? 'http://localhost:4200';
 
+const phone = {
+  ...devices['Desktop Chrome'],
+  viewport: { width: 390, height: 844 },
+  hasTouch: true,
+  isMobile: true,
+};
+
 export default defineConfig({
   testDir: './e2e',
   fullyParallel: true,
@@ -16,11 +23,11 @@ export default defineConfig({
   projects: [
     {
       name: 'chromium',
-      use: { ...devices['Desktop Chrome'] },
+      use: phone,
     },
     {
       name: 'chromium-dark',
-      use: { ...devices['Desktop Chrome'], colorScheme: 'dark' },
+      use: { ...phone, colorScheme: 'dark' },
     },
   ],
   webServer: process.env.E2E_BASE_URL

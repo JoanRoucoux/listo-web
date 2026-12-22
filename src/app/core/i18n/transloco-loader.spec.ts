@@ -32,9 +32,9 @@ describe('TranslocoHttpLoader', () => {
   });
 
   it('should fetch a lazy scope with its scoped path', async () => {
-    const translation = firstValueFrom(loader.getTranslation('sample/en'));
+    const translation = firstValueFrom(loader.getTranslation('sample/fr'));
 
-    httpTesting.expectOne('/i18n/sample/en.json').flush({ 'list.title': 'Sample' });
+    httpTesting.expectOne('/i18n/sample/fr.json').flush({ 'list.title': 'Sample' });
 
     expect(await translation).toEqual({ 'list.title': 'Sample' });
   });

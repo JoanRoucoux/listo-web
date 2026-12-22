@@ -1,45 +1,16 @@
 @import 'tailwindcss';
+@import '@joanroucoux/listo-ui/styles/tokens.css';
+@import '@joanroucoux/listo-ui/styles/theme.css';
+
+@source '../node_modules/@joanroucoux/listo-ui';
 
 :root {
-  color-scheme: light dark;
-  --background: light-dark(hsl(0 0% 100%), hsl(240 10% 3.9%));
-  --foreground: light-dark(hsl(240 10% 3.9%), hsl(0 0% 98%));
-  --card: light-dark(hsl(0 0% 100%), hsl(240 10% 5.5%));
-  --card-foreground: light-dark(hsl(240 10% 3.9%), hsl(0 0% 98%));
-  --border: light-dark(hsl(240 5.9% 90%), hsl(240 3.7% 15.9%));
-  --input: light-dark(hsl(240 5% 56%), hsl(240 5% 40%));
-  --primary: light-dark(hsl(240 5.9% 10%), hsl(0 0% 98%));
-  --primary-foreground: light-dark(hsl(0 0% 98%), hsl(240 5.9% 10%));
-  --secondary: light-dark(hsl(240 4.8% 95.9%), hsl(240 3.7% 15.9%));
-  --secondary-foreground: light-dark(hsl(240 5.9% 10%), hsl(0 0% 98%));
-  --muted: light-dark(hsl(240 4.8% 95.9%), hsl(240 3.7% 15.9%));
-  --muted-foreground: light-dark(hsl(240 3.8% 46.1%), hsl(240 5% 64.9%));
-  --accent: light-dark(hsl(240 4.8% 95.9%), hsl(240 3.7% 15.9%));
-  --accent-foreground: light-dark(hsl(240 5.9% 10%), hsl(0 0% 98%));
-  --destructive: light-dark(hsl(0 84.2% 45%), hsl(0 62.8% 60%));
-  --destructive-foreground: light-dark(hsl(0 0% 98%), hsl(240 10% 3.9%));
+  --page-top: max(12px, calc(env(safe-area-inset-top, 0px) + 8px));
+  --safe-bottom: max(12px, env(safe-area-inset-bottom, 0px));
 }
 
-:root[data-theme='light'] {
-  color-scheme: light;
-}
-
-:root[data-theme='dark'] {
-  color-scheme: dark;
-}
-
-html {
-  scrollbar-gutter: stable;
-}
-
+html,
 body {
-  margin: 0;
-  font-family:
-    ui-sans-serif,
-    system-ui,
-    -apple-system,
-    'Segoe UI',
-    sans-serif;
-  color: var(--foreground);
-  background-color: var(--background);
+  height: 100%;
+  overflow: hidden;
 }

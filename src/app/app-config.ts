@@ -6,6 +6,7 @@ import { AppTitleStrategy } from '@core/i18n/title-strategy';
 import { provideTranslocoGlobal } from '@core/i18n/transloco-provider';
 import { errorHandlerInterceptor } from '@core/interceptors/error-handler-interceptor';
 import { navigationErrorHandler } from '@core/navigation-error-page/navigation-error-handler';
+import { providePwa } from '@core/pwa/pwa-provider';
 
 import { routes } from './app-routes';
 
@@ -19,6 +20,7 @@ export const appConfig: ApplicationConfig = {
     ),
     provideHttpClient(withInterceptors([errorHandlerInterceptor])),
     provideTranslocoGlobal(),
+    providePwa(),
     { provide: TitleStrategy, useClass: AppTitleStrategy },
   ],
 };

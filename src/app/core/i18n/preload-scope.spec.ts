@@ -36,22 +36,13 @@ describe('preloadScope', () => {
     const pending = run('sample').then(settled);
     await Promise.resolve();
 
-    expect(loadSpy).toHaveBeenCalledWith('sample/en');
+    expect(loadSpy).toHaveBeenCalledWith('sample/fr');
     expect(settled).not.toHaveBeenCalled();
 
     translation.next({});
     await pending;
 
     expect(settled).toHaveBeenCalledWith(true);
-  });
-
-  it('should load the scope of the language active at resolution time', async () => {
-    const loadSpy = vi.spyOn(translocoService, 'load');
-    translocoService.setActiveLang('fr');
-
-    await expect(run('other')).resolves.toBe(true);
-
-    expect(loadSpy).toHaveBeenCalledWith('other/fr');
   });
 
   it('should resolve when the load completes without emitting', async () => {
@@ -67,6 +58,6 @@ describe('preloadScope', () => {
 
     await expect(run('sample')).resolves.toBe(true);
 
-    expect(errorSpy).toHaveBeenCalledWith('preloadScope', 'Failed to load translation scope "sample/en"', error);
+    expect(errorSpy).toHaveBeenCalledWith('preloadScope', 'Failed to load translation scope "sample/fr"', error);
   });
 });

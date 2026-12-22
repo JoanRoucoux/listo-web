@@ -1,7 +1,7 @@
 {
   "name": "listo-web",
   "version": "0.1.0",
-  "description": "Listo: Angular application generated from angular-starter-web.",
+  "description": "Listo web app: a shared grocery list for a household.",
   "scripts": {
     "ng": "ng",
     "start": "ng serve",
@@ -17,6 +17,7 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "generate:api": "orval --config ./orval.config.ts",
+    "api:sync": "curl -fsSL -o openapi/openapi.yaml https://raw.githubusercontent.com/JoanRoucoux/listo/main/listo-api/openapi/openapi.yaml && pnpm run generate:api",
     "postinstall": "pnpm run generate:api",
     "prepare": "husky"
   },
@@ -41,8 +42,9 @@
     "@angular/forms": "22.3.4",
     "@angular/platform-browser": "22.3.4",
     "@angular/router": "22.3.4",
+    "@angular/service-worker": "22.3.4",
+    "@joanroucoux/listo-ui": "file:vendor/joanroucoux-listo-ui-0.1.0.tgz",
     "@jsverse/transloco": "8.4.1",
-    "@jsverse/transloco-persist-lang": "8.4.1",
     "rxjs": "7.8.2",
     "tslib": "2.9.1"
   },
