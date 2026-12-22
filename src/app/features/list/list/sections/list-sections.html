@@ -5,7 +5,12 @@
   @for (section of rows(); track section.aisle) {
     <ui-aisle-band [aisle]="section.tone" [count]="section.items.length">
       @for (row of section.items; track row.item.id) {
-        <ui-swipe-row [actions]="actions" [name]="row.item.name" (action)="act($event, row.item)">
+        <ui-swipe-row
+          [actions]="actions"
+          [attr.data-row]="row.item.id"
+          [name]="row.item.name"
+          (action)="act($event, row.item)"
+        >
           <button
             type="button"
             ui-item-row

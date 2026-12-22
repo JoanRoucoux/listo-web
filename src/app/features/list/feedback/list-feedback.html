@@ -6,6 +6,10 @@
     [title]="'list.feedback.removed' | transloco: { name: removal.item.name }"
     (action)="undo()"
     (closed)="dismiss('Removed')"
+    (focusin)="focused.set(true)"
+    (focusout)="focusLeft($event)"
+    (pointerenter)="hovered.set(true)"
+    (pointerleave)="hovered.set(false)"
   />
 } @else if (store.notice(); as notice) {
   <ui-toast

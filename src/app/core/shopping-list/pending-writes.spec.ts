@@ -180,3 +180,27 @@ describe('project', () => {
     expect(shown(base, change('gone', 2), take('gone'), remove('gone'))).toEqual({ ...base, startedAt: undefined });
   });
 });
+
+describe('project, lines the catalogue does not tell apart', () => {
+  it('should count once an article added by name then by id', () => {
+    const { items } = project(list([]), [create('k1', 'Lait'), add('k2', 'a-milk', 2)], ME, ARTICLES);
+
+    expect(items.map(({ name, quantity }) => [name, quantity])).toEqual([['Lait', 3]]);
+  });
+
+  it('should show a line put back whose article the catalogue does not know', () => {
+    const from = item('x', { articleId: 'a-new', name: 'Riz' });
+    const write: PendingWrite = {
+      kind: 'add',
+      key: 'k',
+      itemId: 'local:k',
+      request: { articleId: 'a-new', quantity: 3 },
+      at: AT,
+      from,
+    };
+
+    const { items } = project(list([]), [write], ME, ARTICLES);
+
+    expect(items).toMatchObject([{ articleId: 'a-new', name: 'Riz', quantity: 3 }]);
+  });
+});

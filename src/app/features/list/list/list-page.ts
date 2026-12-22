@@ -79,6 +79,7 @@ export class ListPage {
   #wakeLock = inject(WakeLock);
   #held: { element: Element; position: number } | undefined;
   #editedAt = 0;
+  #aisleOrder: string | undefined;
 
   protected readonly status = this.#sessionStore.status;
   protected readonly member = this.#sessionStore.member;
@@ -90,6 +91,7 @@ export class ListPage {
   protected readonly total = this.#shoppingList.total;
   protected readonly left = this.#shoppingList.left;
   protected readonly offline = this.#shoppingList.offline;
+  protected readonly shownOffline = this.#shoppingList.shownOffline;
   protected readonly pending = this.#shoppingList.pending;
   readonly #shopping = computed(() => !!this.list()?.startedAt);
 
@@ -125,10 +127,18 @@ export class ListPage {
 
     afterRenderEffect(() => {
       this.list();
+      const order = this.store()?.aisles.join();
+      const reordered = order !== this.#aisleOrder;
+      this.#aisleOrder = order;
       const held = this.#held;
-      if (held && !held.element.isConnected) {
+      if (!held) {
+        return;
+      }
+      if (!held.element.isConnected) {
         this.#held = undefined;
         this.#focusRow(held.position);
+      } else if (reordered) {
+        this.#refocusMoved(held.element as HTMLElement);
       }
     });
   }
@@ -194,6 +204,12 @@ export class ListPage {
 
   protected removedFromSheet(removal: Removal): void {
     this.#feedback.itemRemoved(removal);
+  }
+
+  #refocusMoved(element: HTMLElement): void {
+    if (element.ownerDocument.activeElement === element.ownerDocument.body) {
+      element.focus({ preventScroll: true });
+    }
   }
 
   #focusRow(position: number): void {

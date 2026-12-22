@@ -6,9 +6,11 @@ import { UpdateHold } from '@core/pwa/update-hold';
 
 import {
   ADD,
+  AT,
   CHANGE,
   LIST,
   type LaneHarness,
+  ME,
   REMOVE,
   TAKE,
   TAKE_2,
@@ -44,7 +46,7 @@ describe('WriteLane', () => {
     expect(sent()).toEqual([TAKE]);
     expect(lane.pending()).toBe(2);
     expect(TestBed.inject(UpdateHold).held()).toBe(true);
-    release(change(4, item('i1')));
+    release(change(4, item('i1', { takenAt: AT, takenBy: ME })));
     await settled();
     expect(sent()).toEqual([TAKE, TAKE_2]);
     expect(lane.pending()).toBe(0);

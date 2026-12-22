@@ -7,9 +7,11 @@ import { TranslocoPipe } from '@jsverse/transloco';
 
 import type { ListItem } from '@core/api-client/listoAPI.schemas';
 import { aisleTone } from '@core/catalogue/aisle-tones';
+import { foldName } from '@core/catalogue/article-search';
 import { formatQuantity } from '@core/catalogue/quantity-format';
 import { UpdateHoldDirective } from '@core/pwa/update-hold-directive';
 import { SessionStore } from '@core/session/session-store';
+import { LOCAL } from '@core/shopping-list/pending-writes';
 import { ShoppingListStore } from '@core/shopping-list/shopping-list-store';
 
 import type { Removal } from '../feedback/list-feedback-store';
@@ -36,10 +38,18 @@ export class ListEditDialog {
     formatQuantity(this.quantity(), this.item().unit, this.item().packWord),
   );
 
+  readonly #line = computed(() => {
+    const { id, name } = this.item();
+    const items = this.#shoppingList.list()?.items;
+    return (
+      items?.find((item) => item.id === id) ??
+      (id.startsWith(LOCAL) ? items?.find((item) => foldName(item.name) === foldName(name)) : undefined)
+    );
+  });
+
   constructor() {
     effect(() => {
-      const { id } = this.item();
-      if (!this.#shoppingList.list()?.items.some((item) => item.id === id)) {
+      if (!this.#line()) {
         untracked(() => {
           this.#shoppingList.reportGone();
           this.closed.emit();
@@ -49,7 +59,7 @@ export class ListEditDialog {
   }
 
   protected save(): void {
-    const { id, quantity } = this.item();
+    const { id, quantity } = this.#line()!;
     if (this.quantity() !== quantity) {
       this.#shoppingList.change(id, this.quantity());
     }
@@ -57,7 +67,7 @@ export class ListEditDialog {
   }
 
   protected remove(): void {
-    const removal = { item: this.item(), listId: this.#shoppingList.list()!.id };
+    const removal = { item: this.#line()!, listId: this.#shoppingList.list()!.id };
     this.#shoppingList.remove(removal.item.id);
     this.removed.emit(removal);
     this.closed.emit();

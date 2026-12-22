@@ -28,13 +28,14 @@ export class ListPresence {
   readonly memberId = input<string>();
 
   readonly #now = signal(Date.now());
+  #seen = new Map<string, number>();
 
   protected readonly last = computed(() => {
     const item = this.trolley().find(({ takenBy }) => takenBy && takenBy.id !== this.memberId());
     if (!item) {
       return undefined;
     }
-    const minutes = Math.floor((this.#now() - Date.parse(item.takenAt!)) / 60_000);
+    const minutes = Math.floor((this.#now() - this.#takenMs(item.takenAt!)) / 60_000);
     return minutes < GONE_AFTER_MIN
       ? {
           who: item.takenBy!.firstName,
@@ -45,6 +46,12 @@ export class ListPresence {
         }
       : undefined;
   });
+
+  #takenMs(takenAt: string): number {
+    const seen = this.#seen.get(takenAt) ?? Date.now();
+    this.#seen.set(takenAt, seen);
+    return Math.min(Date.parse(takenAt), seen);
+  }
 
   constructor() {
     const timer = setInterval(() => this.#now.set(Date.now()), TICK_MS);

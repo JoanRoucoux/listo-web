@@ -10,7 +10,18 @@ import { ShoppingListStore } from '@core/shopping-list/shopping-list-store';
 import type { FakeApi } from '@shared/testing/fake-api';
 import { ALEX, SAM, article, listItem, shoppingList, takenBy } from '@shared/testing/list-fixtures';
 
-import { ADD, APPLES, LIST, MILK, PENDING, REFUSED, UNREACHABLE, YOGHURT, listPageHarness } from './list-page-harness';
+import {
+  ADD,
+  AFTER_TROUBLE,
+  APPLES,
+  LIST,
+  MILK,
+  PENDING,
+  REFUSED,
+  UNREACHABLE,
+  YOGHURT,
+  listPageHarness,
+} from './list-page-harness';
 
 describe('ListPage, finishing and starting', () => {
   const harness = listPageHarness();
@@ -86,7 +97,7 @@ describe('ListPage, finishing and starting', () => {
 
       await click('Terminer et archiver');
 
-      expect(await screen.findByText(text)).toBeInTheDocument();
+      expect(await screen.findByText(text, {}, AFTER_TROUBLE)).toBeInTheDocument();
     });
 
     it('should speak of one article, one left and nothing left', async () => {
@@ -203,7 +214,7 @@ describe('ListPage, finishing and starting', () => {
 
       await click('Article 0');
 
-      expect(await screen.findByText(PENDING)).toBeInTheDocument();
+      expect(await screen.findByText(PENDING, {}, AFTER_TROUBLE)).toBeInTheDocument();
       expect(screen.getByRole('button', { name: 'Voir la liste' })).toBeInTheDocument();
     });
 

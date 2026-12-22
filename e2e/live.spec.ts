@@ -131,7 +131,7 @@ test('adds without network and takes the new line at once', async ({ page }) => 
   await page.getByRole('button', { name: /^Beurre/ }).tap();
   await expect(page.getByText('Hors connexion, 2 envois en attente')).toBeVisible();
   api.offline = false;
-  await page.clock.runFor(30_000);
+  await page.clock.runFor(5_000);
 
   await expect(page.getByText(/Hors connexion/)).toHaveCount(0);
   await expect.poll(() => named(api, 'Beurre').takenAt).toBeTruthy();

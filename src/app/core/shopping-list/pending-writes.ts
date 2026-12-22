@@ -6,7 +6,7 @@ import { upsert } from './list-rules';
 export type AddRequest = Omit<ItemAddition, 'mutationId'>;
 
 export type PendingWrite = { key: string; itemId: string } & (
-  | { kind: 'add'; request: AddRequest; at: string }
+  | { kind: 'add'; request: AddRequest; at: string; from?: ListItem }
   | { kind: 'change'; quantity: number }
   | { kind: 'remove' }
   | { kind: 'take'; taken: boolean; at: string }
@@ -29,14 +29,17 @@ type Projection = {
   merged: Map<string, string>;
 };
 
-const lineOf = ({ articleId, article }: AddRequest, items: readonly ListItem[]): ListItem | undefined =>
-  items.find((item) => (article ? foldName(item.name) === foldName(article.name) : item.articleId === articleId));
+const lineOf = ({ request, from }: Addition, { items, articles }: Projection): ListItem | undefined => {
+  const { article, articleId } = request;
+  const name = (article ?? articles.find(({ id }) => id === articleId) ?? from)?.name;
+  return items.find((item) => item.articleId === articleId || (!!name && foldName(item.name) === foldName(name)));
+};
 
-const newLine = ({ itemId, request, at }: Addition, { member, articles }: Projection): ListItem | undefined => {
+const newLine = ({ itemId, request, at, from }: Addition, { member, articles }: Projection): ListItem | undefined => {
   const { article, articleId, quantity } = request;
   const known = article
     ? { id: itemId, ...article, packWord: article.unit === 'pack' ? PACK_WORD : undefined }
-    : articles.find(({ id }) => id === articleId);
+    : (articles.find(({ id }) => id === articleId) ?? (from && { ...from, id: from.articleId }));
 
   return (
     known && {
@@ -55,7 +58,7 @@ const newLine = ({ itemId, request, at }: Addition, { member, articles }: Projec
 
 const added = (write: Addition, projection: Projection): ListItem[] => {
   const { items, member, merged } = projection;
-  const line = lineOf(write.request, items);
+  const line = lineOf(write, projection);
   if (!line) {
     const created = newLine(write, projection);
     return created ? upsert(items, created) : items;

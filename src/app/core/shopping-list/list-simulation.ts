@@ -1,0 +1,229 @@
+import { provideHttpClient } from '@angular/common/http';
+import { signal } from '@angular/core';
+import { TestBed } from '@angular/core/testing';
+
+import { vi } from 'vitest';
+
+import type { ListItem } from '@core/api-client/listoAPI.schemas';
+import { CatalogueStore } from '@core/catalogue/catalogue-store';
+import { SessionStore } from '@core/session/session-store';
+
+import { ALEX, type Answer, type Draw, type Household, SAM, drawOf, fakeHousehold } from './list-simulation-server';
+import { ShoppingListStore } from './shopping-list-store';
+
+export type Scenario = { loss: number; finishing: boolean; steps: number; pause: number; rest: number; size: number };
+
+type Network = { calm: boolean; down: boolean };
+
+const immediate = (globalThis as unknown as { setImmediate: (done: () => void) => void }).setImmediate;
+const NEW_NAMES = ['Quinoa', 'Tofu', 'Miso'];
+const STEP_MS = 50;
+
+const run = async (milliseconds: number): Promise<void> => {
+  for (let left = milliseconds; left > 0; left -= STEP_MS) {
+    await vi.advanceTimersByTimeAsync(Math.min(STEP_MS, left));
+    for (let turn = 0; turn < 3; turn += 1) {
+      await new Promise<void>((resolve) => immediate(resolve));
+    }
+    TestBed.tick();
+  }
+};
+
+const handle = (home: Household, method: string, url: string, body: never): Answer => {
+  const [, , resource, part, id, tail] = url.split('/');
+  if (resource === 'store') {
+    return { status: 200, body: { id: 's1', name: 'Lidl', aisles: ['fresh'] } };
+  }
+  if (resource === 'articles') {
+    return { status: 200, body: home.articles() };
+  }
+  if (!part) {
+    return home.snapshot();
+  }
+  const { taken, quantity, listId, forgottenItemIds } = body ?? ({} as Record<string, never>);
+  if (part === 'completion') {
+    return home.finish(ALEX, listId, forgottenItemIds);
+  }
+  if (!id) {
+    return home.add(ALEX, body);
+  }
+  if (method === 'DELETE') {
+    return home.remove(ALEX, id);
+  }
+  return tail ? home.take(ALEX, id, taken) : home.change(ALEX, id, quantity);
+};
+
+const stubNetwork = (home: Household, draw: Draw, network: Network, loss: number): void => {
+  const lost = (): boolean => network.down || (!network.calm && draw.next() < loss);
+  const latency = (): number => 5 + draw.int(300);
+
+  vi.stubGlobal('fetch', (url: string, init: { method: string; body?: string; signal?: AbortSignal }) => {
+    return new Promise((resolve, reject) => {
+      const fail = (): void => {
+        if (draw.next() > 0.3) {
+          reject(new TypeError('Failed to fetch'));
+        }
+      };
+      init.signal?.addEventListener('abort', () => reject(new DOMException('aborted', 'AbortError')));
+      setTimeout(() => {
+        if (lost()) {
+          fail();
+          return;
+        }
+        const { status, body } = handle(home, init.method, url, JSON.parse(init.body ?? 'null') as never);
+        const type = status < 400 ? 'application/json' : 'application/problem+json';
+        setTimeout(() => {
+          if (lost()) {
+            fail();
+          } else {
+            resolve(new Response(JSON.stringify(body), { status, headers: { 'Content-Type': type } }));
+          }
+        }, latency());
+      }, latency());
+    });
+  });
+
+  vi.stubGlobal(
+    'EventSource',
+    class {
+      readyState = 0;
+      onopen?: () => void;
+      onmessage?: (message: { data: string }) => void;
+      addEventListener = (): void => undefined;
+      close = (): void => void (this.readyState = 2);
+
+      constructor() {
+        setTimeout(() => {
+          this.readyState = 1;
+          this.onopen?.();
+        }, 30);
+        home.listeners.push((event) =>
+          setTimeout(
+            () => {
+              if (this.readyState === 1 && !network.down) {
+                this.onmessage?.({ data: JSON.stringify(event) });
+              }
+            },
+            5 + draw.int(900),
+          ),
+        );
+      }
+    },
+  );
+};
+
+const actAsMember = (store: ShoppingListStore, draw: Draw, added: () => void, finishing: boolean): void => {
+  const { id: listId, items } = store.list()!;
+  const what = draw.next();
+  if (!items.length || what < 0.35) {
+    const quantity = 1 + draw.int(4);
+    const articles = TestBed.inject(CatalogueStore).articles();
+    added();
+    store.add(
+      draw.next() < 0.2
+        ? { article: { name: draw.pick(NEW_NAMES), aisle: 'fresh', unit: 'piece' }, quantity }
+        : { articleId: draw.pick(articles).id, quantity },
+    );
+    return;
+  }
+  const item = draw.pick(items);
+  if (what < 0.75) {
+    store.take(item.id, !item.takenAt);
+  } else if (what < 0.87) {
+    store.change(item.id, 1 + draw.int(9));
+  } else if (what < 0.95 || !finishing) {
+    store.remove(item.id);
+  } else {
+    void store.finish(
+      listId,
+      items.filter(() => draw.next() < 0.3).map((other) => other.id),
+    );
+  }
+};
+
+const actAsOther = (home: Household, draw: Draw, finishing: boolean): void => {
+  const items = home.items();
+  const what = draw.next();
+  if (!items.length || what < 0.35) {
+    const mutationId = crypto.randomUUID();
+    home.add(
+      SAM,
+      draw.next() < 0.15
+        ? { mutationId, quantity: 2, article: { name: draw.pick(NEW_NAMES), aisle: 'fresh', unit: 'piece' } }
+        : { mutationId, quantity: 1 + draw.int(3), articleId: draw.pick(home.articles()).id },
+    );
+    return;
+  }
+  const item = draw.pick(items);
+  if (what < 0.7) {
+    home.take(SAM, item.id, !item.takenAt);
+  } else if (what < 0.82) {
+    home.change(SAM, item.id, 1 + draw.int(9));
+  } else if (what < 0.95 || !finishing) {
+    home.remove(SAM, item.id);
+  } else {
+    home.finish(
+      SAM,
+      home.listId(),
+      items.filter(() => draw.next() < 0.3).map((other) => other.id),
+    );
+  }
+};
+
+export const view = (items: readonly ListItem[]): string =>
+  items
+    .map(({ name, quantity, takenBy }) => `${name}:${quantity}:${takenBy?.id ?? '-'}`)
+    .sort()
+    .join(' ');
+
+export type Outcome = { screen: string; server: string; additions: number; applied: number[] };
+
+export const simulate = async (seed: number, scenario: Scenario): Promise<Outcome> => {
+  const draw = drawOf(seed);
+  const home = fakeHousehold(scenario.size);
+  const network: Network = { calm: false, down: false };
+  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'setInterval', 'clearInterval', 'Date'] });
+  stubNetwork(home, draw, network, scenario.loss);
+  TestBed.configureTestingModule({
+    providers: [
+      provideHttpClient(),
+      { provide: SessionStore, useValue: { status: signal('ready'), member: signal(ALEX) } },
+    ],
+  });
+  const store = TestBed.inject(ShoppingListStore);
+  network.calm = true;
+  TestBed.tick();
+  await run(1_000);
+  network.calm = false;
+  let additions = 0;
+
+  for (let step = 0; step < scenario.steps; step += 1) {
+    const turn = draw.next();
+    if (turn < 0.5) {
+      actAsMember(store, draw, () => (additions += 1), scenario.finishing);
+    } else if (turn < 0.9) {
+      actAsOther(home, draw, scenario.finishing);
+    } else if (scenario.loss) {
+      network.down = !network.down;
+      window.dispatchEvent(new Event(network.down ? 'offline' : 'online'));
+    }
+    TestBed.tick();
+    await run(draw.next() < 0.3 ? 0 : draw.int(scenario.pause));
+  }
+  Object.assign(network, { calm: true, down: false });
+  window.dispatchEvent(new Event('online'));
+  while (store.pending()) {
+    await run(1_000);
+  }
+  await run(scenario.rest);
+
+  const outcome = {
+    screen: `${store.list()!.id} [${view(store.list()!.items)}] ${store.pending()} waiting`,
+    server: `${home.listId()} [${view(home.items())}] 0 waiting`,
+    additions,
+    applied: [...home.applied.values()],
+  };
+  vi.useRealTimers();
+  TestBed.resetTestingModule();
+  return outcome;
+};

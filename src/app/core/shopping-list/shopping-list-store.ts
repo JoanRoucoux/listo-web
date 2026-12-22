@@ -32,6 +32,7 @@ export class ShoppingListStore {
   readonly notice = this.#server.notice;
   readonly pending = this.#lane.pending;
   readonly offline = this.#lane.offline;
+  readonly shownOffline = this.#lane.shownOffline;
 
   readonly list = computed<ShoppingList | undefined>(() => {
     const list = this.#server.list();
@@ -64,10 +65,11 @@ export class ShoppingListStore {
     return this.#lane.load();
   }
 
-  add(request: AddRequest): void {
+  add(request: AddRequest, from?: ListItem): void {
     this.#server.dismissNotice();
     const key = crypto.randomUUID();
-    this.#lane.enqueue({ kind: 'add', key, itemId: `${LOCAL}${key}`, request, at: new Date().toISOString() });
+    const at = new Date().toISOString();
+    this.#lane.enqueue({ kind: 'add', key, itemId: `${LOCAL}${key}`, request, at, from });
   }
 
   change(itemId: string, quantity: number): void {

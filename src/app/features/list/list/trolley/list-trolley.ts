@@ -7,11 +7,14 @@ import { TranslocoPipe } from '@jsverse/transloco';
 import type { ListItem } from '@core/api-client/listoAPI.schemas';
 import { aisleTone } from '@core/catalogue/aisle-tones';
 
+import { SameRowClick } from '../same-row/same-row-click';
+
 @Component({
   selector: 'app-list-trolley',
   imports: [TranslocoPipe, UiButton, UiSticker],
   templateUrl: './list-trolley.html',
   host: { class: 'block' },
+  hostDirectives: [SameRowClick],
 })
 export class ListTrolley {
   readonly items = input.required<ListItem[]>();

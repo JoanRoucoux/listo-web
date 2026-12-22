@@ -1,4 +1,4 @@
-import { Component, computed, effect, inject, input, output, signal } from '@angular/core';
+import { Component, ElementRef, computed, effect, inject, input, output, signal } from '@angular/core';
 
 import { UiToast } from '@joanroucoux/listo-ui/toast';
 import { TranslocoPipe } from '@jsverse/transloco';
@@ -19,6 +19,7 @@ const SHOWN_MS = 4_000;
 export class ListNews {
   #shoppingList = inject(ShoppingListStore);
   #feedback = inject(ListFeedbackStore);
+  #element = inject<ElementRef<HTMLElement>>(ElementRef);
   #old = this.#shoppingList.news();
 
   readonly muted = input(false);
@@ -45,10 +46,19 @@ export class ListNews {
       const news = this.#shoppingList.news();
       if (news && news !== this.#old) {
         this.#latest.set(news);
-        const timer = setTimeout(() => this.#latest.set(undefined), SHOWN_MS);
+        const timer = setTimeout(() => this.#leave(), SHOWN_MS);
         onCleanup(() => clearTimeout(timer));
       }
     });
+  }
+
+  #leave(): void {
+    const { nativeElement } = this.#element;
+    if (nativeElement.contains(nativeElement.ownerDocument.activeElement)) {
+      this.close();
+    } else {
+      this.#latest.set(undefined);
+    }
   }
 
   protected close(): void {

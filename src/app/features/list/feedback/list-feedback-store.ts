@@ -35,9 +35,9 @@ export class ListFeedbackStore {
   }
 
   undo(): void {
-    const request = additionOf(this.#removal()!.item);
+    const { item } = this.#removal()!;
     this.#removal.set(undefined);
-    this.#shoppingList.add(request);
+    this.#shoppingList.add(additionOf(item), item);
   }
 
   dismissRemoved(): void {

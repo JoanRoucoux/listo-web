@@ -32,6 +32,7 @@ export class ServerList {
   readonly #aliases = signal<ReadonlyMap<string, string>>(new Map());
 
   #retired = new Set<string>();
+  #merged = new Map<string, string>();
   #lostCompletion: string | undefined;
   #storeVersion = 0;
   #generation = 0;
@@ -46,7 +47,7 @@ export class ServerList {
     return list && { ...list, items: list.items.map((item) => ({ ...item, id: aliases.get(item.id) ?? item.id })) };
   });
 
-  async read(): Promise<void> {
+  async read(): Promise<{ error: unknown } | undefined> {
     const generation = this.#generation;
     const storeVersion = this.#storeVersion;
     try {
@@ -58,10 +59,12 @@ export class ServerList {
         this.adopt(list);
         this.#failure.set(false);
       }
-    } catch {
+      return undefined;
+    } catch (error) {
       if (generation === this.#generation) {
         this.#failure.set(true);
       }
+      return { error };
     }
   }
 
@@ -143,7 +146,11 @@ export class ServerList {
   }
 
   serverId(shownId: string): string {
-    return [...this.#aliases()].find(([, shown]) => shown === shownId)?.[0] ?? shownId;
+    return [...this.#aliases()].find(([, shown]) => shown === shownId)?.[0] ?? this.#merged.get(shownId) ?? shownId;
+  }
+
+  merge(shownId: string, serverId: string): void {
+    this.#merged.set(shownId, serverId);
   }
 
   setStore(store: Store): void {
@@ -164,6 +171,7 @@ export class ServerList {
   clear(): void {
     this.#generation += 1;
     this.#retired.clear();
+    this.#merged.clear();
     this.#lostCompletion = undefined;
     this.#aliases.set(new Map());
     this.#list.set(undefined);

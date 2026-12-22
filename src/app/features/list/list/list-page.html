@@ -8,9 +8,9 @@
 
     <app-list-title class="mt-6" [count]="count()" />
 
-    <app-list-offline [offline]="offline()" [pending]="pending()" />
+    <app-list-offline [offline]="shownOffline()" [pending]="pending()" />
 
-    <app-list-presence [memberId]="member()?.id" [trolley]="offline() ? [] : trolley()" />
+    <app-list-presence [memberId]="member()?.id" [trolley]="shownOffline() ? [] : trolley()" />
 
     @if (failure() && !offline()) {
       <app-list-unreachable (retried)="reload()" />

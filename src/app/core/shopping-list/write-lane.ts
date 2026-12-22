@@ -1,5 +1,5 @@
 import { DOCUMENT } from '@angular/common';
-import { Injectable, computed, inject, signal } from '@angular/core';
+import { DestroyRef, Injectable, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 
 import { type Observable, firstValueFrom, fromEvent } from 'rxjs';
@@ -17,6 +17,7 @@ import { type ListNotice, REQUEST, ServerList } from './server-list';
 
 const UNANSWERED: readonly (number | undefined)[] = [undefined, 0, 502, 503, 504];
 const SERVER_ERRORS = 3;
+const TROUBLE_SHOWN_MS = 2_000;
 
 const articleKey = ({ article, articleId }: AddRequest): string =>
   article ? `name:${foldName(article.name)}` : `id:${articleId}`;
@@ -27,11 +28,17 @@ export class WriteLane {
   #server = inject(ServerList);
   #catalogue = inject(CatalogueStore);
   #updateHold = inject(UpdateHold);
-  #window = inject(DOCUMENT).defaultView!;
+  #document = inject(DOCUMENT);
+  #window = this.#document.defaultView!;
+
+  #readAttempts = 0;
+  #readRetry: ReturnType<typeof setTimeout> | undefined;
+  #trouble: ReturnType<typeof setTimeout> | undefined;
 
   readonly #queue = signal<readonly PendingWrite[]>([]);
   readonly #unanswered = signal(false);
   readonly #disconnected = signal(!this.#window.navigator.onLine);
+  readonly #lasting = signal(false);
 
   #generation = 0;
   #running = false;
@@ -47,6 +54,7 @@ export class WriteLane {
   readonly queue = this.#queue.asReadonly();
   readonly pending = computed(() => this.#queue().length);
   readonly offline = computed(() => this.#disconnected() || this.#unanswered());
+  readonly shownOffline = computed(() => this.#disconnected() || this.#lasting());
 
   constructor() {
     fromEvent(this.#window, 'online')
@@ -58,6 +66,7 @@ export class WriteLane {
     fromEvent(this.#window, 'offline')
       .pipe(takeUntilDestroyed())
       .subscribe(() => this.#disconnected.set(true));
+    inject(DestroyRef).onDestroy(() => this.#stopTimers());
   }
 
   enqueue(write: PendingWrite): void {
@@ -102,9 +111,11 @@ export class WriteLane {
     this.#readWanted = false;
     this.#attempts = 0;
     this.#serverErrors = 0;
+    this.#readAttempts = 0;
+    this.#stopTimers();
     this.#settleWaiters(false);
     this.#readers.splice(0).forEach((resolve) => resolve());
-    this.#unanswered.set(false);
+    this.#setUnanswered(false);
     this.#update(() => []);
     this.wake();
   }
@@ -126,9 +137,51 @@ export class WriteLane {
 
   async #read(): Promise<void> {
     this.#readWanted = false;
+    clearTimeout(this.#readRetry);
+    const generation = this.#generation;
     const readers = this.#readers.splice(0);
-    await this.#server.read();
+    const failure = await this.#server.read();
+    if (generation === this.#generation) {
+      this.#afterRead(failure);
+    }
     readers.forEach((resolve) => resolve());
+  }
+
+  #afterRead(failure: { error: unknown } | undefined): void {
+    if (!failure || !UNANSWERED.includes(problemStatus(failure.error))) {
+      this.#answered();
+    }
+    if (!failure) {
+      this.#readAttempts = 0;
+      return;
+    }
+    this.#readAttempts += 1;
+    this.#readRetry = setTimeout(() => {
+      if (this.#document.visibilityState === 'visible') {
+        void this.load();
+      }
+    }, delayOf(this.#readAttempts));
+  }
+
+  #answered(): void {
+    this.#disconnected.set(false);
+    this.#setUnanswered(false);
+  }
+
+  #setUnanswered(unanswered: boolean): void {
+    this.#unanswered.set(unanswered);
+    if (unanswered) {
+      this.#trouble ??= setTimeout(() => this.#lasting.set(true), TROUBLE_SHOWN_MS);
+    } else {
+      clearTimeout(this.#trouble);
+      this.#trouble = undefined;
+      this.#lasting.set(false);
+    }
+  }
+
+  #stopTimers(): void {
+    clearTimeout(this.#readRetry);
+    clearTimeout(this.#trouble);
   }
 
   #isCurrent(generation: number, write: PendingWrite): boolean {
@@ -159,6 +212,7 @@ export class WriteLane {
       if (generation !== this.#generation) {
         return;
       }
+      this.#answered();
       if (!this.#isCurrent(generation, write)) {
         this.#server.receive(change, removedId);
         return;
@@ -183,15 +237,19 @@ export class WriteLane {
     if (write.kind === 'add') {
       this.#resolve(write, item, known);
     }
-    this.#unanswered.set(false);
+    this.#setUnanswered(false);
     this.#remove(write);
   }
 
   #resolve(write: Addition, item: ListItem | undefined, known: boolean): void {
     if (!item) {
+      if (this.#queue().some((other) => other !== write && other.itemId === write.itemId && other.kind !== 'remove')) {
+        this.#server.warn('gone');
+      }
       this.#update((queue) => queue.filter((other) => other === write || other.itemId !== write.itemId));
     } else if (known) {
       const itemId = this.#server.shownId(item.id);
+      this.#server.merge(write.itemId, item.id);
       this.#update((queue) =>
         queue.map((other) => (other !== write && other.itemId === write.itemId ? { ...other, itemId } : other)),
       );
@@ -210,13 +268,14 @@ export class WriteLane {
       await this.#waitForNetwork();
       return;
     }
-    this.#unanswered.set(false);
+    this.#answered();
     if (status! >= 500) {
       this.#serverErrors += 1;
       if (this.#serverErrors < SERVER_ERRORS) {
         await this.#wait();
       } else {
         this.#drop(write, 'failed');
+        this.#readWanted = true;
       }
       return;
     }
@@ -311,7 +370,7 @@ export class WriteLane {
   }
 
   async #waitForNetwork(): Promise<void> {
-    this.#unanswered.set(true);
+    this.#setUnanswered(true);
     this.#settleWaiters(false);
     await this.#wait();
   }

@@ -14,7 +14,17 @@ import { getTranslocoTestingModule } from '@shared/testing/transloco-testing';
 import french from '../../../../../public/i18n/list/fr.json';
 import { ListFeedbackStore } from '../feedback/list-feedback-store';
 import { ListPage } from './list-page';
-import { ADD, APPLES, LIST, MILK, PENDING, REFUSED, YOGHURT, listPageHarness } from './list-page-harness';
+import {
+  ADD,
+  AFTER_TROUBLE,
+  APPLES,
+  LIST,
+  MILK,
+  PENDING,
+  REFUSED,
+  YOGHURT,
+  listPageHarness,
+} from './list-page-harness';
 
 describe('ListPage, the courses', () => {
   const harness = listPageHarness();
@@ -136,7 +146,7 @@ describe('ListPage, the courses', () => {
       expect(screen.queryByRole('img', { name: /est au magasin/ })).not.toBeInTheDocument();
       await click(/Remettre\s*Lait/);
 
-      expect(await screen.findByText(PENDING)).toBeInTheDocument();
+      expect(await screen.findByText(PENDING, {}, AFTER_TROUBLE)).toBeInTheDocument();
       expect(screen.getByRole('button', { name: /^Lait\s*1,5 L$/ })).toBeInTheDocument();
     });
 
@@ -182,7 +192,7 @@ describe('ListPage, the courses', () => {
 
       await click('Annuler');
 
-      expect(await screen.findByText(PENDING)).toBeInTheDocument();
+      expect(await screen.findByText(PENDING, {}, AFTER_TROUBLE)).toBeInTheDocument();
       expect(screen.getByRole('button', { name: /^Lait\s*1,5 L$/ })).toBeInTheDocument();
     });
 
@@ -227,7 +237,7 @@ describe('ListPage, the courses', () => {
         await click('Retirer Pommes');
       }
 
-      expect(await screen.findByText(text)).toBeInTheDocument();
+      expect(await screen.findByText(text, {}, AFTER_TROUBLE)).toBeInTheDocument();
       expect(screen.queryByRole('button', { name: /^Lait\s*1,5 L$/ })).not.toBeInTheDocument();
     });
 
@@ -288,7 +298,7 @@ describe('ListPage, the courses', () => {
 
       expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
       expect(await screen.findByRole('button', { name: /^Lait\s*1 L$/ })).toBeInTheDocument();
-      expect(await screen.findByText(PENDING)).toBeInTheDocument();
+      expect(await screen.findByText(PENDING, {}, AFTER_TROUBLE)).toBeInTheDocument();
     });
 
     it('should close the sheet of an item removed by someone else', async () => {

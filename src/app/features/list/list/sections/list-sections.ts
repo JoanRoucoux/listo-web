@@ -11,12 +11,14 @@ import { formatQuantity } from '@core/catalogue/quantity-format';
 import type { ListSection } from '@core/shopping-list/list-rules';
 
 import { ListHint } from '../hint/list-hint';
+import { SameRowClick } from '../same-row/same-row-click';
 
 @Component({
   selector: 'app-list-sections',
   imports: [ListHint, TranslocoPipe, UiAisleBand, UiItemRow, UiSwipeRow],
   templateUrl: './list-sections.html',
   host: { class: 'block' },
+  hostDirectives: [SameRowClick],
 })
 export class ListSections {
   #translocoService = inject(TranslocoService);

@@ -10,6 +10,7 @@
         type="button"
         ui-sticker
         [aisle]="sticker.tone"
+        [attr.data-row]="sticker.item.id"
         [fresh]="sticker.item.id === freshId()"
         [name]="sticker.item.name"
         [takenBy]="sticker.takenBy"
