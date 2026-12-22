@@ -1,0 +1,15 @@
+<span ui-logo></span>
+<div class="flex items-center gap-2">
+  @if (storeName(); as name) {
+    <a ui-chip [chevron]="true" [routerLink]="aislesPath">{{ name }}</a>
+  }
+  <a
+    size="m"
+    tone="self"
+    ui-avatar
+    [attr.aria-label]="'list.account' | transloco"
+    [label]="'list.account' | transloco"
+    [name]="firstName()"
+    [routerLink]="accountPath"
+  ></a>
+</div>

@@ -1,3 +1,4 @@
+import { provideHttpClient } from '@angular/common/http';
 import { provideZonelessChangeDetection, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
@@ -8,9 +9,10 @@ import { vi } from 'vitest';
 
 import { type SessionStatus, SessionStore } from '@core/session/session-store';
 
+import { listApi } from '@shared/testing/list-fixtures';
 import { getTranslocoTestingModule } from '@shared/testing/transloco-testing';
 
-import french from '../../../../public/i18n/list/fr.json';
+import french from '../../../../../public/i18n/list/fr.json';
 import { ListPage } from './list-page';
 
 describe('ListPage', () => {
@@ -19,6 +21,10 @@ describe('ListPage', () => {
   const enrolment = signal<{ kind: string; passkeyCreated: boolean } | undefined>(undefined);
   let navigate: ReturnType<typeof vi.spyOn>;
 
+  beforeEach(() => void listApi([]));
+
+  afterEach(() => vi.unstubAllGlobals());
+
   const renderPage = async (current: SessionStatus): Promise<void> => {
     status.set(current);
     await render(ListPage, {
@@ -26,6 +32,7 @@ describe('ListPage', () => {
       providers: [
         provideZonelessChangeDetection(),
         provideTranslocoScope('list'),
+        provideHttpClient(),
         { provide: SessionStore, useValue: { status, member, enrolment } },
         provideRouter([]),
       ],
@@ -36,7 +43,7 @@ describe('ListPage', () => {
     TestBed.tick();
   };
 
-  it.each<SessionStatus>(['loading', 'signed-out', 'ready', 'unreachable'])(
+  it.each<SessionStatus>(['loading', 'signed-out', 'unreachable'])(
     'should show the logo as the heading when %s',
     async (current) => {
       await renderPage(current);
@@ -45,7 +52,7 @@ describe('ListPage', () => {
     },
   );
 
-  it.each<SessionStatus>(['loading', 'signed-out', 'ready'])('should show nothing else when %s', async (current) => {
+  it.each<SessionStatus>(['loading', 'signed-out'])('should show nothing else when %s', async (current) => {
     await renderPage(current);
 
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
@@ -61,8 +68,8 @@ describe('ListPage', () => {
   it('should lead to the account of the member when ready', async () => {
     await renderPage('ready');
 
-    expect(screen.getByRole('link', { name: 'Compte' })).toHaveAttribute('href', '/account');
-    expect(screen.getByRole('link', { name: 'Compte' })).toHaveTextContent('A');
+    expect(screen.getByRole('link', { name: 'Mon compte' })).toHaveAttribute('href', '/account');
+    expect(screen.getByRole('link', { name: 'Mon compte' })).toHaveTextContent('A');
   });
 
   it.each<SessionStatus>(['loading', 'signed-out', 'unreachable'])('should lead nowhere when %s', async (current) => {

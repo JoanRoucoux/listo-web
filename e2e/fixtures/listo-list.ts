@@ -1,0 +1,201 @@
+import { type Route } from '@playwright/test';
+
+type Author = { id: string; firstName: string };
+
+export type Article = {
+  id: string;
+  name: string;
+  aisle: string;
+  unit: 'piece' | 'weight' | 'volume' | 'pack';
+  packWord?: string;
+  usualQuantity: number;
+  uses: number;
+};
+
+export type Item = Pick<Article, 'name' | 'aisle' | 'unit' | 'packWord'> & {
+  id: string;
+  articleId: string;
+  quantity: number;
+  addedBy: Author;
+  addedAt: string;
+  takenBy?: Author;
+  takenAt?: string;
+};
+
+export type ShoppingList = {
+  id: string;
+  revision: number;
+  first: boolean;
+  startedAt?: string;
+  items: Item[];
+};
+
+export type ListState = {
+  articles: Article[];
+  list: ShoppingList;
+  mutations: Set<string>;
+  sequence: number;
+};
+
+export const ME: Author = { id: '00000000-0000-0000-0000-000000000001', firstName: 'Alex' };
+export const SAM: Author = { id: '00000000-0000-0000-0000-000000000002', firstName: 'Sam' };
+
+const article = (
+  id: string,
+  name: string,
+  aisle: string,
+  unit: Article['unit'],
+  usualQuantity: number,
+  uses: number,
+  packWord?: string,
+): Article => ({ id, name, aisle, unit, usualQuantity, uses, packWord });
+
+export const catalogue = (): Article[] => [
+  article('milk', 'Lait', 'fresh', 'volume', 100, 1),
+  article('bread', 'Pain', 'bakery', 'piece', 1, 1),
+  article('eggs', 'Œufs', 'fresh', 'piece', 6, 1),
+  article('bananas', 'Bananes', 'fruits-vegetables', 'piece', 6, 1),
+  article('coffee', 'Café', 'grocery', 'weight', 250, 1),
+  article('butter', 'Beurre', 'fresh', 'weight', 250, 1),
+  article('pasta', 'Pâtes', 'grocery', 'weight', 500, 1),
+  article('yoghurts', 'Yaourts', 'fresh', 'piece', 8, 1),
+  article('paper', 'Papier toilette', 'hygiene', 'piece', 12, 1),
+  article('soap', 'Liquide vaisselle', 'cleaning', 'piece', 1, 1),
+  article('cream', 'Crème entière', 'fresh', 'volume', 40, 0),
+  article('sourcream', 'Crème fraîche épaisse', 'fresh', 'volume', 20, 0),
+  article('coriander', 'Coriandre', 'fruits-vegetables', 'pack', 1, 0, 'botte'),
+];
+
+export const emptyList = (overrides: Partial<ShoppingList> = {}): ShoppingList => ({
+  id: 'list-1',
+  revision: 0,
+  first: true,
+  items: [],
+  ...overrides,
+});
+
+export const itemOf = (from: Article, quantity: number, addedBy: Author = ME): Item => ({
+  id: `item-${from.id}`,
+  articleId: from.id,
+  name: from.name,
+  aisle: from.aisle,
+  unit: from.unit,
+  packWord: from.packWord,
+  quantity,
+  addedBy,
+  addedAt: new Date().toISOString(),
+});
+
+export const listState = (): ListState => ({
+  articles: catalogue(),
+  list: emptyList(),
+  mutations: new Set(),
+  sequence: 0,
+});
+
+export const shopping = (): ShoppingList => {
+  const [milk, bread, , bananas, coffee] = catalogue();
+  return emptyList({
+    first: false,
+    revision: 4,
+    items: [itemOf(bananas!, 6, SAM), itemOf(milk!, 150), itemOf(coffee!, 250), itemOf(bread!, 1)],
+  });
+};
+
+const change = (route: Route, list: ShoppingList, item?: Item): Promise<void> =>
+  route.fulfill({ json: { listId: list.id, revision: list.revision, startedAt: list.startedAt, item } });
+
+const touch = (list: ShoppingList): void => {
+  list.revision += 1;
+  const taken = list.items.flatMap(({ takenAt }) => (takenAt ? [takenAt] : [])).sort();
+  list.startedAt = taken[0];
+};
+
+type Body = ReturnType<ReturnType<Route['request']>['postDataJSON']>;
+
+const addItem = (state: ListState, route: Route, body: Body): Promise<void> => {
+  const known = body.article
+    ? {
+        ...body.article,
+        id: `new-${(state.sequence += 1)}`,
+        packWord: body.article.unit === 'pack' ? 'paquet' : undefined,
+        usualQuantity: body.quantity,
+        uses: 0,
+      }
+    : state.articles.find(({ id }) => id === body.articleId)!;
+  if (body.article) {
+    state.articles.push(known);
+  }
+  const existing = state.list.items.find(({ articleId }) => articleId === known.id);
+  if (state.mutations.has(body.mutationId)) {
+    return change(route, state.list, existing);
+  }
+  state.mutations.add(body.mutationId);
+  const item = existing ?? itemOf(known, 0);
+  Object.assign(item, { quantity: existing?.takenAt ? body.quantity : item.quantity + body.quantity });
+  if (item.takenAt) {
+    Object.assign(item, { addedBy: ME, addedAt: new Date().toISOString() });
+  }
+  delete item.takenAt;
+  delete item.takenBy;
+  if (!existing) {
+    state.list.items.push(item);
+  }
+  touch(state.list);
+  return change(route, state.list, item);
+};
+
+const finish = (state: ListState, route: Route, body: Body): Promise<void> => {
+  if (body.listId === state.list.id) {
+    const items = state.list.items.filter(({ id, takenAt }) => !takenAt && !body.forgottenItemIds.includes(id));
+    state.list = emptyList({ id: `list-${(state.sequence += 1) + 1}`, first: false, items });
+  }
+  return route.fulfill({ json: state.list });
+};
+
+const changeItem = (state: ListState, route: Route, method: string, id: string, body: Body): Promise<void> => {
+  const item = state.list.items.find((other) => other.id === id);
+  if (method === 'DELETE') {
+    if (item) {
+      state.list.items = state.list.items.filter((other) => other !== item);
+      touch(state.list);
+    }
+    return change(route, state.list);
+  }
+  if (!item) {
+    return route.fulfill({
+      status: 404,
+      contentType: 'application/problem+json',
+      body: JSON.stringify({ status: 404, code: 'item-not-found' }),
+    });
+  }
+  if (method === 'PATCH') {
+    item.quantity = body.quantity;
+  } else {
+    Object.assign(item, {
+      takenAt: body.taken ? new Date().toISOString() : undefined,
+      takenBy: body.taken ? ME : undefined,
+    });
+  }
+  touch(state.list);
+  return change(route, state.list, item);
+};
+
+export const answerList = (state: ListState, route: Route, key: string, body: Body): Promise<void> | undefined => {
+  const item = /^(DELETE|PATCH|PUT) \/list\/items\/([^/]+)(\/taken)?$/.exec(key);
+  if (item) {
+    return changeItem(state, route, item[1]!, item[2]!, body);
+  }
+  switch (key) {
+    case 'GET /list':
+      return route.fulfill({ json: state.list });
+    case 'GET /articles':
+      return route.fulfill({ json: [...state.articles].sort((left, right) => right.uses - left.uses) });
+    case 'POST /list/items':
+      return addItem(state, route, body);
+    case 'POST /list/completion':
+      return finish(state, route, body);
+    default:
+      return undefined;
+  }
+};

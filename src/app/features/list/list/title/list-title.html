@@ -1,0 +1,14 @@
+<div class="min-w-0">
+  <h1 appHeadingFocus class="type-title">{{ 'list.title' | transloco }}</h1>
+  @if (count(); as shown) {
+    <p class="type-meta mt-1.5 text-(--muted)">
+      {{
+        (shown.first ? 'list.firstList' : shown.total === 1 ? 'list.oneTotal' : 'list.total')
+          | transloco: { count: shown.total }
+      }}
+    </p>
+  }
+</div>
+@if (count(); as shown) {
+  <ui-counter [value]="shown.left" />
+}

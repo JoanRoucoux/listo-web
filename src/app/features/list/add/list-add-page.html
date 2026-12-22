@@ -1,0 +1,76 @@
+<div class="flex items-center gap-3">
+  <ui-field class="min-w-0 flex-1" icon="plus" [clearable]="true" [label]="'list.add.field' | transloco">
+    <input
+      autocomplete="off"
+      maxlength="60"
+      ui-input
+      [placeholder]="'list.add.field' | transloco"
+      [value]="query()"
+      (input)="typeFrom($event)"
+    />
+  </ui-field>
+  <a class="type-button flex h-(--control) flex-none items-center text-(--ink) no-underline" [routerLink]="listPath">{{
+    'list.add.close' | transloco
+  }}</a>
+</div>
+
+@if (lost(); as addition) {
+  <ui-alert class="mt-4">{{ 'list.unreachable' | transloco }}</ui-alert>
+  @if (addition.retryable) {
+    <div class="mt-3 flex justify-center">
+      <button
+        size="m"
+        type="button"
+        ui-button
+        variant="secondary"
+        [disabled]="pending()"
+        (click)="send(addition.request)"
+      >
+        {{ 'list.retry' | transloco }}
+      </button>
+    </div>
+  }
+}
+@if (catalogueFailed()) {
+  <app-list-unreachable (retried)="reload()" />
+}
+
+<div class="mt-6">
+  @if (confirmation(); as done) {
+    <div class="mt-4 flex flex-col items-start gap-4">
+      <ui-tag class="slap" size="m" [aisle]="done.tone">{{ done.label }}</ui-tag>
+      <p class="type-body">{{ 'list.add.done' | transloco: { aisle: done.aisle } }}</p>
+      <button size="m" type="button" ui-button variant="secondary" (click)="again()">
+        {{ 'list.add.again' | transloco }}
+      </button>
+    </div>
+  } @else if (creating()) {
+    <app-list-new-article
+      [aisleOrder]="aisleOrder()"
+      [name]="name()"
+      [pending]="pending()"
+      (back)="creating.set(false)"
+      (confirmed)="create($event)"
+    />
+  } @else if (!typed()) {
+    <p class="type-body mx-1 text-(--muted)">{{ 'list.add.blank' | transloco }}</p>
+  } @else if (loaded()) {
+    <app-list-suggestions
+      [added]="added()"
+      [items]="items()"
+      [matches]="matches()"
+      [newName]="newName()"
+      [pending]="pending()"
+      [query]="query()"
+      (created)="creating.set(true)"
+      (edited)="editing.set($event)"
+      (picked)="add($event)"
+    />
+  }
+</div>
+
+<app-list-feedback />
+
+@if (editing(); as item) {
+  <app-list-edit-dialog [item]="item" (closed)="editing.set(undefined)" (removed)="removed($event)" />
+}

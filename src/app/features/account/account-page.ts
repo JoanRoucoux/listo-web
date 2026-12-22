@@ -61,6 +61,7 @@ export class AccountPage {
   );
   protected readonly inviting = signal(false);
   protected readonly listPath = LIST_PATHS.home;
+  protected readonly aislesPath = LIST_PATHS.aisles;
 
   protected readonly theme = this.#themeStore.preference;
   protected readonly themes = THEME_ORDER.map((value) => ({

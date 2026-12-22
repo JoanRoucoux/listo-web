@@ -1,0 +1,155 @@
+import {
+  Component,
+  ElementRef,
+  Injector,
+  afterNextRender,
+  computed,
+  effect,
+  inject,
+  linkedSignal,
+  signal,
+} from '@angular/core';
+import { Router } from '@angular/router';
+
+import { UiAlert } from '@joanroucoux/listo-ui/alert';
+import { UiEmpty } from '@joanroucoux/listo-ui/empty';
+import { UiLogo } from '@joanroucoux/listo-ui/logo';
+import { TranslocoPipe } from '@jsverse/transloco';
+
+import type { ListItem, ShoppingList } from '@core/api-client/listoAPI.schemas';
+import { homeOf } from '@core/session/session-home';
+import { SessionStore } from '@core/session/session-store';
+import { ShoppingListStore } from '@core/shopping-list/shopping-list-store';
+
+import { ListEditDialog } from '../edit-dialog/list-edit-dialog';
+import { ListFeedback } from '../feedback/list-feedback';
+import { ListFeedbackStore } from '../feedback/list-feedback-store';
+import { ListUnreachable } from '../unreachable/list-unreachable';
+import { ListAddBar } from './add-bar/list-add-bar';
+import { ListCourseBanner } from './banner/list-course-banner';
+import { ListFinishDialog } from './finish-dialog/list-finish-dialog';
+import { ListHeader } from './header/list-header';
+import { ListSections } from './sections/list-sections';
+import { ListStarters } from './starters/list-starters';
+import { ListTitle } from './title/list-title';
+import { ListTrolley } from './trolley/list-trolley';
+
+const ROWS = 'button[ui-item-row]';
+
+@Component({
+  selector: 'app-list-page',
+  imports: [
+    ListAddBar,
+    ListHeader,
+    ListCourseBanner,
+    ListEditDialog,
+    ListFeedback,
+    ListFinishDialog,
+    ListSections,
+    ListStarters,
+    ListTitle,
+    ListUnreachable,
+    ListTrolley,
+    TranslocoPipe,
+    UiAlert,
+    UiEmpty,
+    UiLogo,
+  ],
+  providers: [ListFeedbackStore],
+  templateUrl: './list-page.html',
+  host: { class: 'block h-full' },
+})
+export class ListPage {
+  #sessionStore = inject(SessionStore);
+  #shoppingList = inject(ShoppingListStore);
+  #feedback = inject(ListFeedbackStore);
+  #router = inject(Router);
+  #element = inject<ElementRef<HTMLElement>>(ElementRef);
+  #injector = inject(Injector);
+
+  protected readonly status = this.#sessionStore.status;
+  protected readonly member = this.#sessionStore.member;
+  protected readonly list = this.#shoppingList.list;
+  protected readonly store = this.#shoppingList.store;
+  protected readonly failure = this.#shoppingList.failure;
+  protected readonly busy = this.#shoppingList.busy;
+  protected readonly sections = this.#shoppingList.sections;
+  protected readonly trolley = this.#shoppingList.trolley;
+  protected readonly total = this.#shoppingList.total;
+  protected readonly left = this.#shoppingList.left;
+
+  protected readonly editing = signal<ListItem | undefined>(undefined);
+  protected readonly finishing = signal(false);
+  protected readonly freshId = signal<string | undefined>(undefined);
+  protected readonly picking = linkedSignal<ShoppingList | undefined, boolean | undefined>({
+    source: this.list,
+    computation: (list, previous) => previous?.value ?? (list && list.first && list.items.length === 0),
+  });
+  protected readonly shopper = computed(
+    () => this.trolley().find(({ takenBy }) => takenBy && takenBy.id !== this.member()?.id)?.takenBy?.firstName,
+  );
+
+  protected readonly count = computed(() =>
+    this.list() ? { total: this.total(), left: this.left(), first: !!this.picking() } : undefined,
+  );
+
+  constructor() {
+    effect(() => {
+      const status = this.status();
+
+      if (status !== 'loading' && status !== 'ready' && status !== 'unreachable') {
+        void this.#router.navigateByUrl(homeOf(status, this.#sessionStore.enrolment()?.kind));
+      }
+    });
+  }
+
+  protected reload(): void {
+    void this.#shoppingList.load();
+  }
+
+  protected async take(item: ListItem): Promise<void> {
+    const position = this.#position(item);
+    this.freshId.set(item.id);
+    this.#settle(await this.#shoppingList.take(item.id, true), position);
+  }
+
+  protected async putBack(item: ListItem): Promise<void> {
+    this.#settle(await this.#shoppingList.take(item.id, false), 0);
+  }
+
+  protected async remove(item: ListItem): Promise<void> {
+    const position = this.#position(item);
+    const outcome = await this.#shoppingList.remove(item.id);
+    if (outcome === 'done') {
+      this.#feedback.itemRemoved(item);
+    }
+    this.#settle(outcome, position);
+  }
+
+  protected removedFromSheet(item: ListItem): void {
+    this.#feedback.itemRemoved(item);
+  }
+
+  #position(item: ListItem): number {
+    return this.sections()
+      .flatMap(({ items }) => items)
+      .findIndex(({ id }) => id === item.id);
+  }
+
+  #settle(outcome: string, position: number): void {
+    if (outcome === 'failed') {
+      this.#feedback.failed();
+      return;
+    }
+    afterNextRender(
+      () => {
+        const host = this.#element.nativeElement;
+        if (host.ownerDocument.activeElement === host.ownerDocument.body) {
+          const rows = host.querySelectorAll<HTMLElement>(ROWS);
+          rows[Math.min(position, rows.length - 1)]?.focus({ preventScroll: true });
+        }
+      },
+      { injector: this.#injector },
+    );
+  }
+}

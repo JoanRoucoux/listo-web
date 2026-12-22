@@ -1,0 +1,14 @@
+import { Component } from '@angular/core';
+
+import { TranslocoPipe } from '@jsverse/transloco';
+
+@Component({
+  selector: 'app-list-hint',
+  imports: [TranslocoPipe],
+  template: `
+    <span class="pointer-fine:hidden">{{ 'list.hint.touch' | transloco }}</span>
+    <span class="hidden pointer-fine:inline">{{ 'list.hint.pointer' | transloco }}</span>
+  `,
+  host: { class: 'type-small block text-(--muted)' },
+})
+export class ListHint {}

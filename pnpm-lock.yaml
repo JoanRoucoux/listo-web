@@ -1147,7 +1147,7 @@ packages:
     resolution: {integrity: sha512-GPm/Dbvk5RLmhRnxXIa7nTpK0xtl4E0wj0MslsuNiJ1FIROU+2+9lgUC/dgF7Ey4QCWhfEsgxilMRMCdHPfDfw==}
 
   '@joanroucoux/listo-ui@file:vendor/joanroucoux-listo-ui-0.1.0.tgz':
-    resolution: {integrity: sha512-DUm19hMpFsJZ29/OcCz7znzhEfYTdm5JWNEOnfnE1oLxpLrwtmtNgeVpmcwCsWwKCaittABDQGkeDX9hrD4DCA==, tarball: file:vendor/joanroucoux-listo-ui-0.1.0.tgz}
+    resolution: {integrity: sha512-EYt2NkJ3P80UvHtbIKoCkyoTeka6vkbGLt8ye0MK3Cp08uulKodNvykKZYmemQmSNtiRBkpOXEUkNPiwMIq3bQ==, tarball: file:vendor/joanroucoux-listo-ui-0.1.0.tgz}
     version: 0.1.0
     peerDependencies:
       '@angular/common': ^22.0.0

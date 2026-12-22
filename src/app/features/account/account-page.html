@@ -59,14 +59,17 @@
   <section class="mt-8">
     <h2 class="type-section mx-1 mb-3">{{ 'account.store' | transloco }}</h2>
     <div class="mx-1" padding="none" ui-card>
-      <div
+      <a
         ui-list-row
         [description]="
           (shop.aisles.length > 1 ? 'account.aisles' : 'account.oneAisle') | transloco: { count: shop.aisles.length }
         "
         [label]="shop.name"
+        [routerLink]="aislesPath"
         [separator]="false"
-      ></div>
+      >
+        <ng-container />
+      </a>
     </div>
   </section>
 }

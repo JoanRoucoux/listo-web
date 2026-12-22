@@ -1,0 +1,29 @@
+<section>
+  <h2 class="type-section">{{ 'list.trolley.title' | transloco }}</h2>
+  <p class="type-small mt-1.5 text-(--muted)">
+    <span class="pointer-fine:hidden">{{ 'list.trolley.touch' | transloco }}</span>
+    <span class="hidden pointer-fine:inline">{{ 'list.trolley.pointer' | transloco }}</span>
+  </p>
+  <div class="mt-4.5 flex flex-wrap gap-x-3 gap-y-4 px-1">
+    @for (sticker of stickers(); track sticker.item.id) {
+      <button
+        type="button"
+        ui-sticker
+        [aisle]="sticker.tone"
+        [disabled]="busy().has(sticker.item.id)"
+        [fresh]="sticker.item.id === freshId()"
+        [name]="sticker.item.name"
+        [takenBy]="sticker.takenBy"
+        (toggled)="putBack.emit(sticker.item)"
+      >
+        <ng-container />
+      </button>
+    }
+  </div>
+</section>
+<div class="mt-10">
+  <button type="button" ui-button [block]="true" (click)="finished.emit()">
+    {{ 'list.finishButton' | transloco }}
+  </button>
+  <p class="type-small mx-1 mt-3.5 text-center text-(--muted)">{{ 'list.finishHint' | transloco }}</p>
+</div>
