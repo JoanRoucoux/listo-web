@@ -20,6 +20,6 @@ export const appConfig: ApplicationConfig = {
     provideTranslocoGlobal(),
     providePwa(),
     provideTheme(),
-    { provide: TitleStrategy, useClass: AppTitleStrategy },
+    { provide: TitleStrategy, useExisting: AppTitleStrategy },
   ],
 };

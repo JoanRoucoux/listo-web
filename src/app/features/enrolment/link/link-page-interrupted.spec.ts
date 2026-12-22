@@ -7,6 +7,8 @@ import { vi } from 'vitest';
 import { UpdateHold } from '@core/pwa/update-hold';
 import type { PasskeyOutcome } from '@core/webauthn/passkey-ceremony';
 
+import { iconOfButton } from '@shared/testing/button-icon';
+
 import {
   COMPLETION,
   type LinkPageHarness,
@@ -45,6 +47,16 @@ describe('LinkPage interrupted', () => {
 
   describe('reopened without the token and without a passkey', () => {
     beforeEach(() => limited());
+
+    it('should draw the passkey of the device on every button of a resumed enrolment', async () => {
+      page.passkeyIcon = 'face-id';
+      page.register.mockResolvedValue('exists');
+      const fixture = await page.render(null);
+
+      expect(await iconOfButton(fixture, 'Créer ma clé d’accès')).toBe('face-id');
+      await click('Créer ma clé d’accès');
+      expect(await iconOfButton(fixture, CONTINUE)).toBe('face-id');
+    });
 
     it('should offer to resume, then register and complete without a new start', async () => {
       await page.render(null);

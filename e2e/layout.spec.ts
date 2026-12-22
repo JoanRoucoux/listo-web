@@ -62,6 +62,44 @@ test('keeps the whole finish sheet on a phone held sideways', async ({ page }) =
   await expect(page.getByRole('dialog', { name: 'Liste archivée' })).toBeVisible();
 });
 
+type Tick = { row: string; hit: string | undefined };
+
+const ticksAt = (sheet: Locator, share: number): Promise<{ reach: number; ticks: Tick[] }> =>
+  sheet.evaluate((panel, part) => {
+    const rows = [...panel.querySelectorAll('button[aria-pressed]')];
+    let scroller = rows[0].parentElement!;
+    while (scroller !== panel && !/auto|scroll/.test(getComputedStyle(scroller).overflowY)) {
+      scroller = scroller.parentElement!;
+    }
+    const reach = scroller.scrollHeight - scroller.clientHeight;
+    scroller.scrollTop = reach * part;
+    const frame = scroller.getBoundingClientRect();
+
+    const ticks = rows.flatMap((row) => {
+      const box = row.querySelector('[ui-check]')!.getBoundingClientRect();
+      const y = box.y + box.height / 2;
+      const hit = document.elementFromPoint(box.x + box.width / 2, y)?.closest('button');
+      return y < frame.top || y >= frame.bottom
+        ? []
+        : [{ row: row.textContent!, hit: hit?.getAttribute('aria-label') ?? hit?.textContent ?? undefined }];
+    });
+    return { reach, ticks };
+  }, share);
+
+test('never lets the close button or the actions take the tap of a visible tick', async ({ page }) => {
+  await open(page, long);
+  await page.getByRole('button', { name: 'Terminer les courses' }).click();
+  const sheet = page.getByRole('dialog', { name: 'Terminer les courses ?' });
+  await expect(sheet).toBeVisible();
+
+  for (let step = 0; step <= 60; step += 1) {
+    const { reach, ticks } = await ticksAt(sheet, step / 60);
+    expect(reach).toBeGreaterThan(300);
+    expect(ticks.length).toBeGreaterThan(0);
+    expect(ticks.filter(({ row, hit }) => hit !== row)).toEqual([]);
+  }
+});
+
 test('keeps the account on screen with a long store name', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 640 });
   await open(page, (api) => {

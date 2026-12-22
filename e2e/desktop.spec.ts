@@ -111,7 +111,7 @@ test('keeps the sheet and the message inside the column', async ({ page }) => {
   await rowOf(page, 'Pain').locator('button[aria-hidden="true"]').click();
   await page.getByRole('button', { name: 'Retirer Pain' }).click();
   await expect(page.getByText('Vous avez retiré Pain')).toBeVisible();
-  expect(await widthOf(page.locator('ui-toast > *').first())).toBeLessThanOrEqual(448);
+  expect(await widthOf(page.locator('ui-toast'))).toBeLessThanOrEqual(448);
 
   await page.getByRole('button', { name: /^Bananes/ }).click();
   await page.getByRole('button', { name: 'Terminer les courses' }).click();

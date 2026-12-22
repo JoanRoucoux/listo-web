@@ -1,5 +1,6 @@
 import { provideHttpClient } from '@angular/common/http';
 import { provideZonelessChangeDetection, signal } from '@angular/core';
+import type { ComponentFixture } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
 
 import { provideTranslocoScope } from '@jsverse/transloco';
@@ -13,6 +14,7 @@ import { type SessionStatus, SessionStore } from '@core/session/session-store';
 import { DeviceLabel } from '@core/webauthn/device-label';
 import { PasskeyCeremony, type PasskeyOutcome } from '@core/webauthn/passkey-ceremony';
 
+import { iconOfButton } from '@shared/testing/button-icon';
 import { type FakeApi, fakeApi } from '@shared/testing/fake-api';
 import { getTranslocoTestingModule } from '@shared/testing/transloco-testing';
 
@@ -35,8 +37,10 @@ describe('RecoveryPage', () => {
   let navigate: ReturnType<typeof vi.spyOn>;
   let api: FakeApi;
 
-  const renderPage = async (supported = true): Promise<void> => {
-    await render(RecoveryPage, {
+  let passkeyIcon: 'face-id' | 'key';
+
+  const renderPage = async (supported = true): Promise<ComponentFixture<RecoveryPage>> => {
+    const { fixture } = await render(RecoveryPage, {
       imports: [getTranslocoTestingModule({ langs: { fr: {}, 'enrolment/fr': french } })],
       providers: [
         provideZonelessChangeDetection(),
@@ -45,13 +49,14 @@ describe('RecoveryPage', () => {
         provideTranslocoScope('enrolment'),
         { provide: PasskeyCeremony, useValue: { register, isSupported: () => supported } },
         { provide: DeviceLabel, useValue: { for: (name: string) => `iPhone de ${name}` } },
-        { provide: Platform, useValue: { copy: () => Promise.resolve(true), passkeyIcon: () => 'key' } },
+        { provide: Platform, useValue: { copy: () => Promise.resolve(true), passkeyIcon: () => passkeyIcon } },
         { provide: SessionStore, useValue: { enrolment, member, refresh, signOut } },
       ],
       configureTestBed: (testBed) => {
         navigate = vi.spyOn(testBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
       },
     });
+    return fixture;
   };
 
   const field = (): Promise<HTMLElement> => screen.findByRole('textbox', { name: 'Code de secours' });
@@ -66,6 +71,7 @@ describe('RecoveryPage', () => {
 
   beforeEach(() => {
     enrolment.set(undefined);
+    passkeyIcon = 'key';
     member.set({ id: 'm1', firstName: 'Sam' });
     register.mockReset().mockResolvedValue('ok');
     refresh.mockReset().mockResolvedValue('enrolling');
@@ -200,6 +206,17 @@ describe('RecoveryPage', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Se connecter avec ma clé d’accès' }));
     await vi.waitFor(() => expect(navigate).toHaveBeenCalledWith('/sign-in'));
     expect(signOut).toHaveBeenCalledOnce();
+  });
+
+  it('should draw the passkey of the device on every button of the new passkey', async () => {
+    passkeyIcon = 'face-id';
+    resume();
+    register.mockResolvedValue('exists');
+    const fixture = await renderPage();
+
+    expect(await iconOfButton(fixture, 'Créer ma clé d’accès')).toBe('face-id');
+    await userEvent.click(await create());
+    expect(await iconOfButton(fixture, 'Se connecter avec ma clé d’accès')).toBe('face-id');
   });
 
   it('should explain a failed passkey', async () => {

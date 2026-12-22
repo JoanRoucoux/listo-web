@@ -2,6 +2,8 @@ import { screen } from '@testing-library/angular';
 import userEvent from '@testing-library/user-event';
 import { vi } from 'vitest';
 
+import { iconOfButton } from '@shared/testing/button-icon';
+
 import { COMPLETION, type LinkPageHarness, PREVIEW, START, linkPageHarness } from './link-page-harness';
 
 describe('LinkPage', () => {
@@ -22,6 +24,23 @@ describe('LinkPage', () => {
     expect(screen.getByText('Ce lien ne sert qu’une fois.')).toBeInTheDocument();
     expect(await page.createButton()).toBeDisabled();
     expect(page.api.calls).toEqual([{ route: PREVIEW, body: { token: 'secret' } }]);
+  });
+
+  it('should draw the passkey of the device on every button of the link', async () => {
+    page.passkeyIcon = 'face-id';
+    page.register.mockResolvedValue('exists');
+    const fixture = await page.render();
+
+    expect(await iconOfButton(fixture, 'Créer ma clé d’accès')).toBe('face-id');
+    await page.submit();
+    expect(await iconOfButton(fixture, 'Continuer avec ma clé d’accès')).toBe('face-id');
+  });
+
+  it('should draw the passkey of the device on a dead link', async () => {
+    page.passkeyIcon = 'face-id';
+    const fixture = await page.render(null);
+
+    expect(await iconOfButton(fixture, 'Se connecter avec ma clé d’accès')).toBe('face-id');
   });
 
   it('should present the foundation of a household', async () => {
