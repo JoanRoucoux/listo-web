@@ -1,0 +1,26 @@
+@if (store.failure(); as failure) {
+  <ui-toast
+    [actionLabel]="failure.retry ? ('list.retry' | transloco) : undefined"
+    [closable]="true"
+    [floating]="floating()"
+    [title]="'list.unreachable' | transloco"
+    (action)="retry()"
+    (closed)="dismiss('Failure')"
+  />
+} @else if (store.removed(); as item) {
+  <ui-toast
+    [actionLabel]="'list.feedback.undo' | transloco"
+    [closable]="true"
+    [floating]="floating()"
+    [title]="'list.feedback.removed' | transloco: { name: item.name }"
+    (action)="undo()"
+    (closed)="dismiss('Removed')"
+  />
+} @else if (store.notice(); as notice) {
+  <ui-toast
+    [closable]="true"
+    [floating]="floating()"
+    [title]="'list.feedback.' + notice | transloco"
+    (closed)="dismiss('Notice')"
+  />
+}

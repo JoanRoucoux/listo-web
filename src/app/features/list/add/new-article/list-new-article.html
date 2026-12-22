@@ -1,0 +1,43 @@
+<div size="l" ui-card>
+  <p class="type-meta text-(--muted)">{{ 'list.add.newArticle' | transloco }}</p>
+  <h1 appHeadingFocus class="type-title-s mt-1 wrap-anywhere">{{ name() }}</h1>
+  <h2 class="type-section mt-6">{{ 'list.add.whichAisle' | transloco }}</h2>
+  <p class="type-small mt-1 text-(--muted)">{{ 'list.add.remember' | transloco }}</p>
+  <div class="mt-4 grid grid-cols-2 gap-2 max-[360px]:grid-cols-1">
+    @for (option of aisles(); track option.id) {
+      <button
+        class="m-0 box-border min-h-(--control) cursor-pointer rounded-(--radius-tile) border-0 bg-transparent px-3 py-2 text-left text-(--ink)"
+        type="button"
+        [attr.aria-pressed]="aisle() === option.id"
+        [class]="aisle() === option.id ? 'shadow-(--outline)' : 'shadow-(--outline-rule)'"
+        (click)="aisle.set(option.id)"
+      >
+        <ui-aisle-tag variant="disc" [aisle]="option.tone" />
+      </button>
+    }
+  </div>
+  <h2 class="type-section mt-6">{{ 'list.add.howCounted' | transloco }}</h2>
+  <ui-segmented
+    class="mt-3"
+    layout="pills"
+    [label]="'list.add.unit' | transloco"
+    [options]="units"
+    [value]="unit()"
+    (valueChange)="pickUnit($event)"
+  />
+  <app-list-quantity-picker
+    class="mt-4 gap-4"
+    screen="add"
+    [unit]="unit()"
+    [value]="quantity()"
+    (valueChange)="quantity.set($event)"
+  />
+  <div class="mt-6">
+    <button type="button" ui-button [block]="true" [disabled]="!aisle() || pending()" (click)="confirm()">
+      {{ 'list.add.confirm' | transloco }}
+    </button>
+  </div>
+</div>
+<div class="mt-4">
+  <button icon="chevron-left" type="button" ui-chip (click)="back.emit()">{{ 'list.add.back' | transloco }}</button>
+</div>

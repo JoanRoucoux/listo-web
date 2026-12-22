@@ -1,0 +1,17 @@
+<ui-segmented
+  layout="pills"
+  [label]="'list.quantity.presets' | transloco"
+  [options]="options()"
+  [value]="value()"
+  (valueChange)="pick($event)"
+/>
+<ui-stepper
+  [block]="true"
+  [format]="format()"
+  [label]="'list.quantity.label' | transloco"
+  [max]="range().max"
+  [min]="range().min"
+  [step]="range().step"
+  [value]="value()"
+  (valueChange)="pick($event)"
+/>

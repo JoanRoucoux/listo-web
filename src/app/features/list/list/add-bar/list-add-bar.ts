@@ -1,0 +1,19 @@
+import { Component, input } from '@angular/core';
+import { RouterLink } from '@angular/router';
+
+import { UiIconButton } from '@joanroucoux/listo-ui/icon-button';
+import { TranslocoPipe } from '@jsverse/transloco';
+
+import { LIST_PATHS } from '../../contract/list-paths';
+
+@Component({
+  selector: 'app-list-add-bar',
+  imports: [RouterLink, TranslocoPipe, UiIconButton],
+  templateUrl: './list-add-bar.html',
+  host: { class: 'glass sticky top-0 z-2 -mx-5 block px-5 py-3' },
+})
+export class ListAddBar {
+  readonly tall = input(false);
+
+  protected readonly addPath = LIST_PATHS.add;
+}

@@ -1,11 +1,13 @@
 import { type Page, type Route } from '@playwright/test';
 
+import { type ListState, ME, SAM, answerList, listState } from './listo-list';
+
 type State = 'signed-out' | 'enrolling' | 'without-household' | 'ready';
 type Kind = 'founder' | 'invitation' | 'recovery';
 type Passkey = { id: string; label: string; createdAt: string; lastUsedAt?: string; current: boolean };
 type Member = { id: string; firstName: string; self: boolean; joinedAt: string };
 
-export type ListoApi = {
+export type ListoApi = ListState & {
   state: State;
   kind: Kind;
   firstName: string;
@@ -21,8 +23,6 @@ export type ListoApi = {
 
 const HOUSEHOLD_ID = '00000000-0000-0000-0000-0000000000a1';
 const STORE_ID = '00000000-0000-0000-0000-0000000000b1';
-const ME = '00000000-0000-0000-0000-000000000001';
-const SAM = '00000000-0000-0000-0000-000000000002';
 
 export const listoApi = (overrides: Partial<ListoApi> = {}): ListoApi => ({
   state: 'signed-out',
@@ -35,6 +35,7 @@ export const listoApi = (overrides: Partial<ListoApi> = {}): ListoApi => ({
   recoveryCode: '4F7K-2QMD-9XHT',
   failing: new Set(),
   requests: [],
+  ...listState(),
   ...overrides,
 });
 
@@ -44,8 +45,8 @@ export const member = (): ListoApi => {
     firstName: 'Alex',
     household: { id: HOUSEHOLD_ID, name: 'Maison' },
     members: [
-      { id: ME, firstName: 'Alex', self: true, joinedAt: '2026-11-15T10:00:00Z' },
-      { id: SAM, firstName: 'Sam', self: false, joinedAt: '2026-11-16T10:00:00Z' },
+      { id: ME.id, firstName: 'Alex', self: true, joinedAt: '2026-11-15T10:00:00Z' },
+      { id: SAM.id, firstName: 'Sam', self: false, joinedAt: '2026-11-16T10:00:00Z' },
     ],
   });
   api.passkeys = [
@@ -57,7 +58,7 @@ export const member = (): ListoApi => {
 
 const session = (api: ListoApi): object => ({
   state: api.state,
-  member: { id: ME, firstName: api.firstName },
+  member: { id: ME.id, firstName: api.firstName },
   ...(api.household ? { household: api.household } : {}),
   ...(api.state === 'enrolling'
     ? { enrolment: { kind: api.kind, passkeyCreated: api.passkeys.some(({ current }) => current) } }
@@ -157,7 +158,7 @@ const handlers: Record<string, Handler> = {
   'POST /household': (api, route, body) => {
     api.household = { id: HOUSEHOLD_ID, name: body.name };
     api.store = { id: STORE_ID, name: body.storeName, aisles: body.aisles };
-    api.members = [{ id: ME, firstName: api.firstName, self: true, joinedAt: new Date().toISOString() }];
+    api.members = [{ id: ME.id, firstName: api.firstName, self: true, joinedAt: new Date().toISOString() }];
     api.state = 'ready';
     return route.fulfill({ status: 201, json: api.household });
   },
@@ -169,6 +170,13 @@ const handlers: Record<string, Handler> = {
     return route.fulfill({ status: 201, json: { token: 'invitation-token', expiresAt: '2026-12-29T10:00:00Z' } });
   },
   'GET /store': (api, route) => {
+    return route.fulfill({ json: api.store });
+  },
+  'PUT /store/aisles': (api, route, body) => {
+    if (String(api.store.aisles) !== String(body.aisles)) {
+      api.list.revision += 1;
+    }
+    api.store = { ...api.store, aisles: body.aisles };
     return route.fulfill({ json: api.store });
   },
   'GET /passkeys': (api, route) => {
@@ -200,7 +208,10 @@ const answer = async (api: ListoApi, route: Route): Promise<void> => {
   }
 
   const handler = handlers[key];
-  return handler ? handler(api, route, request.postDataJSON()) : removePasskey(api, route, key);
+  if (handler) {
+    return handler(api, route, request.postDataJSON());
+  }
+  return answerList(api, route, key, request.postDataJSON()) ?? removePasskey(api, route, key);
 };
 
 export const mockListoApi = async (page: Page, api: ListoApi): Promise<ListoApi> => {

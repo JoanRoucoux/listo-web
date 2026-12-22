@@ -8,7 +8,9 @@
     "recovery": "Code de secours",
     "welcome": "Premier lancement",
     "install": "Installer l’app",
-    "account": "Compte"
+    "account": "Compte",
+    "add": "Ajouter un article",
+    "aisles": "Ordre des rayons"
   },
   "notFound": {
     "title": "Page introuvable",

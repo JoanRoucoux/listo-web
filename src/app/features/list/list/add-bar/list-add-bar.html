@@ -1,0 +1,20 @@
+<div
+  class="box-border flex items-center gap-3 rounded-(--radius-tile) bg-(--card) pr-1 pl-4 shadow-(--outline)"
+  [class]="tall() ? 'h-(--row)' : 'h-(--field)'"
+>
+  <a
+    aria-hidden="true"
+    class="type-body flex h-full flex-1 items-center text-(--muted) no-underline"
+    tabindex="-1"
+    [routerLink]="addPath"
+    >{{ 'list.addField' | transloco }}</a
+  >
+  <a
+    icon="plus"
+    ui-icon-button
+    variant="accent"
+    [attr.aria-label]="'list.addField' | transloco"
+    [label]="'list.addField' | transloco"
+    [routerLink]="addPath"
+  ></a>
+</div>

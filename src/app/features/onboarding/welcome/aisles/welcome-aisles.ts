@@ -1,24 +1,12 @@
 import { Component, ElementRef, Injector, afterNextRender, computed, inject, model, signal } from '@angular/core';
 
-import { AISLES, type Aisle as AisleTone, UiAisleTag } from '@joanroucoux/listo-ui/aisle-tag';
+import { UiAisleTag } from '@joanroucoux/listo-ui/aisle-tag';
 import { UiCheck } from '@joanroucoux/listo-ui/check';
 import { UiIconButton } from '@joanroucoux/listo-ui/icon-button';
 import { TranslocoPipe } from '@jsverse/transloco';
 
 import type { Aisle } from '@core/api-client/listoAPI.schemas';
-
-const TONES: Record<Aisle, AisleTone> = {
-  'fruits-vegetables': 'r-fl',
-  fresh: 'r-frais',
-  grocery: 'r-epi',
-  frozen: 'r-surg',
-  hygiene: 'r-hyg',
-  bakery: 'r-boul',
-  drinks: 'r-bois',
-  cleaning: 'r-entr',
-};
-
-const EVERY_AISLE = Object.keys(TONES) as Aisle[];
+import { aisleName, aisleTone, orderedAisles } from '@core/catalogue/aisle-tones';
 
 @Component({
   selector: 'app-welcome-aisles',
@@ -35,12 +23,11 @@ export class WelcomeAisles {
 
   protected readonly rows = computed(() => {
     const selected = this.selected();
-    const others = EVERY_AISLE.filter((aisle) => !selected.includes(aisle));
 
-    return [...selected, ...others].map((id, index) => ({
+    return orderedAisles(selected).map((id, index) => ({
       id,
-      tone: TONES[id],
-      name: AISLES[TONES[id]],
+      tone: aisleTone(id),
+      name: aisleName(id),
       on: index < selected.length,
       first: index === 0,
       last: index === selected.length - 1,
@@ -64,7 +51,7 @@ export class WelcomeAisles {
     const count = this.selected().length;
     const position = this.selected().indexOf(aisle) + 1;
     const atEnd = position === (step < 0 ? 1 : count);
-    this.moved.set({ name: AISLES[TONES[aisle]], position, count });
+    this.moved.set({ name: aisleName(aisle), position, count });
     this.#focus(aisle, step < 0 === atEnd ? 'down' : 'up');
   }
 

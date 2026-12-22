@@ -2,7 +2,7 @@ openapi: 3.0.3
 info:
   title: "Listo API"
   description: Contract-first API of Listo, a shared grocery list for a household.
-  version: 0.2.0
+  version: 0.3.0
 tags:
   - name: Session
     description: Who is signed in on this device
@@ -14,6 +14,10 @@ tags:
     description: The household and its members
   - name: Store
     description: The store and its aisles
+  - name: Catalogue
+    description: The articles the household knows
+  - name: List
+    description: The active shopping list
 paths:
   /session:
     get:
@@ -331,6 +335,298 @@ paths:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/Problem'
+  /store/aisles:
+    put:
+      tags: [Store]
+      operationId: orderAisles
+      summary: Replace the aisles of the store, in walking order
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StoreAisles'
+      responses:
+        '200':
+          description: The store with its new order
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Store'
+        '400':
+          description: The request is not valid
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '401':
+          description: Nobody is signed in
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: The session does not allow this request
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+  /articles:
+    get:
+      tags: [Catalogue]
+      operationId: listArticles
+      summary: Get the whole catalogue of the household, most used first
+      responses:
+        '200':
+          description: The articles
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Article'
+        '401':
+          description: Nobody is signed in
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: The session does not allow this request
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+  /list:
+    get:
+      tags: [List]
+      operationId: getList
+      summary: Get the active list of the household
+      responses:
+        '200':
+          description: The active list
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ShoppingList'
+        '401':
+          description: Nobody is signed in
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: The session does not allow this request
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+  /list/items:
+    post:
+      tags: [List]
+      operationId: addItem
+      summary: Add an article to the active list, once per mutation id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ItemAddition'
+      responses:
+        '200':
+          description: The list after the addition; repeating a mutation id changes nothing and answers the current state
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ListChange'
+        '400':
+          description: The request is not valid
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '401':
+          description: Nobody is signed in
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: The session does not allow this request
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: The article does not exist in the household (`article-not-found`)
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '422':
+          description: A new article has the name of an existing one (`article-exists`)
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+  /list/items/{itemId}:
+    patch:
+      tags: [List]
+      operationId: changeItem
+      summary: Set the quantity of an item
+      parameters:
+        - name: itemId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ItemQuantity'
+      responses:
+        '200':
+          description: The list after the change
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ListChange'
+        '400':
+          description: The request is not valid
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '401':
+          description: Nobody is signed in
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: The session does not allow this request
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: The item is not on the active list of the household (`item-not-found`)
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+    delete:
+      tags: [List]
+      operationId: removeItem
+      summary: Remove an item; an item that is not there changes nothing
+      parameters:
+        - name: itemId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: The list after the removal, without an item
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ListChange'
+        '401':
+          description: Nobody is signed in
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: The session does not allow this request
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+  /list/items/{itemId}/taken:
+    put:
+      tags: [List]
+      operationId: takeItem
+      summary: Take an item, or put it back
+      parameters:
+        - name: itemId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ItemTaken'
+      responses:
+        '200':
+          description: The list after the change
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ListChange'
+        '401':
+          description: Nobody is signed in
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: The session does not allow this request
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: The item is not on the active list of the household (`item-not-found`)
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+  /list/completion:
+    post:
+      tags: [List]
+      operationId: finishList
+      summary: Archive the list and open the next one with what is left
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ListCompletion'
+      responses:
+        '200':
+          description: The active list; when the given list is already archived, nothing changes
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ShoppingList'
+        '400':
+          description: The request is not valid
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '401':
+          description: Nobody is signed in
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: The session does not allow this request
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
 components:
   schemas:
     Session:
@@ -489,6 +785,12 @@ components:
           type: string
         aisles:
           $ref: '#/components/schemas/AisleOrder'
+    StoreAisles:
+      type: object
+      required: [aisles]
+      properties:
+        aisles:
+          $ref: '#/components/schemas/AisleOrder'
     AisleOrder:
       type: array
       description: The aisles of the store in walking order
@@ -500,10 +802,173 @@ components:
     Aisle:
       type: string
       enum: [fruits-vegetables, fresh, grocery, frozen, hygiene, bakery, drinks, cleaning]
+    Unit:
+      type: string
+      description: How an article is counted. A weight is in grams, a volume in centilitres.
+      enum: [piece, weight, volume, pack]
+    Quantity:
+      type: integer
+      format: int32
+      minimum: 1
+      maximum: 99999
+    Article:
+      type: object
+      required: [id, name, aisle, unit, usualQuantity, uses]
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        aisle:
+          $ref: '#/components/schemas/Aisle'
+        unit:
+          $ref: '#/components/schemas/Unit'
+        packWord:
+          type: string
+          description: The singular word of a pack, present when the unit is `pack`
+        usualQuantity:
+          $ref: '#/components/schemas/Quantity'
+        uses:
+          type: integer
+          format: int32
+          description: How many times it was added
+    ArticleCreation:
+      type: object
+      required: [name, aisle, unit]
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 60
+          pattern: '\S'
+        aisle:
+          $ref: '#/components/schemas/Aisle'
+        unit:
+          $ref: '#/components/schemas/Unit'
+    ShoppingList:
+      type: object
+      required: [id, revision, first, items]
+      properties:
+        id:
+          type: string
+          format: uuid
+        revision:
+          type: integer
+          format: int64
+          description: Grows by one with every change
+        first:
+          type: boolean
+          description: The household has never finished a list
+        startedAt:
+          type: string
+          format: date-time
+          description: When the first item was taken, absent while nothing is taken
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/ListItem'
+    ListItem:
+      type: object
+      required: [id, articleId, name, aisle, unit, quantity, addedBy, addedAt]
+      properties:
+        id:
+          type: string
+          format: uuid
+        articleId:
+          type: string
+          format: uuid
+        name:
+          type: string
+        aisle:
+          $ref: '#/components/schemas/Aisle'
+        unit:
+          $ref: '#/components/schemas/Unit'
+        packWord:
+          type: string
+        quantity:
+          $ref: '#/components/schemas/Quantity'
+        addedBy:
+          $ref: '#/components/schemas/Author'
+        addedAt:
+          type: string
+          format: date-time
+        takenBy:
+          $ref: '#/components/schemas/Author'
+        takenAt:
+          type: string
+          format: date-time
+    Author:
+      type: object
+      required: [id, firstName]
+      properties:
+        id:
+          type: string
+          format: uuid
+        firstName:
+          type: string
+    ListChange:
+      type: object
+      required: [listId, revision]
+      properties:
+        listId:
+          type: string
+          format: uuid
+        revision:
+          type: integer
+          format: int64
+        startedAt:
+          type: string
+          format: date-time
+        item:
+          $ref: '#/components/schemas/ListItem'
+    ItemAddition:
+      type: object
+      description: Exactly one of `articleId` and `article`
+      required: [mutationId, quantity]
+      properties:
+        mutationId:
+          type: string
+          format: uuid
+          description: Generated on the device, the same for every retry
+        articleId:
+          type: string
+          format: uuid
+        article:
+          $ref: '#/components/schemas/ArticleCreation'
+        quantity:
+          $ref: '#/components/schemas/Quantity'
+    ItemQuantity:
+      type: object
+      required: [quantity]
+      properties:
+        quantity:
+          $ref: '#/components/schemas/Quantity'
+    ItemTaken:
+      type: object
+      required: [taken]
+      properties:
+        taken:
+          type: boolean
+    ListCompletion:
+      type: object
+      required: [listId, forgottenItemIds]
+      properties:
+        listId:
+          type: string
+          format: uuid
+        forgottenItemIds:
+          type: array
+          description: Items left behind on purpose. Every other item still to take goes to the next list.
+          maxItems: 1000
+          uniqueItems: true
+          items:
+            type: string
+            format: uuid
     ErrorCode:
       type: string
       description: What a client words by itself
-      enum: [enrolment-link-unusable, passkey-missing, recovery-code-refused, last-passkey, household-exists]
+      enum: [enrolment-link-unusable, passkey-missing, recovery-code-refused, last-passkey, household-exists, article-not-found, article-exists, item-not-found]
     Problem:
       type: object
       description: Problem detail (RFC 9457)
