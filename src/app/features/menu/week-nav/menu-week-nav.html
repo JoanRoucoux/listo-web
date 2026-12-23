@@ -1,0 +1,17 @@
+<button
+  icon="chevron-left"
+  type="button"
+  ui-icon-button
+  [attr.aria-label]="'menu.previous' | transloco: { week: previous() }"
+  [label]="'menu.previous' | transloco: { week: previous() }"
+  (click)="moved.emit(-1)"
+></button>
+<p aria-live="polite" class="type-item m-0 min-w-0 flex-1 text-center">{{ heading() }}</p>
+<button
+  icon="chevron-right"
+  type="button"
+  ui-icon-button
+  [attr.aria-label]="'menu.next' | transloco: { week: next() }"
+  [label]="'menu.next' | transloco: { week: next() }"
+  (click)="moved.emit(1)"
+></button>

@@ -8,10 +8,10 @@ import { UiIconButton } from '@joanroucoux/listo-ui/icon-button';
 import { TranslocoPipe } from '@jsverse/transloco';
 
 import type { Aisle, Recipe } from '@core/api-client/listoAPI.schemas';
+import { groupByAisle } from '@core/recipes/ingredient-groups';
 import { ingredientCount, minutesLabel } from '@core/recipes/measure-format';
 
 import { RECIPES_PATHS } from '../../contract/recipes-paths';
-import { groupByAisle } from '../../ingredient-groups';
 
 @Component({
   selector: 'app-recipe-card',

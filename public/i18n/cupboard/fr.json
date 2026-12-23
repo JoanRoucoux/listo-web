@@ -1,5 +1,10 @@
 {
   "eyebrow": "Vérifier le placard",
+  "menu": {
+    "title": "Menu de la semaine",
+    "recipes": "Recettes du menu",
+    "times": "{{name}} ×{{meals}} repas"
+  },
   "added": "Sur la liste",
   "portions": "Portions",
   "less": "Une portion de moins",

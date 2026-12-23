@@ -7,9 +7,9 @@ import { UiListRow } from '@joanroucoux/listo-ui/list-row';
 import { TranslocoPipe } from '@jsverse/transloco';
 
 import type { Aisle } from '@core/api-client/listoAPI.schemas';
+import { groupByAisle } from '@core/recipes/ingredient-groups';
 import { amountLabel } from '@core/recipes/measure-format';
 
-import { groupByAisle } from '../../ingredient-groups';
 import { type DraftIngredient, MAX_INGREDIENTS } from '../../recipe-draft';
 
 type Row = { key: string; name: string; amount: string; ingredient: DraftIngredient };

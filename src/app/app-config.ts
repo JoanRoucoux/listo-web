@@ -11,6 +11,7 @@ import {
 import { AppTitleStrategy } from '@core/i18n/title-strategy';
 import { provideTranslocoGlobal } from '@core/i18n/transloco-provider';
 import { errorHandlerInterceptor } from '@core/interceptors/error-handler-interceptor';
+import { provideMenu } from '@core/menu/menu-provider';
 import { navigationErrorHandler } from '@core/navigation-error-page/navigation-error-handler';
 import { providePwa } from '@core/pwa/pwa-provider';
 import { RecipeReuseStrategy } from '@core/recipes/recipe-reuse-strategy';
@@ -37,6 +38,7 @@ export const appConfig: ApplicationConfig = {
     providePwa(),
     provideCurrentStore(),
     provideRecipes(),
+    provideMenu(),
     provideTheme(),
     { provide: TitleStrategy, useExisting: AppTitleStrategy },
     { provide: RouteReuseStrategy, useClass: RecipeReuseStrategy },

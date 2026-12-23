@@ -20,6 +20,7 @@ import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 
 import type { Recipe } from '@core/api-client/listoAPI.schemas';
 import { RecipeCupboard } from '@core/cupboard-sheet/recipe/recipe-cupboard';
+import { RECIPE_FILTERS, type RecipeFilter, matchesRecipe } from '@core/recipes/recipe-search';
 import { RecipesStore } from '@core/recipes/recipes-store';
 import { followSession } from '@core/session/follow-session';
 import { SessionStore } from '@core/session/session-store';
@@ -30,7 +31,6 @@ import { TabBar } from '@core/tab-bar/tab-bar';
 import { RECIPES_PATHS } from '../contract/recipes-paths';
 import { RecipesUnreachable } from '../unreachable/recipes-unreachable';
 import { RecipeCard } from './card/recipe-card';
-import { RECIPE_FILTERS, type RecipeFilter, matchesRecipe } from './recipe-search';
 
 type Entry = { recipe: Recipe; left?: number };
 

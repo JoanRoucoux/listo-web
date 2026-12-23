@@ -48,6 +48,8 @@ type Setup = {
   fromDetail?: boolean;
   failing?: boolean;
   ringing?: { text: string; number: number };
+  meal?: string;
+  fromMenu?: boolean;
 };
 
 export const open = async ({
@@ -56,6 +58,8 @@ export const open = async ({
   fromDetail = false,
   failing = false,
   ringing,
+  meal,
+  fromMenu = false,
 }: Setup = {}): Promise<Awaited<ReturnType<typeof render<RecipeCookPage>>>> => {
   api = fakeApi();
   api.on('GET /api/recipes', { body: recipes });
@@ -97,6 +101,7 @@ export const open = async ({
             paramMap: convertToParamMap({ recipeId: 'curry' }),
             queryParamMap: convertToParamMap({
               ...(servings ? { servings } : {}),
+              ...(meal ? { meal } : {}),
               timer: inject(KitchenTimers).all()[0]?.id,
             }),
           },
@@ -105,7 +110,7 @@ export const open = async ({
     ],
   });
   const location = TestBed.inject(Location);
-  vi.spyOn(location, 'getState').mockReturnValue({ fromDetail });
+  vi.spyOn(location, 'getState').mockReturnValue({ fromDetail, fromMenu });
   vi.spyOn(location, 'back').mockReturnValue();
   navigate = vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
   TestBed.tick();

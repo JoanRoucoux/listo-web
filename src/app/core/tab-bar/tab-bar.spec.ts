@@ -8,10 +8,11 @@ import french from '../../../../public/i18n/fr.json';
 import { TabBar } from './tab-bar';
 
 describe('TabBar', () => {
-  it.each<['list' | 'recipes', string, string]>([
-    ['list', 'Liste', 'Recettes'],
-    ['recipes', 'Recettes', 'Liste'],
-  ])('should lead to the list and the recipes, %s being the current one', async (current, here, there) => {
+  it.each<['list' | 'recipes' | 'menu', string]>([
+    ['list', 'Liste'],
+    ['recipes', 'Recettes'],
+    ['menu', 'Menu'],
+  ])('should lead to the list, the recipes and the menu, %s being the current one', async (current, here) => {
     await render(TabBar, {
       imports: [getTranslocoTestingModule({ langs: { fr: french } })],
       providers: [provideRouter([])],
@@ -19,9 +20,8 @@ describe('TabBar', () => {
     });
 
     expect(screen.getByRole('navigation', { name: 'Sections' })).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Liste' })).toHaveAttribute('href', '/');
-    expect(screen.getByRole('link', { name: 'Recettes' })).toHaveAttribute('href', '/recipes');
+    expect(screen.getAllByRole('link').map((link) => link.getAttribute('href'))).toEqual(['/', '/recipes', '/menu']);
     expect(screen.getByRole('link', { name: here })).toHaveAttribute('aria-current', 'page');
-    expect(screen.getByRole('link', { name: there })).not.toHaveAttribute('aria-current');
+    expect(screen.getAllByRole('link', { current: 'page' })).toHaveLength(1);
   });
 });

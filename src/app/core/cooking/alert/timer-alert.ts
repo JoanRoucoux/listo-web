@@ -41,9 +41,9 @@ export class TimerAlert {
   protected readonly stopped = this.#timers.stopped;
   protected readonly covering = computed(() => this.#shownUndos.count() > 0);
 
-  protected see({ id, recipeId, servings }: KitchenTimer): void {
+  protected see({ id, recipeId, servings, mealId }: KitchenTimer): void {
     void this.#router.navigate([RECIPES_PATHS.cook(recipeId)], {
-      queryParams: { servings, [RECIPES_PATHS.timerParam]: id },
+      queryParams: { servings, [RECIPES_PATHS.timerParam]: id, [RECIPES_PATHS.mealParam]: mealId },
     });
   }
 

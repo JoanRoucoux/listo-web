@@ -2,7 +2,8 @@
   "tabs": {
     "label": "Sections",
     "list": "Liste",
-    "recipes": "Recettes"
+    "recipes": "Recettes",
+    "menu": "Menu"
   },
   "pageTitle": {
     "list": "Liste",
@@ -21,7 +22,8 @@
     "newRecipe": "Nouvelle recette",
     "editRecipe": "Modifier la recette",
     "cooking": "Cuisine",
-    "articles": "Vos articles"
+    "articles": "Vos articles",
+    "menu": "Menu"
   },
   "notFound": {
     "title": "Page introuvable",

@@ -14,19 +14,17 @@ import {
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
 
-import { UiAisleTag } from '@joanroucoux/listo-ui/aisle-tag';
 import { UiAlert } from '@joanroucoux/listo-ui/alert';
 import { UiButton } from '@joanroucoux/listo-ui/button';
-import { UiCard } from '@joanroucoux/listo-ui/card';
-import { UiCheck } from '@joanroucoux/listo-ui/check';
 import { UiSheet, UiSheetActions } from '@joanroucoux/listo-ui/sheet';
 import { UiStepper } from '@joanroucoux/listo-ui/stepper';
 import { TranslocoPipe } from '@jsverse/transloco';
 
-import type { ListRecipeDraft } from '@core/api-client/listoAPI.schemas';
+import type { Aisle, ListRecipeDraft } from '@core/api-client/listoAPI.schemas';
 import { aisleTone } from '@core/catalogue/aisle-tones';
 import { boughtRange, formatQuantity } from '@core/catalogue/quantity-format';
 import { UpdateHoldDirective } from '@core/pwa/update-hold-directive';
+import { groupByAisle } from '@core/recipes/ingredient-groups';
 import { type CupboardLine, MOST, alreadyOn, splitQuantity } from '@core/shopping-list/cupboard';
 import { listedRecipes } from '@core/shopping-list/listed-recipes';
 
@@ -34,6 +32,7 @@ import { LIST_PATHS } from '@features/list/contract/list-paths';
 
 import { CupboardSheetStore } from './cupboard-sheet-store';
 import { CupboardDone } from './done/cupboard-done';
+import { CupboardLines } from './lines/cupboard-lines';
 
 type Edit = { base: number; quantity: number };
 
@@ -41,13 +40,11 @@ type Edit = { base: number; quantity: number };
   selector: 'app-cupboard-sheet',
   imports: [
     CupboardDone,
+    CupboardLines,
     RouterLink,
     TranslocoPipe,
-    UiAisleTag,
     UiAlert,
     UiButton,
-    UiCard,
-    UiCheck,
     UiSheet,
     UiSheetActions,
     UiStepper,
@@ -67,7 +64,12 @@ export class CupboardSheet {
   readonly lines = input.required<readonly CupboardLine[]>();
   readonly recipes = input.required<ListRecipeDraft[]>();
   readonly servings = model<number>();
+  readonly aisles = input<readonly Aisle[]>();
+  readonly names = input<ReadonlyMap<string, string>>(new Map());
+  readonly chips = input<readonly string[]>([]);
+  readonly chipsLabel = input<string>();
 
+  readonly added = output<void>();
   readonly closed = output<void>();
 
   protected readonly listPath = LIST_PATHS.home;
@@ -118,6 +120,22 @@ export class CupboardSheet {
     });
     const onList = listedRecipes(list).filter(({ recipeId }) => recipeIds.includes(recipeId));
     return { rows, servings: this.servings(), replaces: onList.length };
+  });
+
+  protected readonly groups = computed(() => {
+    const aisles = this.aisles();
+    const names = this.names();
+    return (
+      aisles &&
+      groupByAisle(
+        this.view().rows.map((row) => ({
+          ...row,
+          aisle: row.line.aisle,
+          from: row.line.needs.flatMap(({ recipeId }) => names.get(recipeId!)!).join(', '),
+        })),
+        aisles,
+      )
+    );
   });
 
   protected readonly summary = computed(() => {
@@ -186,6 +204,8 @@ export class CupboardSheet {
         this.#frozen.set(undefined);
       }
       this.#focusAction();
+    } else {
+      this.added.emit();
     }
   }
 

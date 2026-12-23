@@ -32,6 +32,7 @@ import { ListAddBar } from './add-bar/list-add-bar';
 import { ListCourseBanner } from './banner/list-course-banner';
 import { ListFinishDialog } from './finish-dialog/list-finish-dialog';
 import { ListHeader } from './header/list-header';
+import { ListLinks } from './links/list-links';
 import { ListNews } from './news/list-news';
 import { ListOffline } from './offline/list-offline';
 import { ListPresence } from './presence/list-presence';
@@ -51,6 +52,7 @@ const ROWS = 'button[ui-item-row]';
     TabBar,
     ListAddBar,
     ListHeader,
+    ListLinks,
     ListNews,
     ListOffline,
     ListPresence,

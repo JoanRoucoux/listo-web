@@ -1,0 +1,51 @@
+@if (chips().length) {
+  <ul class="mt-3 flex list-none flex-wrap gap-2 p-0" [attr.aria-label]="chipsLabel()">
+    @for (chip of chips(); track $index) {
+      <li class="max-w-full">
+        <ui-tag class="max-w-full wrap-anywhere" tone="ink" [wrap]="true">{{ chip }}</ui-tag>
+      </li>
+    }
+  </ul>
+}
+@if (groups(); as bands) {
+  <div class="mt-4 flex flex-col gap-4">
+    @for (band of bands; track band.aisle) {
+      <ui-aisle-band [aisle]="band.tone" [aisleName]="band.name">
+        <ul class="list-none p-0">
+          @for (row of band.items; track row.articleId) {
+            <li class="border-dashed border-(--rule) not-first:border-t-2">
+              <app-cupboard-row
+                [editing]="editing() === row.articleId"
+                [from]="row.from"
+                [grouped]="true"
+                [most]="most()"
+                [row]="row"
+                (changed)="changed.emit({ line: row.line, quantity: $event })"
+                (edited)="edited.emit(row.articleId)"
+                (toggled)="toggled.emit({ articleId: row.articleId, ticked: !row.ticked })"
+              />
+            </li>
+          }
+        </ul>
+      </ui-aisle-band>
+    }
+  </div>
+} @else {
+  <div class="mt-4" padding="none" ui-card>
+    <ul class="list-none p-0">
+      @for (row of rows(); track row.articleId) {
+        <li class="border-dashed border-(--rule) not-first:border-t-2">
+          <app-cupboard-row
+            [editing]="editing() === row.articleId"
+            [grouped]="false"
+            [most]="most()"
+            [row]="row"
+            (changed)="changed.emit({ line: row.line, quantity: $event })"
+            (edited)="edited.emit(row.articleId)"
+            (toggled)="toggled.emit({ articleId: row.articleId, ticked: !row.ticked })"
+          />
+        </li>
+      }
+    </ul>
+  </div>
+}

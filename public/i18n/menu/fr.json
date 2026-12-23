@@ -1,0 +1,88 @@
+{
+  "title": "Menu",
+  "previous": "Semaine précédente : {{week}}",
+  "next": "Semaine suivante : {{week}}",
+  "reuse": "Reprendre une semaine",
+  "noon": "Midi",
+  "evening": "Soir",
+  "choose": "Choisir une recette",
+  "chooseFor": "Choisir une recette pour {{when}}",
+  "nothing": "Rien de prévu",
+  "leftovers": "Restes",
+  "tonight": "Ce soir",
+  "thisNoon": "Ce midi",
+  "cooked": "Cuisiné",
+  "cook": "Cuisiner",
+  "cookLabel": "Cuisiner {{name}}, {{when}}",
+  "didCook": "J’ai cuisiné",
+  "didCookLabel": "J’ai cuisiné {{name}}, {{when}}",
+  "remove": "Retirer {{name}}, {{when}}",
+  "removeLeftovers": "Retirer les restes de « {{name}} », {{when}}",
+  "meals": "Nombre de repas, {{when}}",
+  "less": "Un repas de moins, {{when}}",
+  "more": "Un repas de plus, {{when}}",
+  "unit": "repas",
+  "times": " × {{count}} repas",
+  "blocked": {
+    "taken": "Le créneau suivant est déjà pris.",
+    "sunday": "La semaine s’arrête là : rien après dimanche soir."
+  },
+  "removed": "Recette supprimée : elle ne se cuisine plus et ne va plus sur la liste.",
+  "redo": {
+    "title": "À refaire",
+    "touch": "Pas cuisinées depuis un moment. Touchez-en une pour la placer sur le premier soir libre.",
+    "pointer": "Pas cuisinées depuis un moment. Cliquez sur l’une d’elles pour la placer sur le premier soir libre.",
+    "place": "{{name}}, {{ago}} : placer {{when}}",
+    "full": "Aucun soir libre cette semaine."
+  },
+  "send": {
+    "action": "Mettre le menu sur la liste",
+    "one": "1 article",
+    "many": "{{count}} articles",
+    "leftovers": "Les restes comptent : les quantités sont prévues pour tous les repas.",
+    "hint": "Vous décochez d’abord ce que vous avez déjà, le reste s’ajoute à la liste {{store}}.",
+    "removed": "Les recettes supprimées ne sont pas ajoutées.",
+    "done": "Sur la liste",
+    "see": "Voir la liste"
+  },
+  "offline": "Hors connexion",
+  "empty": "Aucune recette pour l’instant.",
+  "emptyHint": "Ajoutez-en une pour composer le menu.",
+  "newRecipe": "Nouvelle recette",
+  "unreachable": "Listo ne répond pas. Réessayez dans un instant.",
+  "notKept": "Cette semaine n’est pas enregistrée sur ce téléphone.",
+  "retry": "Réessayer",
+  "failure": {
+    "offline": "Hors connexion, réessayez plus tard.",
+    "unreachable": "Listo ne répond pas. Réessayez dans un instant.",
+    "slot": "Ce créneau vient d’être pris. Le menu est à jour.",
+    "meal": "Ce repas a été retiré sur un autre appareil.",
+    "recipe": "Cette recette a été supprimée sur un autre appareil.",
+    "refused": "Le menu n’a pas pu être changé."
+  },
+  "said": {
+    "added": "Au menu, {{when}} : {{name}}.",
+    "removed": "Retiré du menu : {{name}}, {{when}}.",
+    "cooked": "Noté comme cuisiné : {{name}}, {{when}}.",
+    "copiedOne": "1 recette reprise.",
+    "copiedMany": "{{count}} recettes reprises.",
+    "copiedNone": "Aucune recette ajoutée : elles sont déjà prévues ou aucun soir n’est libre."
+  },
+  "pick": {
+    "title": "Choisir une recette",
+    "search": "Chercher une recette",
+    "clear": "Effacer",
+    "none": "Aucune recette ne correspond.",
+    "recipes": "Recettes",
+    "meals": "Pour combien de repas ?",
+    "taken": "Ce créneau vient d’être pris.",
+    "cancel": "Annuler"
+  },
+  "weeks": {
+    "title": "Reprendre une semaine",
+    "target": "Pour la {{week}}",
+    "hint": "Les recettes remplissent les soirs libres, dans l’ordre. Ce qui est déjà prévu reste en place.",
+    "none": "Aucune semaine à reprendre pour l’instant.",
+    "cancel": "Annuler"
+  }
+}

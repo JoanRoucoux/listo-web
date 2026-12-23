@@ -9,6 +9,7 @@ export const RECIPES_PATHS = {
   editSegment: EDIT_SEGMENT,
   cookSegment: COOK_SEGMENT,
   timerParam: 'timer',
+  mealParam: 'meal',
   home: `/${SEGMENT}`,
   create: `/${SEGMENT}/${CREATE_SEGMENT}`,
   detail: (recipeId: string): string => `/${SEGMENT}/${recipeId}`,

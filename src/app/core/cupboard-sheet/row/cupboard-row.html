@@ -1,0 +1,56 @@
+<div class="flex min-h-(--row) items-stretch">
+  <button
+    class="box-border flex min-h-(--row) min-w-0 flex-1 cursor-pointer items-center gap-3 border-0 bg-transparent py-2 pr-2 pl-3 text-left text-(--ink) focus-visible:outline-offset-[-3px]"
+    type="button"
+    [attr.aria-pressed]="row().ticked"
+    (click)="toggled.emit()"
+  >
+    <span ui-check [checked]="row().ticked"></span>
+    <span class="flex min-w-0 flex-1 flex-col gap-1">
+      <span class="type-item wrap-anywhere" [class.text-(--muted)]="!row().ticked">{{ row().name }}</span>
+      @if (!grouped()) {
+        <ui-aisle-tag variant="dot" [aisle]="row().tone" />
+      }
+      @if (from()) {
+        <span class="type-small text-(--muted)">{{ from() }}</span>
+      }
+      @if (row().note; as note) {
+        <span class="type-small text-(--muted)">{{ note.key | transloco: note.params }}</span>
+      }
+    </span>
+  </button>
+  <button
+    class="type-button-s mr-3 box-border grid h-(--control) min-w-16 flex-none cursor-pointer place-items-center self-center rounded-(--radius-tile) border-0 px-3 whitespace-nowrap tabular-nums disabled:cursor-default disabled:text-(--muted) disabled:line-through"
+    type="button"
+    [attr.aria-expanded]="editing()"
+    [attr.aria-label]="'cupboard.amountOf' | transloco: { name: row().name, quantity: row().amount }"
+    [class]="
+      editing()
+        ? 'bg-(--ink) text-(--paper)'
+        : row().ticked
+          ? 'bg-transparent text-(--ink) shadow-(--outline)'
+          : 'bg-transparent'
+    "
+    [disabled]="!row().ticked"
+    (click)="edited.emit()"
+  >
+    {{ row().amount }}
+  </button>
+</div>
+@if (editing()) {
+  <div class="rise mx-3 mb-3 flex flex-col gap-2 rounded-(--radius-tile) bg-(--paper-2) px-3 py-2">
+    <span class="type-meta">{{ 'cupboard.amount' | transloco }}</span>
+    <ui-stepper
+      [block]="true"
+      [decrementLabel]="'cupboard.lower' | transloco"
+      [format]="row().format"
+      [incrementLabel]="'cupboard.higher' | transloco"
+      [label]="'cupboard.stepper' | transloco: { name: row().name }"
+      [max]="most()"
+      [min]="row().range.min"
+      [step]="row().range.step"
+      [value]="row().quantity"
+      (valueChange)="changed.emit($event!)"
+    />
+  </div>
+}
