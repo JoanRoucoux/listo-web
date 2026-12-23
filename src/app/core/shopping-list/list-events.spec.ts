@@ -96,6 +96,30 @@ describe('ListEvents', () => {
     expect(streams.all[0]!.readyState).toBe(2);
   });
 
+  it('should reopen the stream when the network is back, even one that survived', () => {
+    start();
+    streams.last().open();
+
+    window.dispatchEvent(new Event('online'));
+    streams.last().open();
+
+    expect(streams.all).toHaveLength(2);
+    expect(streams.all[0]!.readyState).toBe(2);
+    expect(signals).toEqual([{ kind: 'opened' }, { kind: 'opened' }]);
+  });
+
+  it('should open nothing on a network change while the page is hidden or the session over', () => {
+    start();
+
+    show('hidden');
+    window.dispatchEvent(new Event('online'));
+    status.set('signed-out');
+    show('visible');
+    window.dispatchEvent(new Event('online'));
+
+    expect(streams.all).toHaveLength(1);
+  });
+
   it('should let the browser reconnect a cut stream', () => {
     start();
     streams.last().open();

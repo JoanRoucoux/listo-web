@@ -42,10 +42,17 @@ export class ListEvents {
       .pipe(takeUntilDestroyed())
       .subscribe(() => this.#visible.set(this.#document.visibilityState === 'visible'));
 
+    fromEvent(this.#document.defaultView!, 'online')
+      .pipe(takeUntilDestroyed())
+      .subscribe(() => this.#reopen());
+
     effect((onCleanup) => {
       if (this.#wanted() && typeof EventSource !== 'undefined') {
         untracked(() => this.#open());
-        onCleanup(() => this.#close());
+        onCleanup(() => {
+          this.#close();
+          this.#source = undefined;
+        });
       }
     });
   }
@@ -73,10 +80,14 @@ export class ListEvents {
 
   #heard(): void {
     clearTimeout(this.#silence);
-    this.#silence = setTimeout(() => {
+    this.#silence = setTimeout(() => this.#reopen(), SILENCE_MS);
+  }
+
+  #reopen(): void {
+    if (this.#source) {
       this.#close();
       this.#open();
-    }, SILENCE_MS);
+    }
   }
 
   #refused(): void {
