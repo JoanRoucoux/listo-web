@@ -10,7 +10,7 @@ import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 
 import type { ListItem } from '@core/api-client/listoAPI.schemas';
 import { aisleName, aisleTone } from '@core/catalogue/aisle-tones';
-import { findByName, tidyName } from '@core/catalogue/article-search';
+import { newArticleName, tidyName } from '@core/catalogue/article-search';
 import { formatQuantity } from '@core/catalogue/quantity-format';
 import { followSession } from '@core/session/follow-session';
 import type { AddRequest } from '@core/shopping-list/pending-writes';
@@ -71,9 +71,7 @@ export class ListAddPage {
   protected readonly typed = computed(() => this.query().trim());
   protected readonly name = computed(() => tidyName(this.query()));
   protected readonly matches = computed(() => this.#store.search(this.query()));
-  protected readonly newName = computed(() =>
-    this.loaded() && !findByName(this.#store.articles(), this.query()) ? this.name() : undefined,
-  );
+  protected readonly newName = computed(() => newArticleName(this.#store.articles(), this.query()));
 
   constructor() {
     followSession();

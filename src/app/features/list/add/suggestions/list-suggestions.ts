@@ -10,6 +10,7 @@ import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 
 import type { Article, ListItem } from '@core/api-client/listoAPI.schemas';
 import { aisleTone } from '@core/catalogue/aisle-tones';
+import { ArticleMatchName } from '@core/catalogue/article-match-name/article-match-name';
 import type { ArticleMatch } from '@core/catalogue/article-search';
 import { formatQuantity } from '@core/catalogue/quantity-format';
 
@@ -21,7 +22,17 @@ export type Addition = { article: Article; quantity: number };
 
 @Component({
   selector: 'app-list-suggestions',
-  imports: [ListQuantityPicker, TranslocoPipe, UiAisleTag, UiButton, UiCard, UiIconButton, UiListRow, UiTag],
+  imports: [
+    ArticleMatchName,
+    ListQuantityPicker,
+    TranslocoPipe,
+    UiAisleTag,
+    UiButton,
+    UiCard,
+    UiIconButton,
+    UiListRow,
+    UiTag,
+  ],
   templateUrl: './list-suggestions.html',
   host: { class: 'block' },
 })

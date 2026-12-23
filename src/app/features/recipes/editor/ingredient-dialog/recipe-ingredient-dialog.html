@@ -1,0 +1,96 @@
+<ui-sheet
+  [closeLabel]="'recipes.leave.close' | transloco"
+  [dismissible]="!held()"
+  [open]="!asking()"
+  [title]="chosen()?.name ?? ('recipes.ingredient.add' | transloco)"
+  (closed)="close()"
+>
+  @if (chosen(); as current) {
+    @if (!current.articleId) {
+      <p class="type-label mt-4 mb-3">{{ 'recipes.ingredient.aisle' | transloco }}</p>
+      <app-aisle-choice [aisle]="aisle()" [order]="aisleOrder()" (aisleChange)="aisle.set($event)" />
+    }
+    <p class="type-label mt-4 mb-3" id="recipe-measure">{{ 'recipes.ingredient.measure' | transloco }}</p>
+    <ui-segmented
+      labelledBy="recipe-measure"
+      layout="pills"
+      [options]="measures"
+      [value]="kind()"
+      (valueChange)="measure($event)"
+    />
+    <div class="mt-5 mb-4">
+      @if (typed()) {
+        <ui-field
+          [error]="amount() === undefined ? ('recipes.ingredient.badAmount' | transloco) : undefined"
+          [label]="(kind() === 'volume' ? 'recipes.ingredient.centilitres' : 'recipes.ingredient.grams') | transloco"
+          [showLabel]="true"
+        >
+          <input autocomplete="off" inputmode="decimal" ui-input [value]="text()" (input)="type($event)" />
+        </ui-field>
+      } @else if (kind() !== 'taste') {
+        <ui-stepper
+          [block]="true"
+          [decrementLabel]="'recipes.ingredient.less' | transloco"
+          [format]="format()"
+          [incrementLabel]="'recipes.ingredient.more' | transloco"
+          [label]="'recipes.ingredient.amount' | transloco"
+          [max]="99999"
+          [min]="0.25"
+          [step]="0.25"
+          [value]="count()"
+          (valueChange)="step($event!)"
+        />
+      }
+    </div>
+  } @else {
+    <ui-field class="mt-4" icon="search" [label]="'recipes.ingredient.search' | transloco">
+      <input autocomplete="off" ui-input [maxLength]="maxName" [value]="query()" (input)="search($event)" />
+    </ui-field>
+    @if (!query().trim()) {
+      <p class="type-body mt-4 mb-6 text-(--muted)">{{ 'recipes.ingredient.blank' | transloco }}</p>
+    }
+    @if (matches().length || newName()) {
+      <div class="mt-4 mb-6" padding="none" ui-card>
+        @for (match of matches(); track match.article.id) {
+          <button
+            class="box-border flex min-h-(--row) w-full cursor-pointer flex-col items-start justify-center gap-1 border-0 bg-transparent px-4 py-2 text-left text-(--ink)"
+            type="button"
+            [class.border-(--rule)]="!$first"
+            [class.border-dashed]="!$first"
+            [class.border-t-2]="!$first"
+            (click)="pick(match.article)"
+          >
+            <app-article-match-name [match]="match" />
+            <ui-aisle-tag variant="dot" [aisle]="match.tone" />
+          </button>
+        }
+        @if (newName(); as name) {
+          <button
+            icon="plus"
+            type="button"
+            ui-list-row
+            [description]="'recipes.ingredient.unknown' | transloco"
+            [label]="'recipes.ingredient.create' | transloco: { name }"
+            [separator]="matches().length > 0"
+            (click)="create(name)"
+          >
+            <ng-container />
+          </button>
+        }
+      </div>
+    }
+  }
+  @if (chosen()) {
+    <button type="button" ui-button uiSheetActions [block]="true" [disabled]="!ready()" (click)="keep()">
+      {{ 'recipes.ingredient.save' | transloco }}
+    </button>
+  }
+  @if (ingredient()) {
+    <button type="button" ui-button uiSheetActions variant="danger" [block]="true" (click)="removed.emit()">
+      {{ 'recipes.ingredient.remove' | transloco }}
+    </button>
+  }
+</ui-sheet>
+@if (asking()) {
+  <app-recipe-discard-dialog (answered)="answered($event)" />
+}

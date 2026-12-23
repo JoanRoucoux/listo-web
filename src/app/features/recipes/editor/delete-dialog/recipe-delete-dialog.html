@@ -1,0 +1,35 @@
+<ui-sheet
+  appUpdateHold
+  [closeLabel]="'recipes.leave.close' | transloco"
+  [dismissible]="!pending()"
+  [open]="true"
+  [title]="'recipes.delete.title' | transloco"
+  (closed)="closed.emit()"
+>
+  <p class="type-body mt-3 mb-6">{{ 'recipes.delete.text' | transloco }}</p>
+  @if (failure(); as reason) {
+    <ui-alert class="mb-3">{{ 'recipes.failure.' + reason | transloco }}</ui-alert>
+  }
+  <button
+    type="button"
+    ui-button
+    uiSheetActions
+    variant="danger"
+    [block]="true"
+    [disabled]="pending()"
+    (click)="confirm()"
+  >
+    {{ 'recipes.delete.confirm' | transloco }}
+  </button>
+  <button
+    type="button"
+    ui-button
+    uiSheetActions
+    variant="secondary"
+    [block]="true"
+    [disabled]="pending()"
+    (click)="closed.emit()"
+  >
+    {{ 'recipes.delete.cancel' | transloco }}
+  </button>
+</ui-sheet>

@@ -1,4 +1,9 @@
 {
+  "tabs": {
+    "label": "Sections",
+    "list": "Liste",
+    "recipes": "Recettes"
+  },
   "pageTitle": {
     "list": "Liste",
     "notFound": "Page introuvable",
@@ -10,7 +15,11 @@
     "install": "Installer l’app",
     "account": "Compte",
     "add": "Ajouter un article",
-    "store": "Magasin"
+    "store": "Magasin",
+    "recipes": "Recettes",
+    "recipe": "Recette",
+    "newRecipe": "Nouvelle recette",
+    "editRecipe": "Modifier la recette"
   },
   "notFound": {
     "title": "Page introuvable",

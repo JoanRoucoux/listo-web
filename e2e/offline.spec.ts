@@ -4,6 +4,7 @@ import { expect, test } from './fixtures/base-test';
 import { takeControl, waitForPrefetch } from './fixtures/build';
 import { member } from './fixtures/listo-api';
 import { shopping } from './fixtures/listo-list';
+import { cookbook } from './fixtures/listo-recipes';
 import { type ListoServer, serveListo } from './fixtures/listo-server';
 
 test.skip(!process.env['E2E_BASE_URL'], 'needs the built image');
@@ -16,7 +17,7 @@ let server: ListoServer;
 
 test.beforeEach(async ({ request }) => {
   const api = member();
-  api.list = shopping();
+  Object.assign(api, { list: shopping(), recipes: cookbook() });
   server = await serveListo(request, api);
 });
 
@@ -111,6 +112,21 @@ const slowStorage = (page: Page): Promise<void> =>
       return request;
     };
   });
+
+test('reads the kept recipes offline through a restart', async ({ page, context }) => {
+  await install(page);
+  await expect
+    .poll(async () => Object.keys(await kept(page)).filter((key) => key.endsWith('/recipes')))
+    .toHaveLength(1);
+  cut();
+  await page.close();
+
+  const reopened = await context.newPage();
+  await reopened.goto(`${server.url}/recipes`);
+  await reopened.getByRole('link', { name: /Curry de pois chiches/ }).tap();
+
+  await expect(reopened.getByText('Faire revenir les oignons.')).toBeVisible();
+});
 
 test('shows the kept list while the session is still unanswered', async ({ page, context }) => {
   await install(page);

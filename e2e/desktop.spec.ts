@@ -4,13 +4,14 @@ import { expectNoAccessibilityViolations } from './fixtures/accessibility';
 import { expect, test } from './fixtures/base-test';
 import { type ListoApi, addShop, member, mockListoApi } from './fixtures/listo-api';
 import { SAM, shopping } from './fixtures/listo-list';
+import { cookbook } from './fixtures/listo-recipes';
 import { emit } from './fixtures/listo-stream';
 
 test.use({ serviceWorkers: 'block', contextOptions: { reducedMotion: 'reduce' } });
 
-const openList = async (page: Page): Promise<ListoApi> => {
+const openList = async (page: Page, recipes = member().recipes): Promise<ListoApi> => {
   const api = member();
-  api.list = shopping();
+  Object.assign(api, { list: shopping(), recipes });
   await mockListoApi(page, api);
   await page.goto('/');
   await expect(page.getByText(/cliquez sur un article pour le prendre/)).toBeVisible();
@@ -165,4 +166,48 @@ test('switches, adds and renames a store with the keyboard alone', async ({ page
   await page.keyboard.press('Enter');
   await expect(page.getByRole('heading', { level: 1, name: 'Carrefour' })).toBeVisible();
   await expect(page.getByRole('button', { name: /^Nom du magasin\s*Carrefour$/ })).toBeFocused();
+});
+
+test('keeps the recipes in the reading column and writes one with the keyboard alone', async ({ page }) => {
+  await openList(page, cookbook());
+  const tabs = page.getByRole('navigation', { name: 'Sections' });
+
+  await tabTo(page, tabs.getByRole('link', { name: 'Recettes' }));
+  expect((await tabs.boundingBox())!.width).toBeLessThanOrEqual(448);
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('heading', { level: 1, name: 'Recettes' })).toBeVisible();
+  expect((await page.getByRole('link', { name: /Curry/ }).boundingBox())!.width).toBeLessThanOrEqual(448);
+  await expectNoAccessibilityViolations(page);
+
+  await tabTo(page, page.getByRole('link', { name: 'Nouvelle' }));
+  await page.keyboard.press('Enter');
+  await tabTo(page, page.getByRole('radio', { name: 'Depuis un lien' }));
+  await page.keyboard.press('ArrowRight');
+  await tabTo(page, page.getByRole('textbox', { name: 'Nom de la recette' }));
+  await page.keyboard.type('Soupe');
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('heading', { level: 1, name: 'Nouvelle recette' })).toBeFocused();
+  await expect(page.getByText(/Touchez|touchez/)).toBeHidden();
+
+  await tabTo(page, page.getByRole('button', { name: 'Ajouter un ingrédient' }));
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('textbox', { name: 'Chercher un article' })).toBeFocused();
+  await page.keyboard.type('lait');
+  await tabTo(page, page.getByRole('dialog').getByRole('button', { name: /^Lait/ }));
+  await page.keyboard.press('Enter');
+  await tabTo(page, page.getByRole('dialog').getByRole('button', { name: 'Enregistrer' }));
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('button', { name: /^Lait/ })).toBeVisible();
+
+  await tabTo(page, page.getByRole('button', { name: 'Ajouter une étape' }));
+  await page.keyboard.press('Enter');
+  await tabTo(page, page.getByRole('textbox', { name: 'Ce qu’il faut faire' }));
+  await page.keyboard.type('Chauffer.');
+  await tabTo(page, page.getByRole('dialog').getByRole('button', { name: 'Enregistrer' }));
+  await page.keyboard.press('Enter');
+  await expectNoAccessibilityViolations(page);
+
+  await tabTo(page, page.getByRole('button', { name: 'Enregistrer' }));
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('heading', { level: 1, name: 'Soupe' })).toBeFocused();
 });

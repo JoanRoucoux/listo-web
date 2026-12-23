@@ -1,0 +1,34 @@
+import { Component, computed, input } from '@angular/core';
+import { RouterLink } from '@angular/router';
+
+import { UiAvatar } from '@joanroucoux/listo-ui/avatar';
+import { UiBadge } from '@joanroucoux/listo-ui/badge';
+import { UiCard } from '@joanroucoux/listo-ui/card';
+import { TranslocoPipe } from '@jsverse/transloco';
+
+import type { Aisle, Recipe } from '@core/api-client/listoAPI.schemas';
+import { ingredientCount, minutesLabel } from '@core/recipes/measure-format';
+
+import { RECIPES_PATHS } from '../../contract/recipes-paths';
+import { groupByAisle } from '../../ingredient-groups';
+
+@Component({
+  selector: 'app-recipe-card',
+  imports: [RouterLink, TranslocoPipe, UiAvatar, UiBadge, UiCard],
+  templateUrl: './recipe-card.html',
+  host: { class: 'block' },
+})
+export class RecipeCard {
+  readonly recipe = input.required<Recipe>();
+  readonly aisles = input.required<readonly Aisle[]>();
+  readonly own = input.required<boolean>();
+  readonly left = input<number>();
+
+  protected readonly path = computed(() => RECIPES_PATHS.detail(this.recipe().id));
+  protected readonly meta = computed(() => {
+    const { minutes, ingredients } = this.recipe();
+    const count = ingredientCount(ingredients.length);
+    return minutes ? `${minutesLabel(minutes)} · ${count}` : count;
+  });
+  protected readonly strip = computed(() => groupByAisle(this.recipe().ingredients, this.aisles()));
+}

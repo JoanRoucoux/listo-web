@@ -2,7 +2,7 @@ openapi: 3.0.3
 info:
   title: "Listo API"
   description: Contract-first API of Listo, a shared grocery list for a household.
-  version: 0.6.0
+  version: 0.9.1
 tags:
   - name: Session
     description: Who is signed in on this device
@@ -20,6 +20,10 @@ tags:
     description: The active shopping list
   - name: Recipe
     description: The recipes of the household
+  - name: Notebook
+    description: The stickers of the household
+  - name: Menu
+    description: The meals planned for a week
 paths:
   /session:
     get:
@@ -1160,6 +1164,364 @@ paths:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/Problem'
+  /menu:
+    get:
+      tags: [Menu]
+      operationId: getMenu
+      summary: Get the menu of a week
+      parameters:
+        - name: week
+          in: query
+          required: true
+          description: The Monday of the week
+          schema:
+            type: string
+            format: date
+      responses:
+        '200':
+          description: The menu
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Menu'
+        '400':
+          description: The request is not valid
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '401':
+          description: Nobody is signed in
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: The session does not allow this request
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+  /menu/meals:
+    post:
+      tags: [Menu]
+      operationId: planMeal
+      summary: Plan a recipe, once per mutation id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MealDraft'
+      responses:
+        '200':
+          description: The menu of that week
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Menu'
+        '400':
+          description: The request is not valid
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '401':
+          description: Nobody is signed in
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: The session does not allow this request
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: The recipe does not exist in the household (`recipe-not-found`)
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '422':
+          description: A slot it needs is used or is after Sunday (`slot-taken`)
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+  /menu/meals/{mealId}:
+    patch:
+      tags: [Menu]
+      operationId: changeMeal
+      summary: Change how many meals the recipe covers
+      parameters:
+        - name: mealId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MealLength'
+      responses:
+        '200':
+          description: The menu of that week
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Menu'
+        '400':
+          description: The request is not valid
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '401':
+          description: Nobody is signed in
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: The session does not allow this request
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: The meal does not exist in the household (`meal-not-found`)
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '422':
+          description: A slot it needs is used or is after Sunday (`slot-taken`)
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+    delete:
+      tags: [Menu]
+      operationId: removeMeal
+      summary: Take a meal off the menu; one already removed changes nothing
+      parameters:
+        - name: mealId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '204':
+          description: The meal is removed
+        '401':
+          description: Nobody is signed in
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: The session does not allow this request
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+  /menu/weeks:
+    get:
+      tags: [Menu]
+      operationId: listPastWeeks
+      summary: Get the last 8 weeks that had meals, before the current one, latest first
+      responses:
+        '200':
+          description: The weeks
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/PastWeek'
+        '401':
+          description: Nobody is signed in
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: The session does not allow this request
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+  /menu/copies:
+    post:
+      tags: [Menu]
+      operationId: copyWeek
+      summary: Fill the free evenings of a week with the recipes of another, in order, without those already there
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/WeekCopy'
+      responses:
+        '200':
+          description: The menu of the filled week
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Menu'
+        '400':
+          description: The request is not valid
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '401':
+          description: Nobody is signed in
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: The session does not allow this request
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+  /lists:
+    get:
+      tags: [List]
+      operationId: listPastLists
+      summary: Get the last 20 finished lists of a store, latest first
+      parameters:
+        - $ref: '#/components/parameters/StoreId'
+      responses:
+        '200':
+          description: The lists
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/PastList'
+        '401':
+          description: Nobody is signed in
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: The session does not allow this request
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: The store does not exist in the household (`store-not-found`)
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+  /lists/{listId}:
+    get:
+      tags: [List]
+      operationId: getRecap
+      summary: Look back on a finished list
+      parameters:
+        - name: listId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: The recap
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ListRecap'
+        '401':
+          description: Nobody is signed in
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: The session does not allow this request
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: The household has no finished list of that id (`list-not-found`)
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+  /articles/usual:
+    get:
+      tags: [Catalogue]
+      operationId: listUsualArticles
+      summary: Get the articles taken in at least 2 of the last 6 finished lists of a store, most frequent first, 12 at most
+      parameters:
+        - $ref: '#/components/parameters/StoreId'
+      responses:
+        '200':
+          description: The articles
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Article'
+        '401':
+          description: Nobody is signed in
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: The session does not allow this request
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: The store does not exist in the household (`store-not-found`)
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+  /notebook:
+    get:
+      tags: [Notebook]
+      operationId: getNotebook
+      summary: Get the 24 stickers of the household and its streak
+      responses:
+        '200':
+          description: The notebook
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Notebook'
+        '401':
+          description: Nobody is signed in
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: The session does not allow this request
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
 components:
   parameters:
     StoreId:
@@ -1523,11 +1885,11 @@ components:
       properties:
         type:
           type: string
-          enum: [item-added, item-taken, item-changed, item-removed, list-finished, list-changed, store-changed, recipes-changed]
+          enum: [item-added, item-taken, item-changed, item-removed, list-finished, list-changed, store-changed, recipes-changed, menu-changed]
           description: >-
             `store-changed` tells that a store was created, renamed, removed or reordered: read the stores again.
             `list-changed` tells that several items changed at once: read the list again. `recipes-changed` tells to
-            read the recipes again and has neither store, list nor revision. Ignore a type you do not know.
+            read the recipes again, `menu-changed` the menu; both have neither store, list nor revision. Ignore a type you do not know.
         storeId:
           type: string
           format: uuid
@@ -1681,6 +2043,12 @@ components:
       type: object
       required: [name, servings, labels, ingredients, steps]
       properties:
+        mutationId:
+          type: string
+          format: uuid
+          description: >-
+            For `POST /recipes`: sent again with the same value, it answers the recipe already created and creates
+            nothing. `PUT` ignores it.
         name:
           type: string
           minLength: 1
@@ -1800,6 +2168,10 @@ components:
         mutationId:
           type: string
           format: uuid
+        mealId:
+          type: string
+          format: uuid
+          description: The planned meal, by default the earliest one of the recipe that is not cooked, in the current week and up to today
     ListAddition:
       type: object
       required: [mutationId, recipes, lines, skipped]
@@ -1864,10 +2236,229 @@ components:
           format: int32
           minimum: 1
           maximum: 200
+    Menu:
+      type: object
+      required: [week, meals]
+      properties:
+        week:
+          type: string
+          format: date
+        meals:
+          type: array
+          items:
+            $ref: '#/components/schemas/Meal'
+    MealSlot:
+      type: string
+      enum: [noon, evening]
+    MealCount:
+      type: integer
+      format: int32
+      description: The slots in a row that the recipe covers, the ones after the first are leftovers
+      minimum: 1
+      maximum: 3
+    Meal:
+      type: object
+      required: [id, recipeId, name, servings, day, slot, meals]
+      properties:
+        id:
+          type: string
+          format: uuid
+        recipeId:
+          type: string
+          format: uuid
+        name:
+          type: string
+          description: The name of the recipe, kept when it is removed
+        servings:
+          type: integer
+          format: int32
+          minimum: 1
+          maximum: 20
+          description: The servings of the recipe
+        day:
+          type: string
+          format: date
+        slot:
+          $ref: '#/components/schemas/MealSlot'
+        meals:
+          $ref: '#/components/schemas/MealCount'
+        cookedAt:
+          type: string
+          format: date-time
+    MealDraft:
+      type: object
+      required: [mutationId, recipeId, day, slot, meals]
+      properties:
+        mutationId:
+          type: string
+          format: uuid
+        recipeId:
+          type: string
+          format: uuid
+        day:
+          type: string
+          format: date
+        slot:
+          $ref: '#/components/schemas/MealSlot'
+        meals:
+          $ref: '#/components/schemas/MealCount'
+    MealLength:
+      type: object
+      required: [meals]
+      properties:
+        meals:
+          $ref: '#/components/schemas/MealCount'
+    PastWeek:
+      type: object
+      required: [week, recipes]
+      properties:
+        week:
+          type: string
+          format: date
+        recipes:
+          type: array
+          description: Their names, in the order of the week
+          items:
+            type: string
+    WeekCopy:
+      type: object
+      description: Two Mondays
+      required: [from, to]
+      properties:
+        from:
+          type: string
+          format: date
+        to:
+          type: string
+          format: date
+    PastList:
+      type: object
+      required: [id, storeId, finishedAt, items]
+      properties:
+        id:
+          type: string
+          format: uuid
+        storeId:
+          type: string
+          format: uuid
+        finishedAt:
+          type: string
+          format: date-time
+        minutes:
+          type: integer
+          format: int32
+          minimum: 5
+          maximum: 240
+          description: From the first item taken to the end, absent under 5 minutes, beyond 4 hours or when nothing was taken
+        items:
+          type: array
+          description: What was taken
+          items:
+            $ref: '#/components/schemas/PastItem'
+    PastItem:
+      type: object
+      required: [articleId, name, aisle, unit, quantity]
+      properties:
+        articleId:
+          type: string
+          format: uuid
+        name:
+          type: string
+        aisle:
+          $ref: '#/components/schemas/Aisle'
+        unit:
+          $ref: '#/components/schemas/Unit'
+        packWord:
+          type: string
+        quantity:
+          $ref: '#/components/schemas/Quantity'
+    ListRecap:
+      type: object
+      required: [id, storeId, finishedAt, carried, completeRecipes, items]
+      properties:
+        id:
+          type: string
+          format: uuid
+        storeId:
+          type: string
+          format: uuid
+        finishedAt:
+          type: string
+          format: date-time
+        minutes:
+          type: integer
+          format: int32
+          minimum: 5
+          maximum: 240
+          description: From the first item taken to the end, absent under 5 minutes, beyond 4 hours or when nothing was taken
+        recordMinutes:
+          type: integer
+          format: int32
+          minimum: 5
+          maximum: 240
+          description: The shortest of the household among the lists of 5 items taken or more, this one included
+        carried:
+          type: integer
+          format: int32
+          minimum: 0
+          description: Items that went to the next list
+        completeRecipes:
+          type: integer
+          format: int32
+          minimum: 0
+          description: Recipes whose every item left on the list was taken
+        items:
+          type: array
+          description: What was taken
+          items:
+            $ref: '#/components/schemas/PastItem'
+    Notebook:
+      type: object
+      required: [streak, weekListDone, weekMenuDone, stickers]
+      properties:
+        streak:
+          type: integer
+          format: int32
+          minimum: 0
+          description: Closed weeks in a row, the current one included once it is closed
+        weekListDone:
+          type: boolean
+          description: A list with something taken was finished this week
+        weekMenuDone:
+          type: boolean
+          description: Every meal planned this week is cooked, one at least
+        stickers:
+          type: array
+          description: Always all of them, in the order of the notebook
+          minItems: 24
+          maxItems: 24
+          items:
+            $ref: '#/components/schemas/Sticker'
+    StickerCode:
+      type: string
+      enum: [first-list, together, nothing-forgotten, ten-cooked, menu-kept, second-store, first-import, five-weeks, early-bird, twenty-recipes, well-ordered, clever-cupboard, something-new, golden-menu, express, ten-weeks, bigger-household, three-stores, fifty-recipes, fifty-lists, favourites, morning-person, full-menu, as-a-team]
+    Sticker:
+      type: object
+      required: [code, progress, goal]
+      properties:
+        code:
+          $ref: '#/components/schemas/StickerCode'
+        earnedAt:
+          type: string
+          format: date-time
+        progress:
+          type: integer
+          format: int32
+          minimum: 0
+          description: Never more than the goal
+        goal:
+          type: integer
+          format: int32
+          minimum: 1
     ErrorCode:
       type: string
       description: What a client words by itself
-      enum: [enrolment-link-unusable, passkey-missing, recovery-code-refused, last-passkey, household-exists, article-not-found, article-exists, item-not-found, store-not-found, store-exists, store-limit, last-store, recipe-not-found, recipe-limit, page-unreachable, page-without-recipe]
+      enum: [enrolment-link-unusable, passkey-missing, recovery-code-refused, last-passkey, household-exists, article-not-found, article-exists, item-not-found, store-not-found, store-exists, store-limit, last-store, recipe-not-found, recipe-limit, page-unreachable, page-without-recipe, meal-not-found, slot-taken, list-not-found]
     Problem:
       type: object
       description: Problem detail (RFC 9457)

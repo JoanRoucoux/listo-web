@@ -20,6 +20,7 @@ import type { ListItem, ShoppingList } from '@core/api-client/listoAPI.schemas';
 import { followSession } from '@core/session/follow-session';
 import { SessionStore } from '@core/session/session-store';
 import { ShoppingListStore } from '@core/shopping-list/shopping-list-store';
+import { TabBar } from '@core/tab-bar/tab-bar';
 import { WakeLock } from '@core/wake-lock/wake-lock';
 
 import { ListEditDialog } from '../edit-dialog/list-edit-dialog';
@@ -45,6 +46,7 @@ const ROWS = 'button[ui-item-row]';
 @Component({
   selector: 'app-list-page',
   imports: [
+    TabBar,
     ListAddBar,
     ListHeader,
     ListNews,

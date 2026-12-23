@@ -1,0 +1,30 @@
+<ui-sheet
+  [closeLabel]="'recipes.leave.close' | transloco"
+  [dismissible]="!held()"
+  [open]="!asking()"
+  [title]="(text() === undefined ? 'recipes.step.new' : 'recipes.step.title') | transloco: { number: number() }"
+  (closed)="close()"
+>
+  <label class="type-small mt-4 mb-2 block text-(--muted)" for="recipe-step">{{
+    'recipes.step.label' | transloco
+  }}</label>
+  <textarea
+    class="type-body mb-4 box-border block w-full resize-none overflow-hidden rounded-(--radius-tile) border-0 bg-(--card) px-4 py-3 text-(--ink) shadow-(--outline) outline-transparent focus:shadow-[inset_0_0_0_3px_var(--focus)]"
+    id="recipe-step"
+    rows="4"
+    [maxLength]="maxStep"
+    [value]="typed()"
+    (input)="type($event)"
+  ></textarea>
+  <button type="button" ui-button uiSheetActions [block]="true" [disabled]="!typed().trim()" (click)="keep()">
+    {{ 'recipes.step.save' | transloco }}
+  </button>
+  @if (text() !== undefined) {
+    <button type="button" ui-button uiSheetActions variant="danger" [block]="true" (click)="removed.emit()">
+      {{ 'recipes.step.remove' | transloco }}
+    </button>
+  }
+</ui-sheet>
+@if (asking()) {
+  <app-recipe-discard-dialog (answered)="answered($event)" />
+}

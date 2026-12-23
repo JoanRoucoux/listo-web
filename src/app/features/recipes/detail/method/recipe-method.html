@@ -1,0 +1,24 @@
+<h2 class="type-section">{{ 'recipes.detail.steps' | transloco }}</h2>
+@if (steps().length) {
+  <ol class="mt-5 flex list-none flex-col gap-5 p-0">
+    @for (step of steps(); track $index) {
+      <li class="flex gap-3">
+        <span
+          aria-hidden="true"
+          class="type-aisle-s grid size-(--avatar-s) flex-none place-items-center rounded-(--radius-round) bg-(--ink) text-(--paper)"
+          >{{ $index + 1 }}</span
+        >
+        <p class="type-body mt-1 min-w-0 wrap-anywhere whitespace-pre-line">{{ step }}</p>
+      </li>
+    }
+  </ol>
+} @else {
+  <p class="type-body mt-3 text-(--muted)">{{ 'recipes.detail.noSteps' | transloco }}</p>
+}
+@if (source(); as address) {
+  <p class="mt-6">
+    <a class="type-button-s text-(--ink)" rel="noopener noreferrer" target="_blank" [href]="address">{{
+      'recipes.detail.source' | transloco
+    }}</a>
+  </p>
+}

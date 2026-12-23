@@ -1,5 +1,5 @@
 @if (status() === 'ready') {
-  <div class="mx-auto max-w-(--column) pb-9">
+  <div class="mx-auto max-w-(--column) pb-(--tabbar-clearance)">
     <app-list-header
       [firstName]="member()?.firstName"
       [storeName]="store()?.name"
@@ -53,6 +53,7 @@
     }
   </div>
 
+  <app-tab-bar current="list" />
   <app-list-feedback (answered)="refocus(0)" />
   <app-list-news [muted]="muted()" (closed)="refocus(0)" />
 

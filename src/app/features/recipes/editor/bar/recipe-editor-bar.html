@@ -1,0 +1,21 @@
+<ui-action-bar [floating]="true">
+  <div class="mx-auto flex w-full max-w-(--column) flex-col gap-2">
+    @if (outdated()) {
+      <ui-alert>{{ 'recipes.editor.changed' | transloco }}</ui-alert>
+      <div class="flex justify-center">
+        <button size="m" type="button" ui-button variant="secondary" (click)="read.emit()">
+          {{ 'recipes.editor.read' | transloco }}
+        </button>
+      </div>
+    }
+    @if (failure(); as reason) {
+      <ui-alert>{{ 'recipes.failure.' + reason | transloco }}</ui-alert>
+    }
+    @if (missing(); as what) {
+      <p class="type-small text-center text-(--muted)">{{ 'recipes.editor.' + what | transloco }}</p>
+    }
+    <button data-control="save" type="button" ui-button [block]="true" [disabled]="disabled()" (click)="save.emit()">
+      {{ label() | transloco }}
+    </button>
+  </div>
+</ui-action-bar>

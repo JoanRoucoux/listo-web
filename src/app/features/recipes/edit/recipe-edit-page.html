@@ -1,0 +1,28 @@
+@if (form(); as initial) {
+  <app-recipe-editor
+    [backPath]="detailPath"
+    [initial]="initial"
+    [recipeId]="recipeId"
+    [restored]="restored()"
+    [stepBack]="fromDetail"
+    (backed)="back()"
+    (removed)="removed()"
+    (saved)="saved($event)"
+  />
+} @else {
+  <a
+    icon="chevron-left"
+    ui-icon-button
+    [attr.aria-label]="'recipes.editor.backList' | transloco"
+    [label]="'recipes.editor.backList' | transloco"
+    [routerLink]="listPath"
+  ></a>
+  @if (failed()) {
+    <app-recipes-unreachable (retried)="reload()" />
+  } @else if (loaded()) {
+    <h1 appHeadingFocus class="type-title-s mt-6">{{ 'recipes.detail.gone' | transloco }}</h1>
+  }
+}
+@if (offer(); as draft) {
+  <app-recipe-resume-dialog [name]="draft.form.name" (dropped)="startOver()" (resumed)="resume()" />
+}

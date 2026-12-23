@@ -11,6 +11,8 @@ import { firstValueFrom } from 'rxjs';
 
 import { TranslocoHttpLoader } from '@core/i18n/transloco-loader';
 
+import { provideSinglePassTranspiler } from '@shared/i18n/single-pass-transpiler';
+
 export const provideTranslocoGlobal = (): EnvironmentProviders => {
   return makeEnvironmentProviders([
     provideTransloco({
@@ -21,6 +23,7 @@ export const provideTranslocoGlobal = (): EnvironmentProviders => {
       },
       loader: TranslocoHttpLoader,
     }),
+    provideSinglePassTranspiler(),
     provideAppInitializer(() => {
       const translocoService = inject(TranslocoService);
       return firstValueFrom(translocoService.load(translocoService.getActiveLang()));
