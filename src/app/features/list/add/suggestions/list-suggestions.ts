@@ -48,6 +48,7 @@ export class ListSuggestions {
   readonly picked = output<Addition>();
   readonly edited = output<ListItem>();
   readonly created = output<void>();
+  readonly corrected = output<Article>();
 
   protected readonly openId = linkedSignal<string, string | undefined>({
     source: this.query,

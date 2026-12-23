@@ -15,6 +15,9 @@ export class ListFeedbackStore {
   readonly removal = this.#removal.asReadonly();
   readonly notice = this.#shoppingList.notice;
 
+  readonly #forgotten = signal<{ name: string } | undefined>(undefined);
+  readonly forgotten = this.#forgotten.asReadonly();
+
   constructor() {
     effect(() => {
       const list = this.#shoppingList.list();
@@ -31,7 +34,17 @@ export class ListFeedbackStore {
   }
 
   itemRemoved(removal: Removal): void {
+    this.#forgotten.set(undefined);
     this.#removal.set(removal);
+  }
+
+  articleForgotten(name: string): void {
+    this.#removal.set(undefined);
+    this.#forgotten.set({ name });
+  }
+
+  dismissForgotten(): void {
+    this.#forgotten.set(undefined);
   }
 
   undo(): void {

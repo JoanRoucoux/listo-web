@@ -1,0 +1,71 @@
+<div class="flex items-center gap-3">
+  <a
+    icon="chevron-left"
+    ui-icon-button
+    variant="lift"
+    [attr.aria-label]="'list.articles.back' | transloco"
+    [label]="'list.articles.back' | transloco"
+    [routerLink]="accountPath"
+  ></a>
+  <h1 appHeadingFocus class="type-title min-w-0">{{ 'list.articles.title' | transloco }}</h1>
+</div>
+
+<app-list-feedback />
+
+<p aria-live="polite" class="sr-only" data-testid="article-announcer">{{ announced() }}</p>
+
+@if (failed()) {
+  <app-list-unreachable (retried)="reload()" />
+} @else if (!loaded()) {
+  <p class="type-body mx-1 mt-6 text-(--muted)" role="status">{{ 'list.articles.loading' | transloco }}</p>
+} @else if (!any()) {
+  <ui-empty class="mt-8" [text]="'list.articles.emptyHint' | transloco" [title]="'list.articles.empty' | transloco" />
+} @else {
+  <p class="type-body mt-4">{{ 'list.articles.text' | transloco }}</p>
+  <ui-field
+    class="mt-5"
+    icon="search"
+    [clearLabel]="'list.articles.clear' | transloco"
+    [clearable]="true"
+    [label]="'list.articles.search' | transloco"
+  >
+    <input
+      autocomplete="off"
+      enterkeyhint="search"
+      ui-input
+      [placeholder]="'list.articles.search' | transloco"
+      [value]="query()"
+      (input)="search($event)"
+    />
+  </ui-field>
+  <div appSameRowClick class="mx-1 mt-6 flex flex-col gap-5">
+    @for (band of bands(); track band.aisle) {
+      <ui-aisle-band [aisle]="band.tone" [aisleName]="band.name">
+        @for (article of band.articles; track article.id) {
+          <button
+            class="wrap-anywhere"
+            type="button"
+            ui-list-row
+            [attr.aria-label]="article.name"
+            [attr.data-article]="article.id"
+            [attr.data-row]="article.id"
+            [label]="article.name"
+            [separator]="!$first"
+            (click)="edit(article)"
+          ></button>
+        }
+      </ui-aisle-band>
+    } @empty {
+      <ui-empty [text]="'list.articles.noneHint' | transloco" [title]="'list.articles.none' | transloco" />
+    }
+  </div>
+}
+
+@if (editing(); as article) {
+  <app-list-article-dialog
+    [article]="article"
+    (closed)="closeSheet()"
+    (removed)="removed($event)"
+    (saved)="saved($event)"
+  />
+}

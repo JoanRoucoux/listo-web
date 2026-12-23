@@ -61,3 +61,49 @@ test('edits from the suggestions and retries a lost addition once', async ({ pag
   await expect.poll(() => api.requests.filter((request) => request === 'POST /list/items')).toHaveLength(2);
   await expect.poll(() => api.list.items.find(({ name }) => name === 'Lait')?.quantity).toBe(250);
 });
+
+test('corrects a suggested article without leaving the add page', async ({ page }) => {
+  const api = member();
+  await mockListoApi(page, api);
+  await page.goto('/add');
+  const field = page.getByRole('textbox', { name: 'Ajouter un article' });
+  await field.fill('crè');
+  await page.getByRole('button', { name: 'Ajouter Crème entière' }).tap();
+  const link = page.getByRole('button', { name: 'Corriger le nom ou le rayon' });
+  await checkScreen(page);
+  await link.tap();
+  const sheet = page.getByRole('dialog', { name: 'Modifier l’article' });
+  await checkScreen(page);
+  await page.keyboard.press('Escape');
+  await expect(link).toBeFocused();
+
+  await link.tap();
+  await sheet.getByRole('textbox', { name: 'Nom de l’article' }).fill('Crème liquide');
+  await sheet.getByRole('button', { name: 'Enregistrer' }).tap();
+
+  await expect(page.getByRole('button', { name: 'Ajouter Crème liquide' })).toBeVisible();
+  await expect(link).toBeFocused();
+  await expect(page).toHaveURL('/add');
+
+  await link.tap();
+  await sheet.getByRole('button', { name: 'Supprimer l’article' }).tap();
+  await page.getByRole('dialog').getByRole('button', { name: 'Supprimer' }).tap();
+  await expect(page.getByText('Crème liquide ne sera plus proposé')).toBeVisible();
+  await expect(field).toBeFocused();
+  await checkScreen(page);
+});
+
+test('wraps a long unbroken name before the add button on a small phone', async ({ page }) => {
+  const long = `Anti${'constitutionnellement'.repeat(3)}`.slice(0, 60);
+  const api = member();
+  api.articles.push({ id: 'long', name: long, aisle: 'fresh', unit: 'piece', usualQuantity: 1, uses: 0 });
+  await mockListoApi(page, api);
+  await page.setViewportSize({ width: 320, height: 568 });
+  await page.goto('/add');
+  await page.getByRole('textbox', { name: 'Ajouter un article' }).fill('anti');
+
+  const name = (await page.locator('app-article-match-name span').last().boundingBox())!;
+  const button = (await page.getByRole('button', { name: `Ajouter ${long}` }).boundingBox())!;
+
+  expect(name.x + name.width).toBeLessThanOrEqual(button.x);
+});

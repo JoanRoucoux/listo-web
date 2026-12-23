@@ -211,3 +211,20 @@ test('keeps the recipes in the reading column and writes one with the keyboard a
   await page.keyboard.press('Enter');
   await expect(page.getByRole('heading', { level: 1, name: 'Soupe' })).toBeFocused();
 });
+
+test('corrects an article with the mouse and the keyboard', async ({ page }) => {
+  await mockListoApi(page, member());
+  await page.goto('/articles');
+  await expect(page.getByRole('heading', { level: 1, name: 'Vos articles' })).toBeFocused();
+  await expectNoAccessibilityViolations(page);
+
+  await tabTo(page, page.getByRole('button', { name: 'Lait' }));
+  await page.keyboard.press('Enter');
+  await tabTo(page, page.getByRole('textbox', { name: 'Nom de l’article' }));
+  await page.keyboard.press('ControlOrMeta+a');
+  await page.keyboard.type('Lait entier');
+  await page.keyboard.press('Enter');
+
+  await expect(page.getByRole('button', { name: 'Lait entier' })).toBeFocused();
+  await expectNoAccessibilityViolations(page);
+});

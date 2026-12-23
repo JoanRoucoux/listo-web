@@ -104,6 +104,8 @@ export const shopping = (): ShoppingList => {
   });
 };
 
+const plain = (name: string): string => name.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
+
 const change = (route: Route, list: ShoppingList, item?: Item): Promise<void> =>
   route.fulfill({ json: { listId: list.id, revision: list.revision, startedAt: list.startedAt, item } });
 
@@ -192,6 +194,24 @@ const changeItem = (shelf: Shelf, route: Route, method: string, id: string, body
   return change(route, shelf.list, item);
 };
 
+const changeArticle = (state: ListState, route: Route, method: string, id: string, body: Body): Promise<void> => {
+  const held = state.articles.find((other) => other.id === id);
+  if (method === 'DELETE') {
+    state.articles = state.articles.filter((other) => other !== held);
+    return route.fulfill({ status: 204 });
+  }
+  const refused = (status: number, code: string): Promise<void> =>
+    route.fulfill({ status, contentType: 'application/problem+json', body: JSON.stringify({ status, code }) });
+  if (!held) {
+    return refused(404, 'article-not-found');
+  }
+  if (body.name && state.articles.some((other) => other !== held && plain(other.name) === plain(body.name))) {
+    return refused(422, 'article-exists');
+  }
+  Object.assign(held, body);
+  return route.fulfill({ json: held });
+};
+
 export const answerList = (
   state: ListState,
   shelves: Shelf[],
@@ -204,6 +224,10 @@ export const answerList = (
   if (item) {
     const holder = shelves.find(({ list }) => list.items.some(({ id }) => id === item[2]));
     return changeItem(holder ?? asked, route, item[1]!, item[2]!, body);
+  }
+  const corrected = /^(DELETE|PATCH) \/articles\/([^/]+)$/.exec(key);
+  if (corrected) {
+    return changeArticle(state, route, corrected[1]!, corrected[2]!, body);
   }
   switch (key) {
     case 'GET /list':

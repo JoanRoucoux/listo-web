@@ -9,6 +9,16 @@
     (closed)="dismiss('Removed')"
     (expired)="store.dismissRemoved()"
   />
+} @else if (store.forgotten(); as forgotten) {
+  <ui-toast
+    class="wrap-anywhere"
+    [appExpiringToast]="forgotten"
+    [closable]="true"
+    [floating]="floating()"
+    [title]="'list.articles.forgotten' | transloco: { name: forgotten.name }"
+    (closed)="dismiss('Forgotten')"
+    (expired)="store.dismissForgotten()"
+  />
 } @else if (store.notice(); as notice) {
   <ui-toast
     [closable]="true"
