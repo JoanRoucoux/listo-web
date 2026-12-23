@@ -26,6 +26,7 @@ export type Recipe = {
 export type Imported = { status: number; code?: string } | { status?: undefined; recipe: object };
 
 export type RecipeState = {
+  cookedAt?: string;
   articles: Article[];
   list: ShoppingList;
   recipes: Recipe[];
@@ -200,6 +201,7 @@ const useRecipes = (state: RecipeState, route: Route, key: string, body: Body): 
   if (cooked) {
     const recipe = state.recipes.find(({ id }) => id === cooked)!;
     recipe.cookedCount += 1;
+    recipe.lastCookedAt = state.cookedAt ?? new Date().toISOString();
     const meal = state.meals?.find(({ id }) => id === body?.mealId);
     if (meal) {
       meal.cookedAt = new Date().toISOString();

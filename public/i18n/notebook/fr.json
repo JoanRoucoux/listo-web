@@ -1,0 +1,165 @@
+{
+  "title": "Carnet du foyer",
+  "back": "Retour au compte",
+  "count": "{{earned}} autocollants sur {{total}}",
+  "countOne": "1 autocollant sur {{total}}",
+  "streakOne": "semaine bouclée",
+  "streakMany": "semaines bouclées d’affilée",
+  "streakNone": "Une liste terminée et un menu cuisiné la même semaine lancent votre série.",
+  "streakHint": "Liste terminée et menu cuisiné, chaque semaine.",
+  "earnedOn": "Obtenu le {{date}}",
+  "locked": "{{name}} (à débloquer)",
+  "close": "Fermer",
+  "unreachable": "Listo ne répond pas. Réessayez dans un instant.",
+  "offline": "Hors connexion : le carnet s’affichera dès que le réseau reviendra.",
+  "retry": "Réessayer",
+  "fresh": "Nouvel autocollant",
+  "see": "Voir le carnet",
+  "stickers": {
+    "first-list": {
+      "name": "Première liste",
+      "done": "Le foyer a terminé sa première liste de courses.",
+      "todo": "Terminez une première liste de courses.",
+      "note": "Une liste à terminer"
+    },
+    "together": {
+      "name": "Foyer réuni",
+      "done": "Une deuxième personne a rejoint le foyer.",
+      "todo": "Invitez une deuxième personne dans le foyer.",
+      "note": "{{progress}} sur {{goal}} personnes"
+    },
+    "nothing-forgotten": {
+      "name": "Zéro oubli",
+      "done": "Une liste d’au moins 5 articles a été terminée sans aucun article reporté deux fois de suite.",
+      "todo": "Terminez une liste d’au moins 5 articles sans reporter deux fois de suite le même article.",
+      "note": "Sans report répété"
+    },
+    "ten-cooked": {
+      "name": "10 recettes cuisinées",
+      "done": "Dix recettes ont été notées comme cuisinées par le foyer.",
+      "todo": "Notez dix recettes comme cuisinées.",
+      "note": "{{progress}} sur {{goal}} cuisinées"
+    },
+    "menu-kept": {
+      "name": "Menu tenu",
+      "done": "Tous les repas prévus pour une semaine ont été cuisinés.",
+      "todo": "Cuisinez tous les repas prévus pour une semaine.",
+      "note": "Une semaine de menu"
+    },
+    "second-store": {
+      "name": "Nouveau magasin",
+      "done": "Un deuxième magasin a sa propre liste.",
+      "todo": "Créez un deuxième magasin.",
+      "note": "{{progress}} sur {{goal}} magasins"
+    },
+    "first-import": {
+      "name": "Premier import",
+      "done": "Une recette a été importée depuis un lien.",
+      "todo": "Importez une recette depuis un lien.",
+      "note": "Une recette à importer"
+    },
+    "five-weeks": {
+      "name": "5 semaines",
+      "done": "Cinq semaines d’affilée avec liste terminée et menu cuisiné.",
+      "todo": "Bouclez la liste et le menu cinq semaines d’affilée.",
+      "note": "{{progress}} sur {{goal}} semaines"
+    },
+    "early-bird": {
+      "name": "Lève-tôt",
+      "done": "Des courses ont été terminées avant 9 h.",
+      "todo": "Terminez des courses avant 9 h.",
+      "note": "Avant 9 h"
+    },
+    "twenty-recipes": {
+      "name": "20 recettes",
+      "done": "Le foyer a ajouté vingt recettes.",
+      "todo": "Ajoutez vingt recettes.",
+      "note": "{{progress}} sur {{goal}} recettes"
+    },
+    "well-ordered": {
+      "name": "Rangé",
+      "done": "L’ordre des rayons a été réglé pour un magasin.",
+      "todo": "Réglez l’ordre des rayons d’un magasin.",
+      "note": "Des rayons à ranger"
+    },
+    "clever-cupboard": {
+      "name": "Placard malin",
+      "done": "Dix articles déjà au placard ont été décochés avant les courses.",
+      "todo": "Décochez dix articles que vous avez déjà en vérifiant le placard.",
+      "note": "{{progress}} sur {{goal}} décochés"
+    },
+    "something-new": {
+      "name": "Du neuf",
+      "done": "Dix recettes différentes ont été cuisinées.",
+      "todo": "Cuisinez dix recettes différentes.",
+      "note": "{{progress}} sur {{goal}} différentes"
+    },
+    "golden-menu": {
+      "name": "Menu en or",
+      "done": "Le menu a été tenu quatre semaines de suite.",
+      "todo": "Tenez le menu quatre semaines de suite.",
+      "note": "{{progress}} sur {{goal}} semaines"
+    },
+    "express": {
+      "name": "Express",
+      "done": "Des courses d’au moins 5 articles ont pris moins de 20 minutes.",
+      "todo": "Faites des courses d’au moins 5 articles en moins de 20 minutes.",
+      "note": "Moins de 20 min"
+    },
+    "ten-weeks": {
+      "name": "10 semaines",
+      "done": "Dix semaines d’affilée avec liste terminée et menu cuisiné.",
+      "todo": "Bouclez la liste et le menu dix semaines d’affilée.",
+      "note": "{{progress}} sur {{goal}} semaines"
+    },
+    "bigger-household": {
+      "name": "Foyer élargi",
+      "done": "Une troisième personne a rejoint le foyer.",
+      "todo": "Invitez une troisième personne dans le foyer.",
+      "note": "{{progress}} sur {{goal}} personnes"
+    },
+    "three-stores": {
+      "name": "Trois magasins",
+      "done": "Le foyer a eu trois magasins.",
+      "todo": "Créez un troisième magasin.",
+      "note": "{{progress}} sur {{goal}} magasins"
+    },
+    "fifty-recipes": {
+      "name": "50 recettes",
+      "done": "Le foyer a ajouté cinquante recettes.",
+      "todo": "Ajoutez cinquante recettes.",
+      "note": "{{progress}} sur {{goal}} recettes"
+    },
+    "fifty-lists": {
+      "name": "50 listes",
+      "done": "Cinquante listes de courses ont été terminées.",
+      "todo": "Terminez cinquante listes de courses.",
+      "note": "{{progress}} sur {{goal}} listes"
+    },
+    "favourites": {
+      "name": "Fétiches",
+      "done": "Cinq recettes ont été cuisinées au moins cinq fois chacune.",
+      "todo": "Cuisinez cinq recettes au moins cinq fois chacune.",
+      "note": "{{progress}} sur {{goal}} recettes"
+    },
+    "morning-person": {
+      "name": "Matinal",
+      "done": "Les courses ont été terminées cinq fois avant 9 h.",
+      "todo": "Terminez cinq fois les courses avant 9 h.",
+      "note": "{{progress}} sur {{goal}} avant 9 h"
+    },
+    "full-menu": {
+      "name": "Menu complet",
+      "done": "Les sept jours d’une semaine ont eu un repas prévu ou des restes.",
+      "todo": "Prévoyez un repas ou des restes pour chacun des sept jours d’une semaine.",
+      "note": "{{progress}} sur {{goal}} jours"
+    },
+    "as-a-team": {
+      "name": "À plusieurs",
+      "done": "Cinq listes ont été terminées avec plusieurs personnes au magasin.",
+      "todo": "Terminez cinq listes avec plusieurs personnes du foyer au magasin.",
+      "note": "{{progress}} sur {{goal}} à plusieurs"
+    }
+  },
+  "list": "Autocollants"
+}

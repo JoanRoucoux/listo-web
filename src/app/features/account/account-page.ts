@@ -22,6 +22,7 @@ import { HeadingFocus } from '@shared/heading-focus/heading-focus';
 import { frenchDay } from './account-dates';
 import { AccountStore } from './account-store';
 import { AccountInviteDialog } from './invite-dialog/account-invite-dialog';
+import { AccountNotebook } from './notebook/account-notebook';
 import { AccountPasskeys } from './passkeys/account-passkeys';
 import { AccountStoreDialog } from './store-dialog/account-store-dialog';
 
@@ -32,6 +33,7 @@ const THEME_ORDER: ThemePreference[] = ['light', 'dark', 'system'];
   imports: [
     HeadingFocus,
     AccountInviteDialog,
+    AccountNotebook,
     AccountPasskeys,
     AccountStoreDialog,
     RouterLink,

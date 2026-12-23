@@ -94,6 +94,8 @@ export class RecipeCookPage {
   });
   readonly #cooked = signal<{ name: string; nth: string } | undefined>(undefined);
   readonly #release = inject(WakeLock).hold();
+  readonly #cooking = signal<string | undefined>(undefined);
+  protected readonly cookedAt = computed(() => this.#outbox.answeredAt(this.#cooking()!));
   #pageTitle: string | undefined;
 
   protected readonly recipe = computed(() => this.#recipes.find(this.#recipeId));
@@ -207,7 +209,7 @@ export class RecipeCookPage {
     const { name, cookedCount } = this.recipe()!;
     const before = cookedCount + this.#outbox.waiting(this.#recipeId);
     this.#cooked.set({ name, nth: before ? nthOf(before + 1) : '' });
-    this.#outbox.add(this.#recipeId, this.#mealId);
+    this.#cooking.set(this.#outbox.add(this.#recipeId, this.#mealId));
     this.#timers.stopRecipe(this.#recipeId);
     this.#toTop();
     this.said.set('');

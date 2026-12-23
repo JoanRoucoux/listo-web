@@ -36,6 +36,7 @@ export class CookingOutbox {
 
   readonly #queue = signal<readonly Cooking[]>([]);
   readonly #sent = signal<ReadonlySet<string>>(new Set());
+  readonly #answers = signal<ReadonlyMap<string, string>>(new Map());
   readonly #retry = new Backoff();
 
   #generation = 0;
@@ -73,10 +74,15 @@ export class CookingOutbox {
     return this.#sent().has(mealId) || this.#queue().some((cooking) => cooking.mealId === mealId);
   }
 
-  add(recipeId: string, mealId?: string): void {
+  answeredAt(mutationId: string): string | undefined {
+    return this.#answers().get(mutationId);
+  }
+
+  add(recipeId: string, mealId?: string): string {
     const cooking = { recipeId, mealId, mutationId: crypto.randomUUID(), at: new Date().toISOString() };
     this.#update((queue) => [...queue, cooking]);
     void this.#send();
+    return cooking.mutationId;
   }
 
   #follow(ready: boolean, member: string | undefined, doubted: boolean): void {
@@ -134,6 +140,10 @@ export class CookingOutbox {
       );
       if (generation === this.#generation) {
         this.#recipes.put(recipe);
+        const { lastCookedAt } = recipe;
+        if (lastCookedAt) {
+          this.#answers.update((answers) => new Map(answers).set(mutationId, lastCookedAt));
+        }
         if (mealId) {
           this.#sent.update((sent) => new Set(sent).add(mealId));
         }
@@ -168,5 +178,6 @@ export class CookingOutbox {
     this.#retry.reset();
     this.#queue.set([]);
     this.#sent.set(new Set());
+    this.#answers.set(new Map());
   }
 }

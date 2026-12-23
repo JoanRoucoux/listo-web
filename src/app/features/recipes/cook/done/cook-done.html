@@ -8,6 +8,7 @@
   <p class="type-body mt-3 max-w-[28ch]">
     {{ (nth() ? 'recipes.cook.nth' : 'recipes.cook.first') | transloco: { nth: nth() } }}
   </p>
+  <app-fresh-stickers class="mt-6" [at]="at()" />
   <button class="mt-8" type="button" ui-button [block]="true" (click)="left.emit()">
     {{ (toMenu() ? 'recipes.cook.backToMenu' : 'recipes.cook.back') | transloco }}
   </button>

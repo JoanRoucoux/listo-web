@@ -1,0 +1,88 @@
+import { type Page } from '@playwright/test';
+
+import { expect, test } from './fixtures/base-test';
+import { type ListoApi, member, mockListoApi } from './fixtures/listo-api';
+import { notebookOf } from './fixtures/listo-history';
+import { shopping } from './fixtures/listo-list';
+import { cookbook } from './fixtures/listo-recipes';
+import { checkScreen } from './fixtures/screen';
+
+test.use({ serviceWorkers: 'block', timezoneId: 'Europe/Paris', contextOptions: { reducedMotion: 'reduce' } });
+
+const NOW = '2026-12-23T10:00:00+01:00';
+const EARNED = {
+  'first-list': '2026-11-15T10:00:00Z',
+  together: '2026-11-16T10:00:00Z',
+  'menu-kept': '2026-12-06T18:00:00Z',
+};
+
+const household = (streak = 5): ListoApi => {
+  const api = member();
+  Object.assign(api, { list: shopping(), recipes: cookbook() });
+  api.notebook = notebookOf(EARNED, streak);
+  return api;
+};
+
+const open = async (page: Page, path: string, api = household()): Promise<ListoApi> => {
+  await page.clock.setFixedTime(new Date(NOW));
+  await mockListoApi(page, api);
+  await page.goto(path);
+  return api;
+};
+
+test('reaches the notebook from the account and explains a sticker', async ({ page }) => {
+  await open(page, '/account');
+  await page.getByRole('link', { name: /3 autocollants/ }).tap();
+
+  await expect(page.getByRole('heading', { level: 1, name: 'Carnet du foyer' })).toBeFocused();
+  await expect(page).toHaveTitle('Carnet | Listo');
+  await expect(page.getByText('3 autocollants sur 24')).toBeVisible();
+  await expect(page.getByRole('list', { name: 'Autocollants' }).getByRole('button')).toHaveCount(24);
+  await checkScreen(page);
+  const sticker = page.getByRole('button', { name: /^Express/ });
+  await sticker.tap();
+
+  const sheet = page.getByRole('dialog', { name: 'Express (à débloquer)' });
+  await expect(sheet).toContainText('moins de 20 minutes');
+  await checkScreen(page);
+  await sheet.getByRole('button', { name: 'Fermer' }).last().tap();
+  await expect(sticker).toBeFocused();
+});
+
+test('shows the streak on the menu, and encourages without one', async ({ page }) => {
+  const api = await open(page, '/menu');
+  await expect(page.getByRole('img', { name: '5 semaines bouclées d’affilée' })).toBeVisible();
+  await checkScreen(page);
+
+  api.notebook = notebookOf({}, 0);
+  await page.reload();
+  await expect(page.getByText(/pour boucler cette semaine et lancer votre série/)).toBeVisible();
+  await checkScreen(page);
+});
+
+test('shows the sticker a cooking has just earned', async ({ page }) => {
+  const api = household();
+  await open(page, '/recipes/curry/cook', api);
+  api.cookedAt = new Date(NOW).toISOString();
+  api.notebook = notebookOf({ ...EARNED, 'ten-cooked': api.cookedAt }, 5);
+
+  await page.getByRole('button', { name: 'Suivant' }).tap();
+  await page.getByRole('button', { name: 'J’ai cuisiné' }).press('Enter');
+
+  await expect(page.getByText('Nouvel autocollant')).toBeVisible();
+  await expect(page.getByText('10 recettes cuisinées').first()).toBeVisible();
+  await checkScreen(page);
+  await page.getByRole('link', { name: 'Voir le carnet' }).tap();
+  await expect(page.getByRole('heading', { level: 1, name: 'Carnet du foyer' })).toBeVisible();
+});
+
+test('reads the notebook without network', async ({ page }) => {
+  const api = await open(page, '/notebook');
+  await expect(page.getByText('3 autocollants sur 24')).toBeVisible();
+
+  api.offline = true;
+  await page.reload();
+
+  await expect(page.getByText('3 autocollants sur 24')).toBeVisible();
+  await checkScreen(page);
+});

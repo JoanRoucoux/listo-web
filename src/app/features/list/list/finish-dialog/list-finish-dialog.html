@@ -123,7 +123,10 @@
         }}
       </p>
     </div>
-    <button type="button" ui-button uiSheetActions [block]="true" (click)="closed.emit()">
+    <a ui-button uiSheetActions [block]="true" [routerLink]="recapPath" [state]="finishedState">
+      {{ 'list.finish.recap' | transloco }}
+    </a>
+    <button type="button" ui-button uiSheetActions variant="secondary" [block]="true" (click)="closed.emit()">
       {{ 'list.finish.see' | transloco }}
     </button>
   </ui-sheet>

@@ -40,6 +40,7 @@ import {
   weekLabel,
   weekSlots,
 } from '@core/menu/week';
+import { NotebookStore } from '@core/notebook/notebook-store';
 import { ofStore } from '@core/recipes/ingredient-groups';
 import { RecipesStore } from '@core/recipes/recipes-store';
 import { followSession } from '@core/session/follow-session';
@@ -56,6 +57,7 @@ import { type Redo, redoRecipes } from './redo/redo-recipes';
 import { MenuReuse } from './reuse/menu-reuse';
 import { MenuSend } from './send/menu-send';
 import { MenuSlot } from './slot/menu-slot';
+import { MenuStreak } from './streak/menu-streak';
 import { MenuWeekNav } from './week-nav/menu-week-nav';
 import { MenuWeeksDialog } from './weeks-dialog/menu-weeks-dialog';
 
@@ -68,6 +70,7 @@ import { MenuWeeksDialog } from './weeks-dialog/menu-weeks-dialog';
     MenuReuse,
     MenuSend,
     MenuSlot,
+    MenuStreak,
     MenuWeekNav,
     MenuWeeksDialog,
     RouterLink,
@@ -84,6 +87,7 @@ import { MenuWeeksDialog } from './weeks-dialog/menu-weeks-dialog';
 })
 export class MenuPage {
   #menus = inject(MenuStore);
+  #notebook = inject(NotebookStore);
   #recipes = inject(RecipesStore);
   #shoppingList = inject(ShoppingListStore);
   #catalogue = inject(CatalogueStore);
@@ -209,7 +213,9 @@ export class MenuPage {
   protected readonly said = signal('');
 
   protected readonly arrived = signal(false);
-  readonly #settled = computed(() => this.meals() !== undefined && (this.#recipes.loaded() || this.#recipes.failed()));
+  readonly #settled = computed(
+    () => this.meals() !== undefined && (this.#recipes.loaded() || this.#recipes.failed()) && this.#notebook.settled(),
+  );
 
   constructor() {
     followSession();

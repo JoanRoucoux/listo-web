@@ -1,0 +1,22 @@
+<ui-sheet [title]="sticker().title" (closed)="closed.emit()">
+  <div class="mt-3 flex items-center gap-5">
+    <div
+      aria-hidden="true"
+      class="shrink-0"
+      size="l"
+      ui-sticker-badge
+      [aisle]="sticker().aisle"
+      [earned]="sticker().earned"
+      [shape]="sticker().shape"
+      [title]="sticker().name"
+      [tone]="sticker().tone"
+    ></div>
+    <div class="min-w-0 flex-1">
+      <p class="type-body m-0">{{ sticker().rule }}</p>
+      <p class="type-meta mt-2 mb-0 text-(--muted)">{{ sticker().when }}</p>
+    </div>
+  </div>
+  <button type="button" ui-button uiSheetActions variant="secondary" [block]="true" (click)="closed.emit()">
+    {{ 'notebook.close' | transloco }}
+  </button>
+</ui-sheet>

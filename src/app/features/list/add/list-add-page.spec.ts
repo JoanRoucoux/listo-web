@@ -65,6 +65,54 @@ describe('ListAddPage', () => {
 
   afterEach(() => vi.unstubAllGlobals());
 
+  describe('the usual articles', () => {
+    const USUAL = 'GET /api/articles/usual?storeId=s1';
+    const ARTICLE_ROW = /^Cresson/;
+    const usual = (next: FakeApi): void => {
+      next.on(USUAL, { body: [CRESS, CREAM] });
+      next.on(ADD, added(2, listItem('i2', { articleId: 'cress', name: 'Cresson', unit: 'pack', quantity: 1 })));
+    };
+
+    it('should offer those that are not on the list, with their usual quantity', async () => {
+      await renderPage([ON_LIST], usual);
+
+      expect(await screen.findByRole('heading', { name: 'Vos habituels' })).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: ARTICLE_ROW })).toHaveTextContent('1 botte');
+      expect(screen.queryByRole('button', { name: /^Crème entière/ })).not.toBeInTheDocument();
+      expect(screen.queryByText(/Écrivez le début/)).not.toBeInTheDocument();
+    });
+
+    it('should add one on a single touch, keep its row in place and never add it twice', async () => {
+      await renderPage([ON_LIST], usual);
+      const row = await screen.findByRole('button', { name: ARTICLE_ROW });
+
+      await userEvent.click(row);
+      await userEvent.click(row);
+      await userEvent.click(row);
+
+      expect(row).toBeInTheDocument();
+      expect(row).toHaveAttribute('aria-pressed', 'true');
+      expect(sent()).toEqual([{ articleId: 'cress', quantity: 1, mutationId: expect.any(String) }]);
+      expect(screen.getByTestId('addition-announcer')).toHaveTextContent('Cresson. Ajouté 1 botte');
+      expect(field()).not.toHaveValue('Cresson');
+    });
+
+    it('should not offer an article removed from the catalogue since', async () => {
+      await renderPage([], (next) => next.on(USUAL, { body: [article('gone', 'Ancien'), CRESS] }));
+
+      await screen.findByRole('button', { name: ARTICLE_ROW });
+      expect(screen.queryByRole('button', { name: /^Ancien/ })).not.toBeInTheDocument();
+    });
+
+    it('should stay as before when there is none yet', async () => {
+      await renderPage([], (next) => next.on(USUAL, { body: [] }));
+      await vi.waitFor(() => expect(api.routes()).toContain(USUAL));
+
+      expect(screen.getByText(/Écrivez le début/)).toBeInTheDocument();
+      expect(screen.queryByRole('heading', { name: 'Vos habituels' })).not.toBeInTheDocument();
+    });
+  });
+
   it('should offer the recipes while the field is empty', async () => {
     await renderPage();
 

@@ -1,7 +1,7 @@
 <p aria-live="polite" class="sr-only" data-testid="cook-announcer">{{ said() }}</p>
 
 @if (cooked(); as result) {
-  <app-cook-done [name]="result.name" [nth]="result.nth" [toMenu]="fromMenu" (left)="leave()" />
+  <app-cook-done [at]="cookedAt()" [name]="result.name" [nth]="result.nth" [toMenu]="fromMenu" (left)="leave()" />
 } @else {
   <div class="flex items-center gap-3">
     <button

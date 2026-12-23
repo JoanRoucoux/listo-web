@@ -4,6 +4,8 @@ import type {
   Article,
   Household,
   Meal,
+  Notebook,
+  PastList,
   Recipe,
   SessionMember,
   ShoppingList,
@@ -31,6 +33,9 @@ export type Kept = {
   catalogue: Article[];
   recipes: Recipe[];
   menu: Readonly<Record<string, readonly Meal[]>>;
+  past: Readonly<Record<string, readonly PastList[]>>;
+  usual: Readonly<Record<string, readonly Article[]>>;
+  notebook: Notebook;
   draft: KeptDraft | null;
   queue: readonly PendingWrite[];
   cookings: readonly Cooking[];

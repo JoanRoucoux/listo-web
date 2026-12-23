@@ -77,6 +77,22 @@ describe('ListPage, finishing and starting', () => {
       expect(screen.getByRole('button', { name: /^Pommes\s*1,2 kg$/ })).toBeInTheDocument();
     });
 
+    it('should offer the recap of the list just finished', async () => {
+      await open((next) => next.on('POST /api/list/completion', { body: shoppingList([], { id: 'l2', revision: 0 }) }));
+      await click('Terminer et archiver');
+      const archived = await screen.findByRole('dialog', { name: 'Liste archivée' });
+
+      expect(within(archived).getByRole('link', { name: 'Voir le récap' })).toHaveAttribute('href', '/past-lists/l1');
+      expect(within(archived).queryByRole('button', { name: /Annuler/ })).not.toBeInTheDocument();
+    });
+
+    it('should lead to the past lists and the menu while the list is prepared', async () => {
+      await renderPage(items);
+
+      expect(screen.getByRole('link', { name: 'Listes passées' })).toHaveAttribute('href', '/past-lists');
+      expect(screen.getByRole('link', { name: 'Menu de la semaine' })).toHaveAttribute('href', '/menu');
+    });
+
     it('should close the archived sheet from its cross', async () => {
       await open((next) => next.on('POST /api/list/completion', { body: shoppingList([], { id: 'l2', revision: 0 }) }));
       await click('Terminer et archiver');

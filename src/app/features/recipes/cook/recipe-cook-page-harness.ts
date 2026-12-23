@@ -22,6 +22,7 @@ import { type FakeApi, fakeApi } from '@shared/testing/fake-api';
 import { ALEX, sessionStub } from '@shared/testing/list-fixtures';
 import { getTranslocoTestingModule } from '@shared/testing/transloco-testing';
 
+import notebook from '../../../../../public/i18n/notebook/fr.json';
 import french from '../../../../../public/i18n/recipes/fr.json';
 import { RecipeCookPage } from './recipe-cook-page';
 
@@ -71,7 +72,7 @@ export const open = async ({
   const { storage } = disk.open();
   await storage.claim({ member: ALEX });
   const view = await render(RecipeCookPage, {
-    imports: [getTranslocoTestingModule({ langs: { fr: {}, 'recipes/fr': french } })],
+    imports: [getTranslocoTestingModule({ langs: { fr: {}, 'recipes/fr': french, 'notebook/fr': notebook } })],
     configureTestBed: (testBed) => {
       if (ringing) {
         const request = { recipeId: 'curry', recipeName: 'Curry', servings: 4, slot: 0, ...ringing };
@@ -81,7 +82,7 @@ export const open = async ({
     providers: [
       provideHttpClient(),
       provideRouter([]),
-      provideTranslocoScope('recipes'),
+      provideTranslocoScope('recipes', 'notebook'),
       { provide: SessionStore, useValue: sessionStub(status) },
       { provide: KitchenBell, useValue: bell },
       { provide: DeviceStorage, useValue: storage },

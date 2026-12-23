@@ -24,6 +24,7 @@
   },
   "finishButton": "Terminer les courses",
   "menu": "Menu de la semaine",
+  "pastLists": "Listes passées",
   "finishHint": "Ce qui reste à prendre peut passer sur la prochaine liste.",
   "starters": {
     "title": "Vos premiers articles",
@@ -71,6 +72,7 @@
     "oneCarried": "1 article reporté sur la nouvelle liste.",
     "manyCarried": "{{count}} articles reportés sur la nouvelle liste.",
     "see": "Voir la nouvelle liste",
+    "recap": "Voir le récap",
     "offline": "Hors connexion : la liste se terminera quand le réseau reviendra."
   },
   "add": {
@@ -105,7 +107,10 @@
     "back": "Retour aux suggestions",
     "done": "Ajouté au rayon {{aisle}}, et rangé là pour les prochaines fois.",
     "again": "Ajouter un autre article",
-    "correct": "Corriger le nom ou le rayon"
+    "correct": "Corriger le nom ou le rayon",
+    "usualTitle": "Vos habituels",
+    "usualTouch": "Ceux que vous achetez souvent. Touchez pour ajouter.",
+    "usualPointer": "Ceux que vous achetez souvent. Cliquez pour ajouter."
   },
   "aisles": {
     "backToList": "Retour à la liste",

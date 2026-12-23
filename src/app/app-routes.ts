@@ -6,8 +6,10 @@ import { NotFoundPage } from '@core/not-found-page/not-found-page';
 
 import { ACCOUNT_PATHS } from '@features/account/contract/account-paths';
 import { ENROLMENT_PATHS } from '@features/enrolment/contract/enrolment-paths';
+import { HISTORY_PATHS } from '@features/history/contract/history-paths';
 import { LIST_PATHS } from '@features/list/contract/list-paths';
 import { MENU_PATHS } from '@features/menu/contract/menu-paths';
+import { NOTEBOOK_PATHS } from '@features/notebook/contract/notebook-paths';
 import { ONBOARDING_PATHS } from '@features/onboarding/contract/onboarding-paths';
 import { RECIPES_PATHS } from '@features/recipes/contract/recipes-paths';
 
@@ -53,6 +55,14 @@ export const routes: Routes = [
   {
     path: MENU_PATHS.segment,
     loadChildren: () => import('@features/menu/menu-routes').then((feature) => feature.MENU_ROUTES),
+  },
+  {
+    path: HISTORY_PATHS.segment,
+    loadChildren: () => import('@features/history/history-routes').then((feature) => feature.HISTORY_ROUTES),
+  },
+  {
+    path: NOTEBOOK_PATHS.segment,
+    loadChildren: () => import('@features/notebook/notebook-routes').then((feature) => feature.NOTEBOOK_ROUTES),
   },
   {
     path: LIST_PATHS.segment,
