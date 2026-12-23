@@ -19,12 +19,12 @@
   </div>
 }
 
-<div class="mx-1 mt-6" ui-card>
-  <div class="flex items-center gap-4">
+<div class="mx-1 mt-6" padding="none" ui-card>
+  <div class="flex items-center gap-4 bg-(--r-hyg) p-4 text-(--r-ink)">
     <span size="l" tone="self" ui-avatar [name]="member()?.firstName"></span>
     <div class="min-w-0 flex-1">
       <div class="type-section wrap-anywhere">{{ member()?.firstName }}</div>
-      <div class="type-small mt-1 text-(--muted)">
+      <div class="type-small mt-1">
         {{ 'account.householdName' | transloco: { name: household()?.name } }}
       </div>
     </div>
@@ -32,8 +32,7 @@
 </div>
 
 <section class="mt-8">
-  <h2 class="type-section mx-1 mb-3">{{ 'account.household' | transloco }}</h2>
-  <div class="mx-1" padding="none" ui-card>
+  <ui-aisle-band aisle="r-frais" class="mx-1" [aisleName]="'account.household' | transloco">
     @for (other of members(); track other.id) {
       <div
         ui-list-row
@@ -52,13 +51,12 @@
       [label]="'account.invite' | transloco"
       (click)="inviting.set(true)"
     ></button>
-  </div>
+  </ui-aisle-band>
 </section>
 
 @if (store(); as shop) {
   <section class="mt-8">
-    <h2 class="type-section mx-1 mb-3">{{ 'account.store' | transloco }}</h2>
-    <div class="mx-1" padding="none" ui-card>
+    <ui-aisle-band aisle="r-epi" class="mx-1" [aisleName]="'account.store' | transloco">
       <a
         ui-list-row
         [description]="
@@ -70,37 +68,30 @@
       >
         <ng-container />
       </a>
-    </div>
+    </ui-aisle-band>
   </section>
 }
 
 <section class="mt-8">
-  <h2 class="type-section mx-1 mb-3">{{ 'account.appearance' | transloco }}</h2>
-  <div class="mx-1" ui-card>
-    <ui-segmented
-      [label]="'account.appearance' | transloco"
-      [options]="themes"
-      [value]="theme()"
-      (valueChange)="pickTheme($event)"
-    />
-  </div>
+  <ui-aisle-band aisle="r-boul" class="mx-1" [aisleName]="'account.appearance' | transloco">
+    <div class="p-4">
+      <ui-segmented
+        [label]="'account.appearance' | transloco"
+        [options]="themes"
+        [value]="theme()"
+        (valueChange)="pickTheme($event)"
+      />
+    </div>
+  </ui-aisle-band>
 </section>
 
 <app-account-passkeys />
 
-<div class="mx-1 mt-6">
+<div class="mx-1 mt-8">
   @if (signOutFailed()) {
     <ui-alert class="mb-3">{{ 'account.unreachable' | transloco }}</ui-alert>
   }
-  <button
-    size="m"
-    type="button"
-    ui-button
-    variant="secondary"
-    [block]="true"
-    [disabled]="signingOut()"
-    (click)="signOut()"
-  >
+  <button type="button" ui-button variant="danger" [block]="true" [disabled]="signingOut()" (click)="signOut()">
     {{ 'account.signOut' | transloco }}
   </button>
 </div>

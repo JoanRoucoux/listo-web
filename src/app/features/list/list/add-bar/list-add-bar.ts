@@ -1,4 +1,4 @@
-import { Component, input } from '@angular/core';
+import { Component } from '@angular/core';
 import { RouterLink } from '@angular/router';
 
 import { UiIconButton } from '@joanroucoux/listo-ui/icon-button';
@@ -13,7 +13,5 @@ import { LIST_PATHS } from '../../contract/list-paths';
   host: { class: 'glass sticky top-0 z-2 -mx-5 block px-5 py-3 min-[488px]:bg-(--paper)' },
 })
 export class ListAddBar {
-  readonly tall = input(false);
-
   protected readonly addPath = LIST_PATHS.add;
 }

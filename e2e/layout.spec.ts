@@ -249,3 +249,62 @@ test('keeps the focus on the list when a take is refused', async ({ page }) => {
   await expect(row).toBeVisible();
   await expect.poll(() => page.evaluate(() => document.activeElement?.tagName)).not.toBe('BODY');
 });
+
+test('keeps an opaque strip at the top so that iOS does not blur the header', async ({ page }) => {
+  await open(page, long);
+  await expect(page.getByRole('button', { name: 'Terminer les courses' })).toBeAttached();
+  await page.locator('main').evaluate((main) => (main.scrollTop = 400));
+
+  const edge = await page.getByTestId('top-edge').evaluate((strip) => {
+    const box = strip.getBoundingClientRect();
+    const style = getComputedStyle(strip);
+    strip.style.pointerEvents = 'auto';
+    return {
+      position: style.position,
+      filter: style.backdropFilter,
+      opaque: style.backgroundColor === getComputedStyle(strip.parentElement!).backgroundColor,
+      top: box.top,
+      tall: box.height > 10,
+      share: box.width / window.innerWidth,
+      onTop: document.elementFromPoint(window.innerWidth / 2, 4) === strip,
+    };
+  });
+
+  expect(edge).toEqual({
+    position: 'fixed',
+    filter: 'none',
+    opaque: true,
+    top: 0,
+    tall: true,
+    share: 1,
+    onTop: true,
+  });
+});
+
+test('starts every screen under the top strip, ring of the first control included', async ({ page }) => {
+  await open(page, long, '/account');
+  const back = await boxOf(page.getByRole('link', { name: 'Retour à la liste' }));
+  const strip = await boxOf(page.getByTestId('top-edge'));
+
+  expect(back.y - 4).toBeGreaterThanOrEqual(strip.y + strip.height);
+});
+
+for (const [state, setup] of [
+  ['first', (api: ListoApi): void => void (api.list = emptyList())],
+  ['shopping', long],
+] as const) {
+  test(`leaves the same gap around the add button of the ${state} list`, async ({ page }) => {
+    await open(page, setup);
+    const button = page.locator('app-list-add-bar a[ui-icon-button]');
+    const inner = await boxOf(button);
+    const outer = await boxOf(page.locator('app-list-add-bar > div'));
+
+    const gaps = [
+      inner.y - outer.y,
+      outer.y + outer.height - inner.y - inner.height,
+      outer.x + outer.width - inner.x - inner.width,
+    ];
+
+    expect(gaps.map(Math.round)).toEqual([10, 10, 10]);
+  });
+}

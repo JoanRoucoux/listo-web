@@ -1,6 +1,7 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 
+import { UiAisleBand } from '@joanroucoux/listo-ui/aisle-band';
 import { UiAlert } from '@joanroucoux/listo-ui/alert';
 import { UiAvatar } from '@joanroucoux/listo-ui/avatar';
 import { UiButton } from '@joanroucoux/listo-ui/button';
@@ -32,6 +33,7 @@ const THEME_ORDER: ThemePreference[] = ['light', 'dark', 'system'];
     AccountPasskeys,
     RouterLink,
     TranslocoPipe,
+    UiAisleBand,
     UiAlert,
     UiAvatar,
     UiButton,
