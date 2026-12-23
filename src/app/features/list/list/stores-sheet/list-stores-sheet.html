@@ -27,7 +27,7 @@
           </span>
           <span ui-check [checked]="store.selected"></span>
         </button>
-        @if (store.selected) {
+        @if (store.selected && !busy()) {
           <a
             ui-list-row
             [attr.aria-label]="'list.stores.settings' | transloco"

@@ -12,13 +12,12 @@ import {
   signal,
   untracked,
 } from '@angular/core';
-import { Router } from '@angular/router';
 
 import { UiEmpty } from '@joanroucoux/listo-ui/empty';
 import { TranslocoPipe } from '@jsverse/transloco';
 
 import type { ListItem, ShoppingList } from '@core/api-client/listoAPI.schemas';
-import { homeOf } from '@core/session/session-home';
+import { followSession } from '@core/session/follow-session';
 import { SessionStore } from '@core/session/session-store';
 import { ShoppingListStore } from '@core/shopping-list/shopping-list-store';
 import { WakeLock } from '@core/wake-lock/wake-lock';
@@ -72,7 +71,6 @@ export class ListPage {
   #sessionStore = inject(SessionStore);
   #shoppingList = inject(ShoppingListStore);
   #feedback = inject(ListFeedbackStore);
-  #router = inject(Router);
   #element = inject<ElementRef<HTMLElement>>(ElementRef);
   #injector = inject(Injector);
   #destroyRef = inject(DestroyRef);
@@ -120,13 +118,7 @@ export class ListPage {
   );
 
   constructor() {
-    effect(() => {
-      const status = this.status();
-
-      if (status !== 'loading' && status !== 'ready' && status !== 'unreachable') {
-        void this.#router.navigateByUrl(homeOf(status, this.#sessionStore.enrolment()?.kind));
-      }
-    });
+    followSession();
 
     effect((onCleanup) => {
       if (this.#shopping()) {

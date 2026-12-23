@@ -6,6 +6,7 @@ import { firstValueFrom } from 'rxjs';
 import { AccountService } from '@core/api-client/account/account.service';
 import { UpdateHold } from '@core/pwa/update-hold';
 import { SessionStore } from '@core/session/session-store';
+import { DeviceOwner } from '@core/storage/device-owner';
 import { DeviceLabel } from '@core/webauthn/device-label';
 import { PasskeyCeremony } from '@core/webauthn/passkey-ceremony';
 
@@ -19,7 +20,12 @@ export class AccountPasskeysStore {
   #sessionStore = inject(SessionStore);
   #updateHold = inject(UpdateHold);
 
-  #passkeys = rxResource({ stream: () => this.#accountService.listPasskeys() });
+  #owner = inject(DeviceOwner);
+
+  #passkeys = rxResource({
+    params: () => (this.#owner.doubted() ? undefined : true),
+    stream: () => this.#accountService.listPasskeys(),
+  });
 
   readonly supported = this.#ceremony.isSupported();
   readonly passkeys = computed(() => (this.#passkeys.hasValue() ? this.#passkeys.value() : []));
@@ -40,6 +46,11 @@ export class AccountPasskeysStore {
     }
     this.adding.set(true);
     this.addError.set(undefined);
+    if (this.#owner.doubted()) {
+      this.addError.set('failed');
+      this.adding.set(false);
+      return;
+    }
     const label = this.#deviceLabel.for(this.#sessionStore.member()?.firstName ?? '');
     const outcome = await this.#updateHold.during(() => this.#ceremony.register(label));
 

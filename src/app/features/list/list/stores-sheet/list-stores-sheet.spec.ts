@@ -182,6 +182,16 @@ describe('the sheet of the stores', () => {
       expect(TestBed.inject(ShoppingListStore).storeId()).toBe('s4');
     });
 
+    it('should offer no way to the settings while the store is being created', async () => {
+      await form((next) => void next.hold(CREATE));
+
+      await userEvent.type(field(), 'Monoprix{Enter}');
+
+      await vi.waitFor(() =>
+        expect(screen.queryByRole('link', { name: 'Réglages du magasin' })).not.toBeInTheDocument(),
+      );
+    });
+
     it('should send one request at a time', async () => {
       await form((next) => void next.hold(CREATE));
 

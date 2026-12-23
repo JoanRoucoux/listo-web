@@ -5,6 +5,7 @@ import { vi } from 'vitest';
 
 import { Platform } from '@core/platform/platform';
 import { SessionStore } from '@core/session/session-store';
+import { DeviceOwner } from '@core/storage/device-owner';
 import { DeviceLabel } from '@core/webauthn/device-label';
 import { PasskeyCeremony } from '@core/webauthn/passkey-ceremony';
 
@@ -33,13 +34,36 @@ describe('account stores', () => {
         { provide: PasskeyCeremony, useValue: { register, isSupported: () => true } },
         { provide: DeviceLabel, useValue: { for: (name: string) => name } },
         { provide: Platform, useValue: {} },
-        { provide: SessionStore, useValue: { signOut, member: () => undefined, household: () => undefined } },
+        {
+          provide: SessionStore,
+          useValue: { signOut, member: () => undefined, household: () => undefined, unanswered: () => false },
+        },
       ],
     });
     fakeApi().hold('DELETE /api/passkeys/k1');
   });
 
   afterEach(() => vi.unstubAllGlobals());
+
+  it('should read and add nothing until the session is confirmed', async () => {
+    const api = fakeApi();
+    for (const route of ['GET /api/household/members', 'GET /api/stores', 'GET /api/passkeys']) {
+      api.on(route, { body: [] });
+    }
+    TestBed.inject(DeviceOwner).doubted.set(true);
+    TestBed.inject(AccountStore);
+    const passkeys = TestBed.inject(AccountPasskeysStore);
+    TestBed.tick();
+
+    await passkeys.add();
+
+    expect(api.routes()).toEqual([]);
+    expect(register).not.toHaveBeenCalled();
+    expect(passkeys.addError()).toBe('failed');
+    TestBed.inject(DeviceOwner).doubted.set(false);
+    TestBed.tick();
+    await vi.waitFor(() => expect(api.routes()).toHaveLength(3));
+  });
 
   it('should ignore a second sign-out', async () => {
     const store = TestBed.inject(AccountStore);

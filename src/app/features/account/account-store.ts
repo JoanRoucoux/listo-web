@@ -5,6 +5,7 @@ import { HouseholdService } from '@core/api-client/household/household.service';
 import { StoreService } from '@core/api-client/store/store.service';
 import { UpdateHold } from '@core/pwa/update-hold';
 import { SessionStore } from '@core/session/session-store';
+import { DeviceOwner } from '@core/storage/device-owner';
 
 @Injectable()
 export class AccountStore {
@@ -13,18 +14,27 @@ export class AccountStore {
   #sessionStore = inject(SessionStore);
   #updateHold = inject(UpdateHold);
 
-  #members = rxResource({ stream: () => this.#householdService.listMembers() });
-  #stores = rxResource({ stream: () => this.#storeService.listStores() });
+  #owner = inject(DeviceOwner);
+
+  readonly #confirmed = (): true | undefined => (this.#owner.doubted() ? undefined : true);
+
+  #members = rxResource({ params: this.#confirmed, stream: () => this.#householdService.listMembers() });
+  #stores = rxResource({ params: this.#confirmed, stream: () => this.#storeService.listStores() });
 
   readonly member = this.#sessionStore.member;
   readonly household = this.#sessionStore.household;
   readonly members = computed(() => (this.#members.hasValue() ? this.#members.value() : []));
   readonly stores = computed(() => (this.#stores.hasValue() ? this.#stores.value() : []));
-  readonly loadFailed = computed(() => !!this.#members.error() || !!this.#stores.error());
+  readonly loadFailed = computed(
+    () => !!this.#members.error() || !!this.#stores.error() || this.#sessionStore.unanswered(),
+  );
   readonly signingOut = signal(false);
   readonly signOutFailed = signal(false);
 
   reload(): void {
+    if (this.#sessionStore.unanswered()) {
+      this.#sessionStore.reload();
+    }
     this.#members.reload();
     this.#stores.reload();
   }

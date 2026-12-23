@@ -7,25 +7,37 @@ export class Connectivity {
   readonly #disconnected = signal(false);
   readonly #lasting = signal(false);
 
+  readonly #listening = new AbortController();
+
   #trouble: ReturnType<typeof setTimeout> | undefined;
+  #doubted = false;
 
   readonly offline = computed(() => this.#disconnected() || this.#unanswered());
   readonly shownOffline = computed(() => this.#disconnected() || this.#lasting());
 
-  constructor(connected: boolean) {
-    this.#disconnected.set(!connected);
+  constructor(window: Window, reconnected: () => void) {
+    const { signal: until } = this.#listening;
+    this.#disconnected.set(!window.navigator.onLine);
+    window.addEventListener(
+      'online',
+      () => {
+        this.#disconnected.set(false);
+        reconnected();
+      },
+      { signal: until },
+    );
+    window.addEventListener('offline', () => this.#disconnected.set(true), { signal: until });
   }
 
-  disconnect(): void {
-    this.#disconnected.set(true);
-  }
-
-  reconnect(): void {
-    this.#disconnected.set(false);
+  doubt(doubted: boolean): void {
+    if (doubted || this.#doubted) {
+      this.setUnanswered(doubted);
+    }
+    this.#doubted = doubted;
   }
 
   answered(): void {
-    this.reconnect();
+    this.#disconnected.set(false);
     this.setUnanswered(false);
   }
 
@@ -40,7 +52,13 @@ export class Connectivity {
     }
   }
 
-  stop(): void {
+  clear(): void {
+    this.#doubted = false;
+    this.setUnanswered(false);
+  }
+
+  destroy(): void {
+    this.#listening.abort();
     clearTimeout(this.#trouble);
   }
 }

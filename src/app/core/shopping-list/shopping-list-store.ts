@@ -15,6 +15,7 @@ import {
 import { problemCode } from '@core/api-problem/problem-code';
 import { CatalogueStore } from '@core/catalogue/catalogue-store';
 import { SessionStore } from '@core/session/session-store';
+import { DeviceOwner } from '@core/storage/device-owner';
 
 import { CurrentStore } from './current-store';
 import { ListEvents, type StreamSignal } from './list-events';
@@ -33,6 +34,8 @@ export class ShoppingListStore {
   #catalogue = inject(CatalogueStore);
   #sessionStore = inject(SessionStore);
   #document = inject(DOCUMENT);
+  #owner = inject(DeviceOwner);
+  #member: string | undefined;
 
   readonly #news = linkedSignal<string | undefined, News | undefined>({
     source: () => this.#current.id(),
@@ -66,12 +69,20 @@ export class ShoppingListStore {
   constructor() {
     effect(() => {
       const status = this.#sessionStore.status();
+      const member = this.#owner.id();
+      const doubted = this.#owner.doubted();
       untracked(() => {
-        if (status === 'ready') {
-          void this.load();
+        if (status !== 'ready') {
+          this.#member = undefined;
+          this.#clear();
           return;
         }
-        this.#clear();
+        if (this.#member && this.#member !== member) {
+          this.#clear();
+        }
+        this.#member = member;
+        this.#lane.doubt(doubted);
+        void this.load();
       });
     });
 
@@ -202,19 +213,32 @@ export class ShoppingListStore {
     }
   }
 
+  #readAgain(here: boolean): void {
+    if (here) {
+      void this.load();
+    } else {
+      void this.refreshStores();
+    }
+  }
+
   #receive(event: ListEvent): void {
     const { type, storeId, listId, revision, startedAt, item, itemId, mutationId, author } = event;
+    if (!storeId) {
+      return;
+    }
     const here = storeId === this.#current.id();
     if (type === 'store-changed') {
       void this.load();
       return;
     }
     if (type === 'list-finished') {
-      if (!here) {
-        void this.refreshStores();
-      } else if (!this.#lists.of(storeId).isRetired(listId)) {
-        void this.load();
+      if (!here || !listId || !this.#lists.of(storeId).isRetired(listId)) {
+        this.#readAgain(here);
       }
+      return;
+    }
+    if (!listId || revision === undefined) {
+      this.#readAgain(here);
       return;
     }
     const change: ListChange = { listId, revision, startedAt, item };

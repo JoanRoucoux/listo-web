@@ -20,13 +20,18 @@ const feature = (routes: Routes): Routes => [
 ];
 
 export const SIGN_IN_ROUTES = feature([
-  { path: '', component: SignInPage, title: 'pageTitle.signIn', canMatch: [sessionGuard(isSignInOpen)] },
+  { path: '', component: SignInPage, title: 'pageTitle.signIn', canMatch: [sessionGuard(isSignInOpen, 'confirmed')] },
 ]);
 
 export const LINK_ROUTES = feature([
-  { path: '', component: LinkPage, title: 'pageTitle.link', canMatch: [sessionGuard(isLinkOpen)] },
+  { path: '', component: LinkPage, title: 'pageTitle.link', canMatch: [sessionGuard(isLinkOpen, 'confirmed')] },
 ]);
 
 export const RECOVERY_ROUTES = feature([
-  { path: '', component: RecoveryPage, title: 'pageTitle.recovery', canMatch: [sessionGuard(isRecoveryOpen)] },
+  {
+    path: '',
+    component: RecoveryPage,
+    title: 'pageTitle.recovery',
+    canMatch: [sessionGuard(isRecoveryOpen, 'confirmed')],
+  },
 ]);

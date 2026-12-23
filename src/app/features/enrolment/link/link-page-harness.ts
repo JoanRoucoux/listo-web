@@ -68,7 +68,10 @@ export class LinkPageHarness {
           useValue: { isIosBrowser: () => this.iosBrowser, passkeyIcon: () => this.passkeyIcon, copy },
         },
         { provide: PageReload, useValue: { reload: this.reload } },
-        { provide: SessionStore, useValue: { enrolment, member: this.member, status, refresh, signOut } },
+        {
+          provide: SessionStore,
+          useValue: { enrolment, member: this.member, status, answered: status, refresh, signOut },
+        },
       ],
       configureTestBed: (testBed) => {
         this.navigate = vi.spyOn(testBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);

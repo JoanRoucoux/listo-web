@@ -82,6 +82,24 @@ test('shows what someone else takes, adds, removes, reorders and finishes', asyn
   await checkScreen(page);
 });
 
+test('reads the list again when several items changed at once, and nothing for the recipes', async ({ page }) => {
+  const api = await open(page);
+  api.requests.length = 0;
+
+  await emit(page, { type: 'recipes-changed', author: SAM });
+  api.list.items.push(
+    itemOf(
+      api.articles.find(({ id }) => id === 'butter')!,
+      250,
+      SAM,
+    ),
+  );
+  await hear(page, api, 'list-changed');
+
+  await expect(page.getByRole('button', { name: /^Beurre/ })).toBeVisible();
+  expect([...api.requests].sort()).toEqual(['GET /list', 'GET /stores']);
+});
+
 test('sends three taps made without network, in order and once each', async ({ page, context }) => {
   const api = await open(page, started);
   api.offline = true;

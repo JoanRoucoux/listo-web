@@ -44,6 +44,8 @@ export type Household = {
   stores: () => Answer;
   applied: ReadonlyMap<string, number>;
   refused: ReadonlySet<string>;
+  addSeveral: (author: Author, storeId: string, articleIds: readonly string[]) => void;
+  recipesChanged: (author: Author) => void;
   removeStore: (author: Author, storeId: string) => void;
   live: () => string[];
   listeners: ((event: ListEvent) => void)[];
@@ -153,6 +155,29 @@ export const fakeHousehold = (size: number): Household => {
     return answer(storeId, item);
   };
 
+  const addSeveral = (author: Author, storeId: string, articleIds: readonly string[]): void => {
+    const list = listOf(storeId);
+    for (const articleId of articleIds) {
+      let item = list.items.find((other) => other.articleId === articleId);
+      if (!item) {
+        const { id, name, aisle, unit } = articles.find((article) => article.id === articleId)!;
+        lines += 1;
+        item = { id: `it${lines}`, articleId: id, name, aisle, unit, quantity: 1, addedBy: author, addedAt: now() };
+        list.items.push(item);
+        homes.set(item.id, storeId);
+      } else if (item.takenAt) {
+        Object.assign(item, { quantity: 1, addedBy: author, addedAt: now(), takenAt: undefined, takenBy: undefined });
+      } else {
+        item.quantity += 1;
+      }
+    }
+    changed('list-changed', storeId, author, {});
+  };
+
+  const recipesChanged = (author: Author): void => {
+    listeners.forEach((hear) => hear({ type: 'recipes-changed', author }));
+  };
+
   const onLine = (id: string, act: (storeId: string, item: ListItem) => void): Answer => {
     const storeId = homes.get(id)!;
     const item = listOf(storeId).items.find((other) => other.id === id);
@@ -216,6 +241,8 @@ export const fakeHousehold = (size: number): Household => {
   };
 
   return {
+    addSeveral,
+    recipesChanged,
     removeStore,
     refused,
     live: (): string[] => live,

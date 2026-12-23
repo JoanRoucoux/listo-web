@@ -1,8 +1,7 @@
 import { DOCUMENT } from '@angular/common';
 import { DestroyRef, Injectable, computed, inject, signal } from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 
-import { firstValueFrom, fromEvent } from 'rxjs';
+import { firstValueFrom } from 'rxjs';
 
 import { ListService } from '@core/api-client/list/list.service';
 import type { ArticleCreation, ListChange, ListItem } from '@core/api-client/listoAPI.schemas';
@@ -13,8 +12,10 @@ import { UpdateHold } from '@core/pwa/update-hold';
 
 import { Connectivity } from './connectivity';
 import { CurrentStore } from './current-store';
+import { KeptQueue } from './kept-queue';
 import { type Addition, type PendingWrite, withoutDependents } from './pending-writes';
-import { Pause, delayOf } from './retry-delays';
+import { resolvedQueue, reusingArticle } from './resolved-addition';
+import { Backoff, Pause } from './retry-delays';
 import type { ServerList } from './server-list';
 import { type ListNotice, ServerLists } from './server-lists';
 import { requestOf } from './write-request';
@@ -30,13 +31,13 @@ export class WriteLane {
   #catalogue = inject(CatalogueStore);
   #updateHold = inject(UpdateHold);
   #document = inject(DOCUMENT);
+  #kept = inject(KeptQueue);
   #window = this.#document.defaultView!;
 
-  #readAttempts = 0;
-  #readRetry: ReturnType<typeof setTimeout> | undefined;
+  readonly #readRetry = new Backoff();
 
   readonly #queue = signal<readonly PendingWrite[]>([]);
-  readonly #connectivity = new Connectivity(this.#window.navigator.onLine);
+  readonly #connectivity = new Connectivity(this.#window, () => this.wake());
 
   #generation = 0;
   #running = false;
@@ -54,16 +55,11 @@ export class WriteLane {
   readonly shownOffline = this.#connectivity.shownOffline;
 
   constructor() {
-    fromEvent(this.#window, 'online')
-      .pipe(takeUntilDestroyed())
-      .subscribe(() => {
-        this.#connectivity.reconnect();
-        this.wake();
-      });
-    fromEvent(this.#window, 'offline')
-      .pipe(takeUntilDestroyed())
-      .subscribe(() => this.#connectivity.disconnect());
-    inject(DestroyRef).onDestroy(() => this.#stopTimers());
+    inject(DestroyRef).onDestroy(() => {
+      this.#generation += 1;
+      this.#readRetry.cancel();
+      this.#connectivity.destroy();
+    });
   }
 
   enqueue(write: PendingWrite): void {
@@ -76,6 +72,10 @@ export class WriteLane {
     const read = new Promise<void>((resolve) => this.#readers.push(resolve));
     void this.#run();
     return read;
+  }
+
+  doubt(doubted: boolean): void {
+    this.#connectivity.doubt(doubted);
   }
 
   wake(): void {
@@ -113,15 +113,15 @@ export class WriteLane {
 
   clear(): void {
     this.#generation += 1;
+    this.#kept.reset();
     this.#running = false;
     this.#readWanted = false;
     this.#attempts = 0;
     this.#serverErrors = 0;
-    this.#readAttempts = 0;
-    this.#stopTimers();
+    this.#readRetry.reset();
     this.#settleWaiters(false);
     this.#readers.splice(0).forEach((resolve) => resolve());
-    this.#connectivity.setUnanswered(false);
+    this.#connectivity.clear();
     this.#update(() => []);
     this.wake();
   }
@@ -132,7 +132,11 @@ export class WriteLane {
     }
     const generation = this.#generation;
     this.#running = true;
-    while (generation === this.#generation && (this.pending() || this.#readWanted)) {
+    const restoring = this.#kept.restore((writes) => this.#update((queue) => [...writes, ...queue]));
+    if (restoring) {
+      await restoring;
+    }
+    while (generation === this.#generation && !this.#kept.holdsBack() && (this.pending() || this.#readWanted)) {
       const write = this.#queue()[0];
       if (!write) {
         await this.#read();
@@ -142,11 +146,15 @@ export class WriteLane {
     }
     if (generation === this.#generation) {
       this.#running = false;
+      if (this.#kept.holdsBack()) {
+        this.#readers.splice(0).forEach((resolve) => resolve());
+      }
     }
   }
 
   async #assign(): Promise<void> {
     const generation = this.#generation;
+    this.#pause.arm();
     if (!this.#current.store()) {
       try {
         await this.#lists.refreshStores();
@@ -171,10 +179,10 @@ export class WriteLane {
 
   async #read(): Promise<void> {
     this.#readWanted = false;
-    clearTimeout(this.#readRetry);
+    this.#readRetry.cancel();
     const generation = this.#generation;
     const readers = this.#readers.splice(0);
-    const failure = await this.#lists.read();
+    const failure = await this.#lists.read(() => void this.load());
     if (generation === this.#generation) {
       this.#afterRead(failure);
     }
@@ -186,20 +194,14 @@ export class WriteLane {
       this.#connectivity.answered();
     }
     if (!failure) {
-      this.#readAttempts = 0;
+      this.#readRetry.reset();
       return;
     }
-    this.#readAttempts += 1;
-    this.#readRetry = setTimeout(() => {
+    this.#readRetry.later(() => {
       if (this.#document.visibilityState === 'visible') {
         void this.load();
       }
-    }, delayOf(this.#readAttempts));
-  }
-
-  #stopTimers(): void {
-    clearTimeout(this.#readRetry);
-    this.#connectivity.stop();
+    });
   }
 
   #isCurrent(generation: number, write: PendingWrite): boolean {
@@ -209,6 +211,13 @@ export class WriteLane {
   async #send(write: PendingWrite): Promise<void> {
     const generation = this.#generation;
     this.#pause.arm();
+    const stored = this.#kept.stored();
+    if (stored) {
+      await stored;
+      if (!this.#isCurrent(generation, write)) {
+        return;
+      }
+    }
     const list = this.#listOf(write);
     const removedId = write.kind === 'remove' ? list.serverId(write.itemId) : undefined;
     try {
@@ -221,7 +230,7 @@ export class WriteLane {
         list.receive(change, removedId);
         return;
       }
-      const stale = this.#attempts > 0 || list.needsRead(change, removedId);
+      const stale = this.#attempts > 0 || this.#kept.replays(write.key) || list.needsRead(change, removedId);
       const next = stale ? await list.fetch() : undefined;
       if (this.#isCurrent(generation, write)) {
         this.#commit(write, change.item, () => (next ? list.adopt(next) : list.receive(change, removedId)));
@@ -244,21 +253,11 @@ export class WriteLane {
   }
 
   #resolve(write: Addition, item: ListItem | undefined, known: boolean): void {
-    const list = this.#listOf(write);
-    if (!item) {
-      if (this.#queue().some((other) => other !== write && other.itemId === write.itemId && other.kind !== 'remove')) {
-        this.#warnGone(write);
-      }
-      this.#update((queue) => queue.filter((other) => other === write || other.itemId !== write.itemId));
-    } else if (known) {
-      const itemId = list.shownId(item.id);
-      list.merge(write.itemId, item.id);
-      this.#update((queue) =>
-        queue.map((other) => (other !== write && other.itemId === write.itemId ? { ...other, itemId } : other)),
-      );
-    } else {
-      list.alias(item.id, write.itemId);
+    const { queue, lostFollowers } = resolvedQueue(this.#queue(), write, this.#listOf(write), item, known);
+    if (lostFollowers) {
+      this.#warnGone(write);
     }
+    this.#update(() => queue);
     if (write.request.article) {
       this.#catalogue.reload();
     }
@@ -304,6 +303,7 @@ export class WriteLane {
     const generation = this.#generation;
     const list = this.#listOf(write);
     const listId = list.list()?.id;
+    const restored = list.stale();
     try {
       const next = await list.fetch();
       if (this.#isCurrent(generation, write)) {
@@ -311,6 +311,8 @@ export class WriteLane {
         this.#drop(write);
         if (list.list()?.id === listId) {
           this.#warnGone(write);
+        } else if (restored && write.storeId === this.#current.id()) {
+          this.#lists.warn('finished');
         }
       }
     } catch (error) {
@@ -337,10 +339,7 @@ export class WriteLane {
         this.#drop(write, 'failed');
         return;
       }
-      const quantity = found.unit === article.unit ? write.request.quantity : found.usualQuantity;
-      this.#update((queue) =>
-        queue.map((other) => (other === write ? { ...write, request: { articleId: found.id, quantity } } : other)),
-      );
+      this.#update((queue) => queue.map((other) => (other === write ? reusingArticle(write, article, found) : other)));
     } catch {
       if (this.#isCurrent(generation, write)) {
         await this.#waitForNetwork();
@@ -375,6 +374,7 @@ export class WriteLane {
 
   #update(next: (queue: readonly PendingWrite[]) => readonly PendingWrite[]): void {
     this.#queue.update(next);
+    this.#kept.keep(this.#queue());
     if (this.#queue().length) {
       this.#release ??= this.#updateHold.acquire();
     } else {

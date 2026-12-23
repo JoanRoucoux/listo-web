@@ -6,10 +6,13 @@ import type { ListService } from '@core/api-client/list/list.service';
 import type { ListChange, ShoppingList } from '@core/api-client/listoAPI.schemas';
 import { problemStatus } from '@core/api-problem/problem-code';
 import type { UpdateHold } from '@core/pwa/update-hold';
+import type { KeptList } from '@core/storage/device-storage';
 
 import { applyChange, judgeChange } from './list-rules';
 
 export const REQUEST = { timeout: 10_000 };
+
+const RETIRED_KEPT = 20;
 
 export const answerMayBeLost = (error: unknown): boolean => {
   const status = problemStatus(error);
@@ -21,6 +24,7 @@ type ServerListContext = {
   listService: ListService;
   updateHold: UpdateHold;
   finishedElsewhere: () => void;
+  changed: () => void;
 };
 
 export class ServerList {
@@ -32,6 +36,7 @@ export class ServerList {
   #merged = new Map<string, string>();
   #lostCompletion: string | undefined;
   #finishing = false;
+  #stale = false;
 
   readonly list = computed(() => {
     const list = this.#list();
@@ -41,6 +46,35 @@ export class ServerList {
 
   constructor(context: ServerListContext) {
     this.#context = context;
+  }
+
+  stale(): boolean {
+    return this.#stale;
+  }
+
+  kept(): KeptList | undefined {
+    const list = this.#list();
+    return (
+      list && {
+        list,
+        retired: [...this.#retired].slice(-RETIRED_KEPT),
+        aliases: [...this.#aliases()],
+        merged: [...this.#merged],
+      }
+    );
+  }
+
+  restore({ list, retired, aliases, merged }: KeptList, waiting: ReadonlySet<string>): void {
+    if (this.#list()) {
+      return;
+    }
+    const present = new Set(list.items.map(({ id }) => id));
+    const used = (serverId: string, shownId: string): boolean => present.has(serverId) || waiting.has(shownId);
+    this.#retired = new Set(retired);
+    this.#merged = new Map(merged.filter(([shownId, serverId]) => used(serverId, shownId)));
+    this.#aliases.set(new Map(aliases.filter(([serverId, shownId]) => used(serverId, shownId))));
+    this.#list.set(list);
+    this.#stale = true;
   }
 
   fetch(): Promise<ShoppingList> {
@@ -75,17 +109,19 @@ export class ServerList {
   adopt(next: ShoppingList): void {
     const current = this.#list();
     const sameList = current?.id === next.id;
-    if (this.#retired.has(next.id) || (sameList && next.revision < current.revision)) {
+    if (this.#retired.has(next.id) || (!this.#stale && sameList && next.revision < current.revision)) {
       return;
     }
     if (current && !sameList) {
       this.#retired.add(current.id);
-      if (!this.#finishing && current.id !== this.#lostCompletion) {
+      if (!this.#finishing && !this.#stale && current.id !== this.#lostCompletion) {
         this.#context.finishedElsewhere();
       }
     }
     this.#lostCompletion = undefined;
+    this.#stale = false;
     this.#list.set(next);
+    this.#context.changed();
   }
 
   needsRead(change: ListChange, removedId?: string): boolean {
@@ -99,7 +135,9 @@ export class ServerList {
       this.#lostCompletion = undefined;
     }
     if (judgeChange(list, change, removedId) === 'apply') {
+      this.#stale = false;
       this.#list.set(applyChange(list, change, removedId));
+      this.#context.changed();
     }
   }
 
@@ -113,6 +151,7 @@ export class ServerList {
 
   alias(serverId: string, shownId: string): void {
     this.#aliases.update((aliases) => new Map(aliases).set(serverId, shownId));
+    this.#context.changed();
   }
 
   shownId(serverId: string): string {
@@ -125,5 +164,6 @@ export class ServerList {
 
   merge(shownId: string, serverId: string): void {
     this.#merged.set(shownId, serverId);
+    this.#context.changed();
   }
 }

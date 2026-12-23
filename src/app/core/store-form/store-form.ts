@@ -1,4 +1,4 @@
-import { Component, ElementRef, afterNextRender, computed, inject, output, signal } from '@angular/core';
+import { Component, DestroyRef, ElementRef, afterNextRender, computed, inject, output, signal } from '@angular/core';
 import { FormField, form, maxLength, pattern, required } from '@angular/forms/signals';
 
 import { UiAlert } from '@joanroucoux/listo-ui/alert';
@@ -23,6 +23,7 @@ const ELIDED = /^[aàâeéèêiîïoôuùûyh]/i;
 export class StoreForm {
   #store = inject(StoreFormStore);
   #element = inject<ElementRef<HTMLElement>>(ElementRef);
+  #destroyRef = inject(DestroyRef);
 
   readonly created = output<void>();
   readonly cancelled = output<void>();
@@ -62,6 +63,9 @@ export class StoreForm {
     }
     this.busy.emit(true);
     const created = await this.#store.create(this.name());
+    if (this.#destroyRef.destroyed) {
+      return;
+    }
     this.busy.emit(false);
     if (created) {
       this.created.emit();

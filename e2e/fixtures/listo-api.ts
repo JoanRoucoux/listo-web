@@ -275,7 +275,7 @@ const removePasskey = (api: ListoApi, route: Route, key: string): Promise<void> 
   return route.fulfill({ status: 204 });
 };
 
-const answer = async (api: ListoApi, route: Route): Promise<void> => {
+export const answer = async (api: ListoApi, route: Route): Promise<void> => {
   const request = route.request();
   const path = new URL(request.url()).pathname.replace('/api', '');
   const key = `${request.method()} ${path}`;

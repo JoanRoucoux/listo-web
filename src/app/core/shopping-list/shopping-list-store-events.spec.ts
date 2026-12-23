@@ -135,6 +135,60 @@ describe('ShoppingListStore and the stream', () => {
     expect(reads()).toBe(0);
   });
 
+  it.each<[string, ListEvent]>([
+    ['recipes that changed', { type: 'recipes-changed', author: SAM }],
+    ['a type it does not know that names no store', { type: 'menu-changed' as ListEvent['type'], author: SAM }],
+  ])('should change and read nothing on %s', async (_case, heard) => {
+    hear(heard);
+    await later();
+
+    expect(api.routes()).toEqual([]);
+    expect(names()).toEqual(['i1']);
+  });
+
+  it('should read the list again on a type it does not know that names no revision', async () => {
+    hear({ type: 'menu-changed' as ListEvent['type'], storeId: 's1', author: SAM });
+
+    await vi.waitFor(() => expect(reads()).toBe(1));
+  });
+
+  it('should read the stores on such a type about another store', async () => {
+    hear({ type: 'menu-changed' as ListEvent['type'], storeId: 's2', author: SAM });
+
+    await vi.waitFor(() => expect(api.routes()).toEqual(['GET /api/stores']));
+  });
+
+  it('should read the list again on an end that names no list', async () => {
+    hear({ type: 'list-finished', storeId: 's1', author: SAM });
+
+    await vi.waitFor(() => expect(reads()).toBe(1));
+  });
+
+  it.each([
+    ['the next revision', event('list-changed', 4)],
+    ['a later revision', event('list-changed', 9)],
+    ['another list', event('list-changed', 1, { listId: 'l2' })],
+  ])('should read the list again when several lines changed at %s', async (_case, heard) => {
+    hear(heard);
+
+    await vi.waitFor(() => expect(reads()).toBe(1));
+    await later();
+    expect(reads()).toBe(1);
+  });
+
+  it.each([2, 3])('should not read for several lines changed at revision %i, already known', async (revision) => {
+    hear(event('list-changed', revision));
+    await later();
+
+    expect(api.routes()).toEqual([]);
+  });
+
+  it('should count the stores again when several lines of another one changed', async () => {
+    hear(event('list-changed', 4, { storeId: 's2', listId: 'l9' }));
+
+    await vi.waitFor(() => expect(api.routes()).toEqual(['GET /api/stores']));
+  });
+
   it('should ignore an older event', async () => {
     hear(event('item-removed', 2, { itemId: 'i1' }));
     await later();

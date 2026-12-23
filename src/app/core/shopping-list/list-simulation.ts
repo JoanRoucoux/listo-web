@@ -7,6 +7,9 @@ import { vi } from 'vitest';
 import type { ListItem } from '@core/api-client/listoAPI.schemas';
 import { CatalogueStore } from '@core/catalogue/catalogue-store';
 import { SessionStore } from '@core/session/session-store';
+import { DeviceOwner } from '@core/storage/device-owner';
+import { DeviceStorage } from '@core/storage/device-storage';
+import { type Disk, memoryDisk } from '@core/storage/memory-storage-harness';
 
 import {
   ALEX,
@@ -28,6 +31,8 @@ export type Scenario = {
   rest: number;
   size: number;
   removing?: boolean;
+  restarting?: boolean;
+  batching?: boolean;
 };
 
 type Network = { calm: boolean; down: boolean };
@@ -36,6 +41,7 @@ const immediate = (globalThis as unknown as { setImmediate: (done: () => void) =
 const NEW_NAMES = ['Quinoa', 'Tofu', 'Miso'];
 const STEP_MS = 50;
 const HUNG_REQUEST_MS = 10_000;
+const DISK_MS = 30;
 
 const run = async (milliseconds: number): Promise<void> => {
   for (let left = milliseconds; left > 0; left -= STEP_MS) {
@@ -135,7 +141,9 @@ const stubNetwork = (home: Household, draw: Draw, network: Network, loss: number
 const actAsMember = (store: ShoppingListStore, draw: Draw, added: () => void, finishing: boolean): void => {
   const list = store.list();
   if (!list || draw.next() < 0.12) {
-    store.select(draw.pick(store.stores()).id);
+    if (store.stores().length) {
+      store.select(draw.pick(store.stores()).id);
+    }
     return;
   }
   const { id: listId, items } = list;
@@ -166,8 +174,20 @@ const actAsMember = (store: ShoppingListStore, draw: Draw, added: () => void, fi
   }
 };
 
-const actAsOther = (home: Household, draw: Draw, { finishing, removing }: Scenario): void => {
+const actAsOther = (home: Household, draw: Draw, { finishing, removing, batching }: Scenario): void => {
   const storeId = draw.pick(home.live());
+  if (batching && draw.next() < 0.25) {
+    if (draw.next() < 0.3) {
+      home.recipesChanged(SAM);
+    } else {
+      home.addSeveral(
+        SAM,
+        storeId,
+        [draw.pick(home.articles()), draw.pick(home.articles())].map(({ id }) => id),
+      );
+    }
+    return;
+  }
   if (removing && draw.next() < 0.08) {
     home.removeStore(SAM, storeId);
     return;
@@ -207,6 +227,25 @@ export const view = (items: readonly ListItem[]): string =>
     .sort()
     .join(' ');
 
+type Life = { store: ShoppingListStore; kill: () => void };
+
+const boot = (draw: Draw, disk: Disk | undefined): Life => {
+  const life = disk?.open(() => new Promise((resolve) => setTimeout(resolve, draw.int(DISK_MS))));
+  TestBed.configureTestingModule({
+    providers: [
+      provideHttpClient(),
+      { provide: SessionStore, useValue: { status: signal('ready'), member: signal(ALEX) } },
+      ...(life ? [{ provide: DeviceStorage, useValue: life.storage }] : []),
+    ],
+  });
+  if (life) {
+    TestBed.inject(DeviceOwner).claim({ member: ALEX });
+  }
+  const store = TestBed.inject(ShoppingListStore);
+  TestBed.tick();
+  return { store, kill: () => life?.kill() };
+};
+
 export type Outcome = {
   screen: string[];
   server: string[];
@@ -214,6 +253,7 @@ export type Outcome = {
   lost: number;
   applied: number[];
   removed: number;
+  interrupted: number;
 };
 
 export const simulate = async (seed: number, scenario: Scenario): Promise<Outcome> => {
@@ -222,23 +262,24 @@ export const simulate = async (seed: number, scenario: Scenario): Promise<Outcom
   const network: Network = { calm: false, down: false };
   vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'setInterval', 'clearInterval', 'Date'] });
   stubNetwork(home, draw, network, scenario.loss);
-  TestBed.configureTestingModule({
-    providers: [
-      provideHttpClient(),
-      { provide: SessionStore, useValue: { status: signal('ready'), member: signal(ALEX) } },
-    ],
-  });
-  const store = TestBed.inject(ShoppingListStore);
+  const disk = scenario.restarting ? memoryDisk() : undefined;
+  let life: Life;
+  let interrupted = 0;
   network.calm = true;
-  TestBed.tick();
+  life = boot(draw, disk);
   await run(1_000);
   network.calm = false;
   let additions = 0;
 
   for (let step = 0; step < scenario.steps; step += 1) {
     const turn = draw.next();
-    if (turn < 0.5) {
-      actAsMember(store, draw, () => (additions += 1), scenario.finishing);
+    if (scenario.restarting && draw.next() < 0.1) {
+      interrupted += life.store.pending();
+      life.kill();
+      TestBed.resetTestingModule();
+      life = boot(draw, disk);
+    } else if (turn < 0.5) {
+      actAsMember(life.store, draw, () => (additions += 1), scenario.finishing);
     } else if (turn < 0.9) {
       actAsOther(home, draw, scenario);
     } else if (scenario.loss) {
@@ -250,19 +291,19 @@ export const simulate = async (seed: number, scenario: Scenario): Promise<Outcom
   }
   Object.assign(network, { calm: true, down: false });
   window.dispatchEvent(new Event('online'));
-  while (store.pending()) {
+  while (life.store.pending()) {
     await run(1_000);
   }
   await run(HUNG_REQUEST_MS + scenario.rest);
 
   const screen: string[] = [];
   for (const storeId of home.live()) {
-    store.select(storeId);
+    life.store.select(storeId);
     await run(scenario.rest);
-    screen.push(`${store.list()!.id} [${view(store.list()!.items)}] ${store.pending()} waiting`);
+    screen.push(`${life.store.list()!.id} [${view(life.store.list()!.items)}] ${life.store.pending()} waiting`);
   }
   screen.push(
-    store
+    life.store
       .stores()
       .map(({ id }) => id)
       .join(' '),
@@ -271,7 +312,7 @@ export const simulate = async (seed: number, scenario: Scenario): Promise<Outcom
   server.push(home.live().join(' '));
   const lost = [...home.refused].filter((mutationId) => !home.applied.has(mutationId)).length;
   const removed = Math.max(...home.live().map((id) => Number(id.slice(1)))) - STORE_IDS.length;
-  const outcome = { screen, server, additions, lost, applied: [...home.applied.values()], removed };
+  const outcome = { screen, server, additions, lost, applied: [...home.applied.values()], removed, interrupted };
   vi.useRealTimers();
   TestBed.resetTestingModule();
   localStorage.clear();

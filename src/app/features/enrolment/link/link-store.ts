@@ -54,7 +54,7 @@ export class LinkStore {
   async open(): Promise<string | undefined> {
     const enrolment = this.enrolment();
 
-    if (this.#sessionStore.status() === 'unreachable') {
+    if (this.#sessionStore.answered() === 'unreachable') {
       this.view.set('offline');
     } else if (enrolment?.passkeyCreated) {
       return this.#write(() => this.#finishSession());
@@ -70,7 +70,7 @@ export class LinkStore {
   }
 
   async retry(): Promise<string | undefined> {
-    if (this.#sessionStore.status() !== 'unreachable') {
+    if (this.#sessionStore.answered() !== 'unreachable') {
       await this.check();
       return undefined;
     }
