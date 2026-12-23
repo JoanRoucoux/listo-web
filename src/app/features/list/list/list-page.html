@@ -1,8 +1,12 @@
 @if (status() === 'ready') {
   <div class="mx-auto max-w-(--column) pb-9">
-    <app-list-header [firstName]="member()?.firstName" [storeName]="store()?.name" />
+    <app-list-header
+      [firstName]="member()?.firstName"
+      [storeName]="store()?.name"
+      (storesOpened)="choosing.set(true)"
+    />
 
-    @if (list()?.startedAt; as startedAt) {
+    @if (startedAt(); as startedAt) {
       <app-list-course-banner class="mt-4" [shopper]="shopper()" [startedAt]="startedAt" />
     }
 
@@ -10,14 +14,14 @@
 
     <app-list-offline [offline]="shownOffline()" [pending]="pending()" />
 
-    <app-list-presence [memberId]="member()?.id" [trolley]="shownOffline() ? [] : trolley()" />
+    <app-list-presence [memberId]="member()?.id" [trolley]="present()" />
 
-    @if (failure() && !offline()) {
+    @if (unreachable()) {
       <app-list-unreachable (retried)="reload()" />
     }
 
     @if (list(); as current) {
-      @if (picking() || total() === 0) {
+      @if (empty()) {
         <ui-empty class="mt-6" [title]="'list.empty' | transloco" />
       }
 
@@ -50,23 +54,17 @@
   </div>
 
   <app-list-feedback (answered)="refocus(0)" />
-  <app-list-news [muted]="!!editing() || finishing()" (closed)="refocus(0)" />
+  <app-list-news [muted]="muted()" (closed)="refocus(0)" />
 
   @if (editing(); as item) {
     <app-list-edit-dialog [item]="item" (closed)="closeSheet()" (removed)="removedFromSheet($event)" />
+  }
+  @if (choosing()) {
+    <app-list-stores-sheet (closed)="choosing.set(false)" />
   }
   @if (finishing()) {
     <app-list-finish-dialog (closed)="closeFinishing()" />
   }
 } @else {
-  <div
-    class="relative mx-auto grid h-full max-w-(--column) translate-y-[calc((var(--safe-bottom)-var(--page-top))/2)] grid-rows-[1fr_auto_1fr] justify-items-center"
-  >
-    <h1 class="row-start-2 flex"><span size="l" ui-logo></span></h1>
-    @if (status() === 'unreachable') {
-      <div class="row-start-3 self-start pt-8">
-        <ui-alert>{{ 'list.unreachable' | transloco }}</ui-alert>
-      </div>
-    }
-  </div>
+  <app-list-splash [unreachable]="status() === 'unreachable'" />
 }

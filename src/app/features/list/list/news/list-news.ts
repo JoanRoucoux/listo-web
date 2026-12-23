@@ -44,7 +44,9 @@ export class ListNews {
   constructor() {
     effect((onCleanup) => {
       const news = this.#shoppingList.news();
-      if (news && news !== this.#old) {
+      if (!news) {
+        this.#latest.set(undefined);
+      } else if (news !== this.#old) {
         this.#latest.set(news);
         const timer = setTimeout(() => this.#leave(), SHOWN_MS);
         onCleanup(() => clearTimeout(timer));

@@ -12,9 +12,9 @@ import { type FakeApi, fakeApi } from '@shared/testing/fake-api';
 
 import { ShoppingListStore } from './shopping-list-store';
 
-const LIST = 'GET /api/list';
-const STORE = 'GET /api/store';
-const ADD = 'POST /api/list/items';
+const LIST = 'GET /api/list?storeId=s1';
+const STORE = 'GET /api/stores';
+const ADD = 'POST /api/list/items?storeId=s1';
 const CHANGE = 'PATCH /api/list/items/i1';
 const REMOVE = 'DELETE /api/list/items/i1';
 const TAKE = 'PUT /api/list/items/i1/taken';
@@ -69,7 +69,7 @@ describe('ShoppingListStore', () => {
     status.set('ready');
     api = fakeApi();
     api.on(LIST, { body: list(3, [item('i1'), item('i2', { aisle: 'grocery' })]) });
-    api.on(STORE, { body: SHOP });
+    api.on(STORE, { body: [SHOP] });
     TestBed.configureTestingModule({
       providers: [provideHttpClient(), { provide: SessionStore, useValue: { status, member: signal(ME) } }],
     });

@@ -14,19 +14,19 @@ export class AccountStore {
   #updateHold = inject(UpdateHold);
 
   #members = rxResource({ stream: () => this.#householdService.listMembers() });
-  #store = rxResource({ stream: () => this.#storeService.getStore() });
+  #stores = rxResource({ stream: () => this.#storeService.listStores() });
 
   readonly member = this.#sessionStore.member;
   readonly household = this.#sessionStore.household;
   readonly members = computed(() => (this.#members.hasValue() ? this.#members.value() : []));
-  readonly store = computed(() => (this.#store.hasValue() ? this.#store.value() : undefined));
-  readonly loadFailed = computed(() => !!this.#members.error() || !!this.#store.error());
+  readonly stores = computed(() => (this.#stores.hasValue() ? this.#stores.value() : []));
+  readonly loadFailed = computed(() => !!this.#members.error() || !!this.#stores.error());
   readonly signingOut = signal(false);
   readonly signOutFailed = signal(false);
 
   reload(): void {
     this.#members.reload();
-    this.#store.reload();
+    this.#stores.reload();
   }
 
   async signOut(): Promise<boolean> {

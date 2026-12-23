@@ -25,7 +25,7 @@ describe('ListPage, live', () => {
 
   const hear = (type: string, extra: object): void => {
     revision += 1;
-    streams.last().send({ type, listId: 'l1', revision, author: SAM, ...STARTED, ...extra });
+    streams.last().send({ type, storeId: 's1', listId: 'l1', revision, author: SAM, ...STARTED, ...extra });
     TestBed.tick();
   };
   const render = (items: object[] = [MILK, APPLES], overrides: object = STARTED): Promise<() => void> =>

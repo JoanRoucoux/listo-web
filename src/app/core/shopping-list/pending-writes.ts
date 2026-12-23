@@ -5,7 +5,7 @@ import { upsert } from './list-rules';
 
 export type AddRequest = Omit<ItemAddition, 'mutationId'>;
 
-export type PendingWrite = { key: string; itemId: string } & (
+export type PendingWrite = { key: string; itemId: string; storeId?: string } & (
   | { kind: 'add'; request: AddRequest; at: string; from?: ListItem }
   | { kind: 'change'; quantity: number }
   | { kind: 'remove' }
@@ -18,6 +18,28 @@ export const LOCAL = 'local:';
 
 export const additionOf = ({ articleId, name, aisle, unit, quantity }: ListItem): AddRequest =>
   articleId.startsWith(LOCAL) ? { article: { name, aisle, unit }, quantity } : { articleId, quantity };
+
+const articleKey = ({ article, articleId }: AddRequest): string =>
+  article ? `name:${foldName(article.name)}` : `id:${articleId}`;
+
+export const withoutDependents = (queue: readonly PendingWrite[], write: PendingWrite): readonly PendingWrite[] => {
+  if (write.kind !== 'add') {
+    return queue;
+  }
+  const heir = queue.find(
+    (other) =>
+      other !== write &&
+      other.storeId === write.storeId &&
+      other.kind === 'add' &&
+      articleKey(other.request) === articleKey(write.request),
+  );
+  return queue.flatMap((other) => {
+    if (other === write || other.itemId !== write.itemId) {
+      return [other];
+    }
+    return heir ? [{ ...other, itemId: heir.itemId }] : [];
+  });
+};
 
 const MOST = 99_999;
 const PACK_WORD = 'paquet';

@@ -44,10 +44,18 @@ export const sessionStub = (status: unknown = signal('ready')): object => ({
   enrolment: signal(undefined),
 });
 
+export const storeOverview = (id: string, name: string, overrides: object = {}): object => ({
+  id,
+  name,
+  aisles: ['fruits-vegetables', 'fresh', 'grocery'],
+  left: 0,
+  ...overrides,
+});
+
 export const listApi = (items: object[], overrides: object = {}): FakeApi => {
   const api = fakeApi();
-  api.on('GET /api/list', { body: shoppingList(items, overrides) });
-  api.on('GET /api/store', { body: { id: 's1', name: 'Lidl', aisles: ['fruits-vegetables', 'fresh', 'grocery'] } });
+  api.on('GET /api/list?storeId=s1', { body: shoppingList(items, overrides) });
+  api.on('GET /api/stores', { body: [storeOverview('s1', 'Lidl')] });
   api.on('GET /api/articles', { body: [] });
   return api;
 };

@@ -1,19 +1,22 @@
 import { type Page, type Route } from '@playwright/test';
 
-import { type ListState, ME, SAM, answerList, listState } from './listo-list';
+import { type ListState, ME, SAM, type ShoppingList, answerList, emptyList, listState } from './listo-list';
 import { fakeStream } from './listo-stream';
 
 type State = 'signed-out' | 'enrolling' | 'without-household' | 'ready';
 type Kind = 'founder' | 'invitation' | 'recovery';
 type Passkey = { id: string; label: string; createdAt: string; lastUsedAt?: string; current: boolean };
 type Member = { id: string; firstName: string; self: boolean; joinedAt: string };
+type Store = { id: string; name: string; aisles: string[] };
+export type Shop = { store: Store; list: ShoppingList; tag?: string };
 
 export type ListoApi = ListState & {
   state: State;
   kind: Kind;
   firstName: string;
   household?: { id: string; name: string };
-  store: { id: string; name: string; aisles: string[] };
+  store: Store;
+  extra: Shop[];
   members: Member[];
   passkeys: Passkey[];
   links: Record<string, { kind: Kind; used: boolean }>;
@@ -31,6 +34,7 @@ export const listoApi = (overrides: Partial<ListoApi> = {}): ListoApi => ({
   kind: 'founder',
   firstName: '',
   store: { id: STORE_ID, name: 'Lidl', aisles: ['fruits-vegetables', 'fresh', 'grocery', 'frozen', 'hygiene'] },
+  extra: [],
   members: [],
   passkeys: [],
   links: { 'founder-token': { kind: 'founder', used: false } },
@@ -82,6 +86,37 @@ const creationOptions = (api: ListoApi): object => ({
 
 const usable = (api: ListoApi, token: string): { kind: Kind; used: boolean } | undefined =>
   api.links[token]?.used === false ? api.links[token] : undefined;
+
+export const shopsOf = (api: ListoApi): Shop[] => [api, ...api.extra];
+
+export const addShop = (api: ListoApi, name: string, list?: ShoppingList): Shop => {
+  const tag = `c${(api.sequence += 1)}`;
+  const shop = {
+    tag,
+    store: { id: `00000000-0000-0000-0000-0000000000${tag}`, name, aisles: [...api.store.aisles] },
+    list: list ?? emptyList({ id: `list-${tag}`, first: false }),
+  };
+  shop.list.items = shop.list.items.map((item) => ({ ...item, id: `${item.id}-${tag}` }));
+  api.extra.push(shop);
+  return shop;
+};
+
+export const removeShop = (api: ListoApi, storeId: string): void => {
+  if (api.store.id === storeId) {
+    const next = api.extra.shift()!;
+    Object.assign(api, { store: next.store, list: next.list });
+  } else {
+    api.extra = api.extra.filter(({ store }) => store.id !== storeId);
+  }
+};
+
+const askedShop = (api: ListoApi, route: Route): Shop | undefined => {
+  const storeId = new URL(route.request().url()).searchParams.get('storeId');
+  return storeId ? shopsOf(api).find(({ store }) => store.id === storeId) : api;
+};
+
+const named = (api: ListoApi, name: string, apart?: string): boolean =>
+  shopsOf(api).some(({ store }) => store.id !== apart && store.name.toLowerCase() === name.toLowerCase());
 
 type Body = ReturnType<ReturnType<Route['request']>['postDataJSON']>;
 type Handler = (api: ListoApi, route: Route, body: Body) => Promise<void>;
@@ -172,15 +207,30 @@ const handlers: Record<string, Handler> = {
     api.links['invitation-token'] = { kind: 'invitation', used: false };
     return route.fulfill({ status: 201, json: { token: 'invitation-token', expiresAt: '2026-12-29T10:00:00Z' } });
   },
-  'GET /store': (api, route) => {
-    return route.fulfill({ json: api.store });
+  'GET /stores': (api, route) => {
+    const stores = shopsOf(api).map(({ store, list }) => ({
+      ...store,
+      left: list.items.filter(({ takenAt }) => !takenAt).length,
+    }));
+    return route.fulfill({ json: stores });
+  },
+  'POST /stores': (api, route, body) => {
+    if (named(api, body.name)) {
+      return problem(route, 422, 'store-exists');
+    }
+    const shop = addShop(api, body.name);
+    return route.fulfill({ status: 201, json: shop.store });
   },
   'PUT /store/aisles': (api, route, body) => {
-    if (String(api.store.aisles) !== String(body.aisles)) {
-      api.list.revision += 1;
+    const shop = askedShop(api, route);
+    if (!shop) {
+      return problem(route, 404, 'store-not-found');
     }
-    api.store = { ...api.store, aisles: body.aisles };
-    return route.fulfill({ json: api.store });
+    if (String(shop.store.aisles) !== String(body.aisles)) {
+      shop.list.revision += 1;
+    }
+    shop.store = { ...shop.store, aisles: body.aisles };
+    return route.fulfill({ json: shop.store });
   },
   'GET /passkeys': (api, route) => {
     return route.fulfill({ json: api.passkeys });
@@ -189,6 +239,31 @@ const handlers: Record<string, Handler> = {
     api.recoveryCode = '7HJK-3MNP-5RST';
     return route.fulfill({ json: { code: api.recoveryCode } });
   },
+};
+
+const changeStore = (api: ListoApi, route: Route, key: string, body: Body): Promise<void> | undefined => {
+  const [, method, id] = /^(PATCH|DELETE) \/stores\/([^/]+)$/.exec(key) ?? [];
+  if (!id) {
+    return undefined;
+  }
+  const shop = shopsOf(api).find(({ store }) => store.id === id);
+  if (method === 'DELETE') {
+    if (shop && !api.extra.length) {
+      return problem(route, 422, 'last-store');
+    }
+    if (shop) {
+      removeShop(api, id);
+    }
+    return route.fulfill({ status: 204 });
+  }
+  if (!shop) {
+    return problem(route, 404, 'store-not-found');
+  }
+  if (named(api, body.name, id)) {
+    return problem(route, 422, 'store-exists');
+  }
+  shop.store = { ...shop.store, name: body.name };
+  return route.fulfill({ json: shop.store });
 };
 
 const removePasskey = (api: ListoApi, route: Route, key: string): Promise<void> => {
@@ -214,7 +289,16 @@ const answer = async (api: ListoApi, route: Route): Promise<void> => {
   if (handler) {
     return handler(api, route, request.postDataJSON());
   }
-  return answerList(api, route, key, request.postDataJSON()) ?? removePasskey(api, route, key);
+  const asked = askedShop(api, route);
+  if (!asked) {
+    return problem(route, 404, 'store-not-found');
+  }
+  const body = request.postDataJSON();
+  return (
+    changeStore(api, route, key, body) ??
+    answerList(api, shopsOf(api), asked, route, key, body) ??
+    removePasskey(api, route, key)
+  );
 };
 
 export const mockListoApi = async (page: Page, api: ListoApi): Promise<ListoApi> => {

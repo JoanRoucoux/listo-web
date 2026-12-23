@@ -8,16 +8,34 @@ import type { ListItem } from '@core/api-client/listoAPI.schemas';
 import { CatalogueStore } from '@core/catalogue/catalogue-store';
 import { SessionStore } from '@core/session/session-store';
 
-import { ALEX, type Answer, type Draw, type Household, SAM, drawOf, fakeHousehold } from './list-simulation-server';
+import {
+  ALEX,
+  type Answer,
+  type Draw,
+  type Household,
+  SAM,
+  STORE_IDS,
+  drawOf,
+  fakeHousehold,
+} from './list-simulation-server';
 import { ShoppingListStore } from './shopping-list-store';
 
-export type Scenario = { loss: number; finishing: boolean; steps: number; pause: number; rest: number; size: number };
+export type Scenario = {
+  loss: number;
+  finishing: boolean;
+  steps: number;
+  pause: number;
+  rest: number;
+  size: number;
+  removing?: boolean;
+};
 
 type Network = { calm: boolean; down: boolean };
 
 const immediate = (globalThis as unknown as { setImmediate: (done: () => void) => void }).setImmediate;
 const NEW_NAMES = ['Quinoa', 'Tofu', 'Miso'];
 const STEP_MS = 50;
+const HUNG_REQUEST_MS = 10_000;
 
 const run = async (milliseconds: number): Promise<void> => {
   for (let left = milliseconds; left > 0; left -= STEP_MS) {
@@ -30,22 +48,24 @@ const run = async (milliseconds: number): Promise<void> => {
 };
 
 const handle = (home: Household, method: string, url: string, body: never): Answer => {
-  const [, , resource, part, id, tail] = url.split('/');
-  if (resource === 'store') {
-    return { status: 200, body: { id: 's1', name: 'Lidl', aisles: ['fresh'] } };
+  const { pathname, searchParams } = new URL(url, 'http://api');
+  const [, , resource, part, id, tail] = pathname.split('/');
+  const storeId = searchParams.get('storeId')!;
+  if (resource === 'stores') {
+    return home.stores();
   }
   if (resource === 'articles') {
     return { status: 200, body: home.articles() };
   }
   if (!part) {
-    return home.snapshot();
+    return home.snapshot(storeId);
   }
   const { taken, quantity, listId, forgottenItemIds } = body ?? ({} as Record<string, never>);
   if (part === 'completion') {
     return home.finish(ALEX, listId, forgottenItemIds);
   }
   if (!id) {
-    return home.add(ALEX, body);
+    return home.add(ALEX, body, storeId);
   }
   if (method === 'DELETE') {
     return home.remove(ALEX, id);
@@ -113,7 +133,12 @@ const stubNetwork = (home: Household, draw: Draw, network: Network, loss: number
 };
 
 const actAsMember = (store: ShoppingListStore, draw: Draw, added: () => void, finishing: boolean): void => {
-  const { id: listId, items } = store.list()!;
+  const list = store.list();
+  if (!list || draw.next() < 0.12) {
+    store.select(draw.pick(store.stores()).id);
+    return;
+  }
+  const { id: listId, items } = list;
   const what = draw.next();
   if (!items.length || what < 0.35) {
     const quantity = 1 + draw.int(4);
@@ -141,8 +166,13 @@ const actAsMember = (store: ShoppingListStore, draw: Draw, added: () => void, fi
   }
 };
 
-const actAsOther = (home: Household, draw: Draw, finishing: boolean): void => {
-  const items = home.items();
+const actAsOther = (home: Household, draw: Draw, { finishing, removing }: Scenario): void => {
+  const storeId = draw.pick(home.live());
+  if (removing && draw.next() < 0.08) {
+    home.removeStore(SAM, storeId);
+    return;
+  }
+  const items = home.items(storeId);
   const what = draw.next();
   if (!items.length || what < 0.35) {
     const mutationId = crypto.randomUUID();
@@ -151,6 +181,7 @@ const actAsOther = (home: Household, draw: Draw, finishing: boolean): void => {
       draw.next() < 0.15
         ? { mutationId, quantity: 2, article: { name: draw.pick(NEW_NAMES), aisle: 'fresh', unit: 'piece' } }
         : { mutationId, quantity: 1 + draw.int(3), articleId: draw.pick(home.articles()).id },
+      storeId,
     );
     return;
   }
@@ -164,7 +195,7 @@ const actAsOther = (home: Household, draw: Draw, finishing: boolean): void => {
   } else {
     home.finish(
       SAM,
-      home.listId(),
+      home.listId(storeId),
       items.filter(() => draw.next() < 0.3).map((other) => other.id),
     );
   }
@@ -176,7 +207,14 @@ export const view = (items: readonly ListItem[]): string =>
     .sort()
     .join(' ');
 
-export type Outcome = { screen: string; server: string; additions: number; applied: number[] };
+export type Outcome = {
+  screen: string[];
+  server: string[];
+  additions: number;
+  lost: number;
+  applied: number[];
+  removed: number;
+};
 
 export const simulate = async (seed: number, scenario: Scenario): Promise<Outcome> => {
   const draw = drawOf(seed);
@@ -202,7 +240,7 @@ export const simulate = async (seed: number, scenario: Scenario): Promise<Outcom
     if (turn < 0.5) {
       actAsMember(store, draw, () => (additions += 1), scenario.finishing);
     } else if (turn < 0.9) {
-      actAsOther(home, draw, scenario.finishing);
+      actAsOther(home, draw, scenario);
     } else if (scenario.loss) {
       network.down = !network.down;
       window.dispatchEvent(new Event(network.down ? 'offline' : 'online'));
@@ -215,15 +253,27 @@ export const simulate = async (seed: number, scenario: Scenario): Promise<Outcom
   while (store.pending()) {
     await run(1_000);
   }
-  await run(scenario.rest);
+  await run(HUNG_REQUEST_MS + scenario.rest);
 
-  const outcome = {
-    screen: `${store.list()!.id} [${view(store.list()!.items)}] ${store.pending()} waiting`,
-    server: `${home.listId()} [${view(home.items())}] 0 waiting`,
-    additions,
-    applied: [...home.applied.values()],
-  };
+  const screen: string[] = [];
+  for (const storeId of home.live()) {
+    store.select(storeId);
+    await run(scenario.rest);
+    screen.push(`${store.list()!.id} [${view(store.list()!.items)}] ${store.pending()} waiting`);
+  }
+  screen.push(
+    store
+      .stores()
+      .map(({ id }) => id)
+      .join(' '),
+  );
+  const server = home.live().map((id) => `${home.listId(id)} [${view(home.items(id))}] 0 waiting`);
+  server.push(home.live().join(' '));
+  const lost = [...home.refused].filter((mutationId) => !home.applied.has(mutationId)).length;
+  const removed = Math.max(...home.live().map((id) => Number(id.slice(1)))) - STORE_IDS.length;
+  const outcome = { screen, server, additions, lost, applied: [...home.applied.values()], removed };
   vi.useRealTimers();
   TestBed.resetTestingModule();
+  localStorage.clear();
   return outcome;
 };

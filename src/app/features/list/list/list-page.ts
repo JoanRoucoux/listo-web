@@ -14,9 +14,7 @@ import {
 } from '@angular/core';
 import { Router } from '@angular/router';
 
-import { UiAlert } from '@joanroucoux/listo-ui/alert';
 import { UiEmpty } from '@joanroucoux/listo-ui/empty';
-import { UiLogo } from '@joanroucoux/listo-ui/logo';
 import { TranslocoPipe } from '@jsverse/transloco';
 
 import type { ListItem, ShoppingList } from '@core/api-client/listoAPI.schemas';
@@ -37,7 +35,9 @@ import { ListNews } from './news/list-news';
 import { ListOffline } from './offline/list-offline';
 import { ListPresence } from './presence/list-presence';
 import { ListSections } from './sections/list-sections';
+import { ListSplash } from './splash/list-splash';
 import { ListStarters } from './starters/list-starters';
+import { ListStoresSheet } from './stores-sheet/list-stores-sheet';
 import { ListTitle } from './title/list-title';
 import { ListTrolley } from './trolley/list-trolley';
 
@@ -57,13 +57,13 @@ const ROWS = 'button[ui-item-row]';
     ListFinishDialog,
     ListSections,
     ListStarters,
+    ListStoresSheet,
     ListTitle,
+    ListSplash,
     ListUnreachable,
     ListTrolley,
     TranslocoPipe,
-    UiAlert,
     UiEmpty,
-    UiLogo,
   ],
   templateUrl: './list-page.html',
   host: { class: 'block h-full', '(focusin)': 'remember($event)' },
@@ -93,14 +93,23 @@ export class ListPage {
   protected readonly offline = this.#shoppingList.offline;
   protected readonly shownOffline = this.#shoppingList.shownOffline;
   protected readonly pending = this.#shoppingList.pending;
-  readonly #shopping = computed(() => !!this.list()?.startedAt);
+  protected readonly startedAt = computed(() => this.list()?.startedAt);
+  readonly #shopping = computed(() => !!this.startedAt());
 
   protected readonly editing = signal<ListItem | undefined>(undefined);
   protected readonly finishing = signal(false);
+  protected readonly choosing = signal(false);
+  protected readonly present = computed(() => (this.shownOffline() ? [] : this.trolley()));
+  protected readonly empty = computed(() => this.picking() || this.total() === 0);
+  protected readonly unreachable = computed(() => this.failure() && !this.offline());
+  protected readonly muted = computed(() => !!this.editing() || this.finishing() || this.choosing());
   protected readonly freshId = signal<string | undefined>(undefined);
-  protected readonly picking = linkedSignal<ShoppingList | undefined, boolean | undefined>({
-    source: this.list,
-    computation: (list, previous) => previous?.value ?? (list && list.first && list.items.length === 0),
+  protected readonly picking = linkedSignal<{ storeId?: string; list?: ShoppingList }, boolean | undefined>({
+    source: () => ({ storeId: this.#shoppingList.storeId(), list: this.list() }),
+    computation: ({ storeId, list }, previous) => {
+      const kept = previous && previous.source.storeId === storeId ? previous.value : undefined;
+      return kept ?? (list && list.first && list.items.length === 0);
+    },
   });
   protected readonly shopper = computed(
     () => this.trolley().find(({ takenBy }) => takenBy && takenBy.id !== this.member()?.id)?.takenBy?.firstName,

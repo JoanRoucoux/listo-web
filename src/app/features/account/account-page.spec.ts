@@ -16,13 +16,15 @@ import { DeviceLabel } from '@core/webauthn/device-label';
 import { PasskeyCeremony } from '@core/webauthn/passkey-ceremony';
 
 import { type FakeApi, fakeApi } from '@shared/testing/fake-api';
+import { storeOverview } from '@shared/testing/list-fixtures';
 import { getTranslocoTestingModule } from '@shared/testing/transloco-testing';
 
 import french from '../../../../public/i18n/account/fr.json';
+import formFrench from '../../../../public/i18n/stores/fr.json';
 import { AccountPage } from './account-page';
 
 const MEMBERS = 'GET /api/household/members';
-const STORE = 'GET /api/store';
+const STORE = 'GET /api/stores';
 const PASSKEYS = 'GET /api/passkeys';
 const INVITATION = 'POST /api/household/invitations';
 const OFFLINE_TEXT = 'Listo ne répond pas. Réessayez dans un instant.';
@@ -38,12 +40,13 @@ describe('AccountPage', () => {
 
   const renderPage = async (): Promise<void> => {
     await render(AccountPage, {
-      imports: [getTranslocoTestingModule({ langs: { fr: {}, 'account/fr': french } })],
+      imports: [getTranslocoTestingModule({ langs: { fr: {}, 'account/fr': french, 'stores/fr': formFrench } })],
       providers: [
         provideZonelessChangeDetection(),
         provideHttpClient(),
         provideRouter([]),
         provideTranslocoScope('account'),
+        provideTranslocoScope('stores'),
         { provide: Platform, useValue: { share, copy } },
         { provide: ThemeStore, useValue: { preference, set } },
         { provide: PasskeyCeremony, useValue: { isSupported: () => true } },
@@ -52,6 +55,7 @@ describe('AccountPage', () => {
           provide: SessionStore,
           useValue: {
             signOut,
+            status: signal('ready'),
             member: signal({ id: 'm1', firstName: 'Alex' }),
             household: signal({ id: 'h1', name: 'Maison' }),
           },
@@ -79,7 +83,7 @@ describe('AccountPage', () => {
         { id: 'm2', firstName: 'Sam', self: false, joinedAt: '2026-11-16T10:00:00Z' },
       ],
     });
-    api.on(STORE, { body: { id: 's1', name: 'Lidl', aisles: ['fresh', 'frozen'] } });
+    api.on(STORE, { body: [storeOverview('s1', 'Lidl'), storeOverview('s2', 'Marché')] });
     api.on(PASSKEYS, { body: [] });
     api.on(INVITATION, invitation);
   });
@@ -95,19 +99,12 @@ describe('AccountPage', () => {
     expect(await screen.findByText('a rejoint le 16 nov.')).toBeInTheDocument();
     expect(screen.getByText('vous')).toBeInTheDocument();
     expect(await screen.findByText('Lidl')).toBeInTheDocument();
-    expect(screen.getByText('2 rayons, ordre du parcours')).toBeInTheDocument();
+    expect(screen.getByText('Marché')).toBeInTheDocument();
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
 
-  it('should count a single aisle', async () => {
-    api.on(STORE, { body: { id: 's1', name: 'Lidl', aisles: ['fresh'] } });
-    await renderPage();
-
-    expect(await screen.findByText('1 rayon, ordre du parcours')).toBeInTheDocument();
-  });
-
   it.each([MEMBERS, STORE])('should offer to load again when %s does not answer', async (route) => {
-    api.on(route, 'offline', { body: route === STORE ? { id: 's1', name: 'Lidl', aisles: ['fresh'] } : [] });
+    api.on(route, 'offline', { body: route === STORE ? [storeOverview('s1', 'Lidl')] : [] });
     await renderPage();
     expect(await screen.findByRole('alert')).toHaveTextContent(OFFLINE_TEXT);
 
@@ -262,9 +259,54 @@ describe('AccountPage', () => {
     await vi.waitFor(() => expect(screen.getByRole('heading', { level: 1, name: 'Compte' })).toHaveFocus());
   });
 
-  it('should lead from the store to the order of its aisles', async () => {
+  it('should lead from each store to its page', async () => {
     await renderPage();
 
-    expect(await screen.findByRole('link', { name: /Lidl/ })).toHaveAttribute('href', '/aisles');
+    expect(await screen.findByRole('link', { name: /Lidl/ })).toHaveAttribute('href', '/stores/s1');
+    expect(screen.getByRole('link', { name: /Marché/ })).toHaveAttribute('href', '/stores/s2');
+    expect(screen.getAllByText('Nom et ordre des rayons')).toHaveLength(2);
+  });
+
+  describe('a new store', () => {
+    const CREATE = 'POST /api/stores';
+    const open = async (): Promise<void> => {
+      api.on('GET /api/list?storeId=s1', { body: { id: 'l1', revision: 1, first: false, items: [] } });
+      await renderPage();
+      await click('Ajouter un magasin');
+    };
+
+    afterEach(() => localStorage.clear());
+
+    it('should be opened from a sheet, become the current one and join the list', async () => {
+      await open();
+      api.on(CREATE, { status: 201, body: { id: 's3', name: 'Monoprix', aisles: ['fresh'] } });
+      api.on(STORE, { body: [storeOverview('s1', 'Lidl'), storeOverview('s3', 'Monoprix')] });
+
+      await click('Monoprix');
+      await click('Créer le magasin');
+
+      await vi.waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+      expect(await screen.findByRole('link', { name: /Monoprix/ })).toHaveAttribute('href', '/stores/s3');
+      expect(localStorage.getItem('listo.store')).toBe('s3');
+    });
+
+    it('should keep its sheet while the store is being created', async () => {
+      await open();
+      api.hold(CREATE);
+
+      await click('Monoprix');
+      await click('Créer le magasin');
+
+      await vi.waitFor(() => expect(screen.queryByRole('button', { name: 'Fermer' })).not.toBeInTheDocument());
+      expect(screen.getByRole('button', { name: 'Annuler' })).toBeDisabled();
+    });
+
+    it.each(['Annuler', 'Fermer'])('should be given up with %s', async (name) => {
+      await open();
+
+      await click(name);
+
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    });
   });
 });

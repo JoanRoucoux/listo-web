@@ -25,7 +25,7 @@ describe('ListPage, under the finger and over time', () => {
 
   const hear = (type: string, extra: object): void => {
     revision += 1;
-    streams.last().send({ type, listId: 'l1', revision, author: SAM, ...extra });
+    streams.last().send({ type, storeId: 's1', listId: 'l1', revision, author: SAM, ...extra });
     TestBed.tick();
   };
   const row = (name: RegExp): HTMLElement => screen.getByRole('button', { name });
@@ -138,7 +138,7 @@ describe('ListPage, under the finger and over time', () => {
   it.each([/^Lait/, /^Pommes/])('should keep the focus on a row that a new aisle order moves: %s', async (name) => {
     await renderPage([MILK, APPLES]);
     row(name).focus();
-    harness.api().on('GET /api/store', { body: { id: 's1', name: 'Lidl', aisles: ['fresh', 'fruits-vegetables'] } });
+    harness.api().on('GET /api/stores', { body: [{ id: 's1', name: 'Lidl', aisles: ['fresh', 'fruits-vegetables'] }] });
 
     await TestBed.inject(ShoppingListStore).load();
     TestBed.tick();

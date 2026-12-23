@@ -2,7 +2,7 @@ import { type Locator, type Page } from '@playwright/test';
 
 import { expectNoAccessibilityViolations } from './fixtures/accessibility';
 import { expect, test } from './fixtures/base-test';
-import { type ListoApi, member, mockListoApi } from './fixtures/listo-api';
+import { type ListoApi, addShop, member, mockListoApi } from './fixtures/listo-api';
 import { SAM, shopping } from './fixtures/listo-list';
 import { emit } from './fixtures/listo-stream';
 
@@ -93,7 +93,7 @@ test('shows what someone else does, and what waits for the network', async ({ pa
   api.list.revision += 1;
   const { id: listId, revision, startedAt } = api.list;
 
-  await emit(page, { type: 'item-taken', listId, revision, startedAt, author: SAM, item: milk });
+  await emit(page, { type: 'item-taken', storeId: api.store.id, listId, revision, startedAt, author: SAM, item: milk });
   await expect(page.getByText('Sam a pris Lait')).toBeVisible();
   await expect(page.locator('ui-presence')).toContainText('Sam fait les courses');
   await expectNoAccessibilityViolations(page);
@@ -127,4 +127,42 @@ test('shows no band around the add bar', async ({ page }) => {
   );
 
   await expect(page.locator('app-list-add-bar')).toHaveCSS('background-color', paper);
+});
+
+test('switches, adds and renames a store with the keyboard alone', async ({ page }) => {
+  const api = await openList(page);
+  const chip = page.getByRole('button', { name: 'Lidl' });
+  addShop(api, 'Marché');
+
+  await tabTo(page, chip);
+  await page.keyboard.press('Enter');
+  const sheet = page.getByRole('dialog', { name: 'Vos magasins' });
+  await expect(sheet.getByRole('button', { name: /^Marché/ })).toBeVisible();
+  await expectNoAccessibilityViolations(page);
+  expect((await sheet.boundingBox())!.width).toBeLessThanOrEqual(488);
+  await page.keyboard.press('Escape');
+  await expect(chip).toBeFocused();
+  await page.keyboard.press('Enter');
+  await tabTo(page, sheet.getByRole('button', { name: 'Ajouter un magasin' }));
+  await page.keyboard.press('Enter');
+  await expect(sheet.getByRole('textbox', { name: 'Nom du magasin' })).toBeFocused();
+  await page.keyboard.type('Monoprix');
+  await expect(sheet.getByRole('button', { name: 'Créer le magasin' })).toBeEnabled();
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('button', { name: 'Monoprix' })).toBeFocused();
+
+  await page.keyboard.press('Enter');
+  await tabTo(page, sheet.getByRole('link', { name: 'Réglages du magasin' }));
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('heading', { level: 1, name: 'Monoprix' })).toBeFocused();
+  await expectNoAccessibilityViolations(page);
+  await tabTo(page, page.getByRole('button', { name: /^Nom du magasin\s*Monoprix$/ }));
+  await page.keyboard.press('Enter');
+  await tabTo(page, page.getByRole('textbox', { name: 'Nom du magasin' }));
+  await page.keyboard.press('ControlOrMeta+a');
+  await page.keyboard.type('Carrefour');
+  await expect(page.getByRole('button', { name: 'Enregistrer' })).toBeEnabled();
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('heading', { level: 1, name: 'Carrefour' })).toBeVisible();
+  await expect(page.getByRole('button', { name: /^Nom du magasin\s*Carrefour$/ })).toBeFocused();
 });

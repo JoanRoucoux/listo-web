@@ -36,7 +36,8 @@
     "undo": "Annuler",
     "gone": "Cet article n’est plus sur la liste.",
     "finished": "Les courses ont été terminées sur un autre appareil.",
-    "failed": "Un changement n’a pas pu être enregistré."
+    "failed": "Un changement n’a pas pu être enregistré.",
+    "closed": "Ce magasin a été supprimé sur un autre appareil."
   },
   "edit": {
     "addedBy": "Ajouté par {{name}}",
@@ -117,6 +118,30 @@
     "addPointer": "Cliquez sur un rayon pour l’ajouter à la fin du parcours.",
     "position": "{{name}}, position {{position}} sur {{count}}",
     "failed": "L’ordre n’a pas été enregistré. Réessayez dans un instant."
+  },
+  "stores": {
+    "title": "Vos magasins",
+    "text": "Chaque magasin a sa propre liste, partagée avec le foyer.",
+    "empty": "Rien à prendre",
+    "left": "{{count}} à prendre",
+    "settings": "Réglages du magasin",
+    "add": "Ajouter un magasin",
+    "new": "Nouveau magasin"
+  },
+  "store": {
+    "title": "Magasin",
+    "name": "Nom du magasin",
+    "rename": "Enregistrer",
+    "remove": "Supprimer ce magasin",
+    "removeTitle": "Supprimer {{name}} ?",
+    "removeOne": "Sa liste disparaît avec son article à prendre, pour tout le foyer.",
+    "removeMany": "Sa liste disparaît avec ses {{count}} articles à prendre, pour tout le foyer.",
+    "removeEmpty": "Il n’y a rien à prendre sur sa liste.",
+    "confirm": "Supprimer",
+    "last": "C’est votre dernier magasin, il reste.",
+    "cancel": "Annuler",
+    "close": "Fermer",
+    "clear": "Effacer"
   },
   "news": {
     "taken": "{{name}} a pris {{item}}",

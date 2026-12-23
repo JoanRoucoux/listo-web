@@ -2,7 +2,7 @@ openapi: 3.0.3
 info:
   title: "Listo API"
   description: Contract-first API of Listo, a shared grocery list for a household.
-  version: 0.4.0
+  version: 0.5.0
 tags:
   - name: Session
     description: Who is signed in on this device
@@ -13,7 +13,7 @@ tags:
   - name: Household
     description: The household and its members
   - name: Store
-    description: The store and its aisles
+    description: The stores and their aisles
   - name: Catalogue
     description: The articles the household knows
   - name: List
@@ -311,11 +311,179 @@ paths:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/Problem'
+  /stores:
+    get:
+      tags: [Store]
+      operationId: listStores
+      summary: Get the stores of the household, oldest first
+      responses:
+        '200':
+          description: The stores
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/StoreOverview'
+        '401':
+          description: Nobody is signed in
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: The session does not allow this request
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+    post:
+      tags: [Store]
+      operationId: createStore
+      summary: Open a store with an empty list
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StoreCreation'
+      responses:
+        '201':
+          description: The store
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Store'
+        '400':
+          description: The request is not valid
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '401':
+          description: Nobody is signed in
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: The session does not allow this request
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: The store to copy does not exist in the household (`store-not-found`)
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '422':
+          description: The household has a store of that name (`store-exists`) or 20 stores (`store-limit`)
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+  /stores/{storeId}:
+    patch:
+      tags: [Store]
+      operationId: renameStore
+      summary: Rename a store
+      parameters:
+        - name: storeId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StoreName'
+      responses:
+        '200':
+          description: The store
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Store'
+        '400':
+          description: The request is not valid
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '401':
+          description: Nobody is signed in
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: The session does not allow this request
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: The store does not exist in the household (`store-not-found`)
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '422':
+          description: The household has another store of that name (`store-exists`)
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+    delete:
+      tags: [Store]
+      operationId: removeStore
+      summary: Remove a store and its active list; a store already removed changes nothing
+      parameters:
+        - name: storeId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '204':
+          description: The store is removed
+        '401':
+          description: Nobody is signed in
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: The session does not allow this request
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: The store does not exist in the household (`store-not-found`)
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '422':
+          description: It is the only store (`last-store`)
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
   /store:
     get:
       tags: [Store]
       operationId: getStore
       summary: Get the store of the household
+      parameters:
+        - $ref: '#/components/parameters/StoreId'
       responses:
         '200':
           description: The store
@@ -335,11 +503,19 @@ paths:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/Problem'
+        '404':
+          description: The store does not exist in the household (`store-not-found`)
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
   /store/aisles:
     put:
       tags: [Store]
       operationId: orderAisles
       summary: Replace the aisles of the store, in walking order
+      parameters:
+        - $ref: '#/components/parameters/StoreId'
       requestBody:
         required: true
         content:
@@ -367,6 +543,12 @@ paths:
                 $ref: '#/components/schemas/Problem'
         '403':
           description: The session does not allow this request
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: The store does not exist in the household (`store-not-found`)
           content:
             application/problem+json:
               schema:
@@ -402,6 +584,8 @@ paths:
       tags: [List]
       operationId: getList
       summary: Get the active list of the household
+      parameters:
+        - $ref: '#/components/parameters/StoreId'
       responses:
         '200':
           description: The active list
@@ -421,11 +605,19 @@ paths:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/Problem'
+        '404':
+          description: The store does not exist in the household (`store-not-found`)
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
   /list/items:
     post:
       tags: [List]
       operationId: addItem
       summary: Add an article to the active list, once per mutation id
+      parameters:
+        - $ref: '#/components/parameters/StoreId'
       requestBody:
         required: true
         content:
@@ -458,7 +650,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/Problem'
         '404':
-          description: The article does not exist in the household (`article-not-found`)
+          description: The article (`article-not-found`) or the store (`store-not-found`) does not exist in the household
           content:
             application/problem+json:
               schema:
@@ -513,7 +705,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/Problem'
         '404':
-          description: The item is not on the active list of the household (`item-not-found`)
+          description: The item is not on an active list of the household (`item-not-found`)
           content:
             application/problem+json:
               schema:
@@ -531,7 +723,7 @@ paths:
             format: uuid
       responses:
         '200':
-          description: The list after the removal, without an item
+          description: The list after the removal, without an item. For an item that is gone, a list of the household that may not be the one it was on, so compare `listId`
           content:
             application/json:
               schema:
@@ -586,7 +778,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/Problem'
         '404':
-          description: The item is not on the active list of the household (`item-not-found`)
+          description: The item is not on an active list of the household (`item-not-found`)
           content:
             application/problem+json:
               schema:
@@ -627,7 +819,22 @@ paths:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/Problem'
+        '404':
+          description: The list does not exist in the household, or its store was removed (`store-not-found`)
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
 components:
+  parameters:
+    StoreId:
+      name: storeId
+      in: query
+      required: false
+      description: The store to work on, the oldest one of the household when absent
+      schema:
+        type: string
+        format: uuid
   schemas:
     Session:
       type: object
@@ -785,6 +992,43 @@ components:
           type: string
         aisles:
           $ref: '#/components/schemas/AisleOrder'
+    StoreOverview:
+      type: object
+      required: [id, name, aisles, left]
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        aisles:
+          $ref: '#/components/schemas/AisleOrder'
+        left:
+          type: integer
+          format: int32
+          description: How many items of its active list are still to take
+    StoreName:
+      type: object
+      required: [name]
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 40
+          pattern: '\S'
+    StoreCreation:
+      type: object
+      required: [name]
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 40
+          pattern: '\S'
+        copyFrom:
+          type: string
+          format: uuid
+          description: The store whose aisles are copied, the oldest one when absent
     StoreAisles:
       type: object
       required: [aisles]
@@ -859,7 +1103,7 @@ components:
           description: Grows by one with every change
         first:
           type: boolean
-          description: The household has never finished a list
+          description: The household has never finished a list, in any store
         startedAt:
           type: string
           format: date-time
@@ -929,11 +1173,17 @@ components:
         contract does not describe as a path because the generators do not cover it. A `ping` event
         without content is sent every 25 seconds. Nothing is replayed: read the list again when the
         stream opens.
-      required: [type, listId, revision, author]
+      required: [type, storeId, listId, revision, author]
       properties:
         type:
           type: string
           enum: [item-added, item-taken, item-changed, item-removed, list-finished, store-changed]
+          description: >-
+            `store-changed` tells that a store was created, renamed, removed or reordered: read the stores again.
+        storeId:
+          type: string
+          format: uuid
+          description: The store of the list
         listId:
           type: string
           format: uuid
@@ -1002,7 +1252,7 @@ components:
     ErrorCode:
       type: string
       description: What a client words by itself
-      enum: [enrolment-link-unusable, passkey-missing, recovery-code-refused, last-passkey, household-exists, article-not-found, article-exists, item-not-found]
+      enum: [enrolment-link-unusable, passkey-missing, recovery-code-refused, last-passkey, household-exists, article-not-found, article-exists, item-not-found, store-not-found, store-exists, store-limit, last-store]
     Problem:
       type: object
       description: Problem detail (RFC 9457)

@@ -6,17 +6,18 @@ import { preloadScope } from '@core/i18n/preload-scope';
 import { sessionGuard } from '@core/session/session-guard';
 
 import { ListAddPage } from './add/list-add-page';
-import { ListAislesPage } from './aisles/list-aisles-page';
 import { LIST_PATHS } from './contract/list-paths';
 import { ListFeedbackStore } from './feedback/list-feedback-store';
 import { isListHomeOpen, isListOpen } from './list-access-guard';
 import { ListPage } from './list/list-page';
+import { ListStorePage } from './store/list-store-page';
+import { toCurrentStore } from './store/list-store-redirect';
 
 export const LIST_ROUTES: Routes = [
   {
     path: '',
     providers: [provideTranslocoScope('list'), ListFeedbackStore],
-    resolve: { translations: preloadScope('list') },
+    resolve: { translations: preloadScope('list'), storeForm: preloadScope('stores') },
     children: [
       {
         path: '',
@@ -33,8 +34,13 @@ export const LIST_ROUTES: Routes = [
       },
       {
         path: LIST_PATHS.aislesSegment,
-        component: ListAislesPage,
-        title: 'pageTitle.aisles',
+        canMatch: [sessionGuard(isListOpen)],
+        children: [{ path: '', canMatch: [toCurrentStore], children: [] }],
+      },
+      {
+        path: `${LIST_PATHS.storesSegment}/:storeId`,
+        component: ListStorePage,
+        title: 'pageTitle.store',
         canMatch: [sessionGuard(isListOpen)],
       },
     ],

@@ -113,7 +113,9 @@ const touch = (list: ShoppingList): void => {
 
 type Body = ReturnType<ReturnType<Route['request']>['postDataJSON']>;
 
-const addItem = (state: ListState, route: Route, body: Body): Promise<void> => {
+export type Shelf = { list: ShoppingList; tag?: string };
+
+const addItem = (state: ListState, shelf: Shelf, route: Route, body: Body): Promise<void> => {
   const known = body.article
     ? {
         ...body.article,
@@ -126,12 +128,15 @@ const addItem = (state: ListState, route: Route, body: Body): Promise<void> => {
   if (body.article) {
     state.articles.push(known);
   }
-  const existing = state.list.items.find(({ articleId }) => articleId === known.id);
+  const existing = shelf.list.items.find(({ articleId }) => articleId === known.id);
   if (state.mutations.has(body.mutationId)) {
-    return change(route, state.list, existing);
+    return change(route, shelf.list, existing);
   }
   state.mutations.add(body.mutationId);
   const item = existing ?? itemOf(known, 0);
+  if (!existing && shelf.tag) {
+    item.id = `${item.id}-${shelf.tag}`;
+  }
   Object.assign(item, { quantity: existing?.takenAt ? body.quantity : item.quantity + body.quantity });
   if (item.takenAt) {
     Object.assign(item, { addedBy: ME, addedAt: new Date().toISOString() });
@@ -139,28 +144,28 @@ const addItem = (state: ListState, route: Route, body: Body): Promise<void> => {
   delete item.takenAt;
   delete item.takenBy;
   if (!existing) {
-    state.list.items.push(item);
+    shelf.list.items.push(item);
   }
-  touch(state.list);
-  return change(route, state.list, item);
+  touch(shelf.list);
+  return change(route, shelf.list, item);
 };
 
-const finish = (state: ListState, route: Route, body: Body): Promise<void> => {
-  if (body.listId === state.list.id) {
-    const items = state.list.items.filter(({ id, takenAt }) => !takenAt && !body.forgottenItemIds.includes(id));
-    state.list = emptyList({ id: `list-${(state.sequence += 1) + 1}`, first: false, items });
+const finish = (state: ListState, shelf: Shelf, route: Route, body: Body): Promise<void> => {
+  if (body.listId === shelf.list.id) {
+    const items = shelf.list.items.filter(({ id, takenAt }) => !takenAt && !body.forgottenItemIds.includes(id));
+    shelf.list = emptyList({ id: `list-${(state.sequence += 1) + 1}`, first: false, items });
   }
-  return route.fulfill({ json: state.list });
+  return route.fulfill({ json: shelf.list });
 };
 
-const changeItem = (state: ListState, route: Route, method: string, id: string, body: Body): Promise<void> => {
-  const item = state.list.items.find((other) => other.id === id);
+const changeItem = (shelf: Shelf, route: Route, method: string, id: string, body: Body): Promise<void> => {
+  const item = shelf.list.items.find((other) => other.id === id);
   if (method === 'DELETE') {
     if (item) {
-      state.list.items = state.list.items.filter((other) => other !== item);
-      touch(state.list);
+      shelf.list.items = shelf.list.items.filter((other) => other !== item);
+      touch(shelf.list);
     }
-    return change(route, state.list);
+    return change(route, shelf.list);
   }
   if (!item) {
     return route.fulfill({
@@ -171,7 +176,7 @@ const changeItem = (state: ListState, route: Route, method: string, id: string, 
   }
   const same = method === 'PATCH' ? body.quantity === item.quantity : !!body.taken === !!item.takenAt;
   if (same) {
-    return change(route, state.list, item);
+    return change(route, shelf.list, item);
   }
   if (method === 'PATCH') {
     item.quantity = body.quantity;
@@ -181,24 +186,32 @@ const changeItem = (state: ListState, route: Route, method: string, id: string, 
       takenBy: body.taken ? ME : undefined,
     });
   }
-  touch(state.list);
-  return change(route, state.list, item);
+  touch(shelf.list);
+  return change(route, shelf.list, item);
 };
 
-export const answerList = (state: ListState, route: Route, key: string, body: Body): Promise<void> | undefined => {
+export const answerList = (
+  state: ListState,
+  shelves: Shelf[],
+  asked: Shelf,
+  route: Route,
+  key: string,
+  body: Body,
+): Promise<void> | undefined => {
   const item = /^(DELETE|PATCH|PUT) \/list\/items\/([^/]+)(\/taken)?$/.exec(key);
   if (item) {
-    return changeItem(state, route, item[1]!, item[2]!, body);
+    const holder = shelves.find(({ list }) => list.items.some(({ id }) => id === item[2]));
+    return changeItem(holder ?? asked, route, item[1]!, item[2]!, body);
   }
   switch (key) {
     case 'GET /list':
-      return route.fulfill({ json: state.list });
+      return route.fulfill({ json: asked.list });
     case 'GET /articles':
       return route.fulfill({ json: [...state.articles].sort((left, right) => right.uses - left.uses) });
     case 'POST /list/items':
-      return addItem(state, route, body);
+      return addItem(state, asked, route, body);
     case 'POST /list/completion':
-      return finish(state, route, body);
+      return finish(state, shelves.find(({ list }) => list.id === body.listId) ?? asked, route, body);
     default:
       return undefined;
   }

@@ -1,0 +1,36 @@
+<ui-sheet
+  appUpdateHold
+  [closeLabel]="'list.store.close' | transloco"
+  [dismissible]="!pending()"
+  [title]="'list.store.name' | transloco"
+  (closed)="closed.emit()"
+>
+  <form class="mt-4" id="rename-store" novalidate (submit)="rename($event)">
+    <ui-field
+      requiredText=""
+      [clearLabel]="'list.store.clear' | transloco"
+      [clearable]="true"
+      [error]="refusal() === 'exists' ? ('stores.exists' | transloco) : undefined"
+      [label]="'list.store.name' | transloco"
+    >
+      <input ui-input [formField]="form.name" (input)="edited()" />
+    </ui-field>
+    @if (refusal() === 'unreachable') {
+      <ui-alert class="mt-4">{{ 'stores.unreachable' | transloco }}</ui-alert>
+    }
+  </form>
+  <button form="rename-store" type="submit" ui-button uiSheetActions [block]="true" [disabled]="!typed() || pending()">
+    {{ 'list.store.rename' | transloco }}
+  </button>
+  <button
+    type="button"
+    ui-button
+    uiSheetActions
+    variant="secondary"
+    [block]="true"
+    [disabled]="pending()"
+    (click)="closed.emit()"
+  >
+    {{ 'list.store.cancel' | transloco }}
+  </button>
+</ui-sheet>

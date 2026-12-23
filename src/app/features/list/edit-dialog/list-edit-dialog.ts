@@ -38,9 +38,11 @@ export class ListEditDialog {
     formatQuantity(this.quantity(), this.item().unit, this.item().packWord),
   );
 
+  readonly #storeId = this.#shoppingList.storeId();
   readonly #line = computed(() => {
     const { id, name } = this.item();
-    const items = this.#shoppingList.list()?.items;
+    const here = this.#shoppingList.storeId() === this.#storeId;
+    const items = here ? this.#shoppingList.list()?.items : undefined;
     return (
       items?.find((item) => item.id === id) ??
       (id.startsWith(LOCAL) ? items?.find((item) => foldName(item.name) === foldName(name)) : undefined)

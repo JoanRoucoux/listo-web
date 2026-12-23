@@ -12,7 +12,7 @@ export const ACCOUNT_ROUTES: Routes = [
   {
     path: '',
     providers: [provideTranslocoScope('account')],
-    resolve: { translations: preloadScope('account') },
+    resolve: { translations: preloadScope('account'), storeForm: preloadScope('stores') },
     children: [
       { path: '', component: AccountPage, title: 'pageTitle.account', canMatch: [sessionGuard(isAccountOpen)] },
     ],

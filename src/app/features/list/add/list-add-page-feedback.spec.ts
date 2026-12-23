@@ -19,7 +19,7 @@ import french from '../../../../../public/i18n/list/fr.json';
 import { ListFeedbackStore } from '../feedback/list-feedback-store';
 import { ListAddPage } from './list-add-page';
 
-const ADD = 'POST /api/list/items';
+const ADD = 'POST /api/list/items?storeId=s1';
 const ARTICLES = 'GET /api/articles';
 const EGGS = article('eggs', 'Œufs', { usualQuantity: 6 });
 const added: Reply = { body: { listId: 'l1', revision: 2, item: listItem('i1', { articleId: 'eggs' }) } };
@@ -121,7 +121,9 @@ describe('ListAddPage, messages and focus', () => {
 
   it('should give the focus back to the field after removing from the sheet, then after "Annuler"', async () => {
     await renderPage((next) => {
-      next.on('GET /api/list', { body: shoppingList([listItem('i1', { articleId: 'eggs', name: 'Œufs' })]) });
+      next.on('GET /api/list?storeId=s1', {
+        body: shoppingList([listItem('i1', { articleId: 'eggs', name: 'Œufs' })]),
+      });
       next.on('DELETE /api/list/items/i1', { body: { listId: 'l1', revision: 2 } });
       next.on(ADD, added);
     });

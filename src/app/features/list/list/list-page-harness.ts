@@ -17,8 +17,8 @@ import french from '../../../../../public/i18n/list/fr.json';
 import { ListFeedbackStore } from '../feedback/list-feedback-store';
 import { ListPage } from './list-page';
 
-export const LIST = 'GET /api/list';
-export const ADD = 'POST /api/list/items';
+export const LIST = 'GET /api/list?storeId=s1';
+export const ADD = 'POST /api/list/items?storeId=s1';
 export const MILK = listItem('milk', { name: 'Lait', unit: 'volume', quantity: 150 });
 export const APPLES = listItem('apples', {
   name: 'Pommes',

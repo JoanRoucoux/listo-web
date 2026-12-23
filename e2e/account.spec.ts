@@ -13,7 +13,7 @@ test('shows the account and manages the passkeys and the recovery code', async (
 
   await expect(page.getByRole('heading', { level: 1, name: 'Compte' })).toBeVisible();
   await expect(page.getByText('a rejoint le 16 nov.')).toBeVisible();
-  await expect(page.getByText('5 rayons, ordre du parcours')).toBeVisible();
+  await expect(page.getByRole('link', { name: /Lidl\s*Nom et ordre des rayons/ })).toBeVisible();
   await expect(page.getByText('Cet appareil, clé créée le 15 nov.')).toBeVisible();
   await checkScreen(page);
 

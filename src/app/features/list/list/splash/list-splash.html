@@ -1,0 +1,10 @@
+<div
+  class="relative mx-auto grid h-full max-w-(--column) translate-y-[calc((var(--safe-bottom)-var(--page-top))/2)] grid-rows-[1fr_auto_1fr] justify-items-center"
+>
+  <h1 class="row-start-2 flex"><span size="l" ui-logo></span></h1>
+  @if (unreachable()) {
+    <div class="row-start-3 self-start pt-8">
+      <ui-alert>{{ 'list.unreachable' | transloco }}</ui-alert>
+    </div>
+  }
+</div>

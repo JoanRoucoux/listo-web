@@ -1,42 +1,62 @@
 import { DOCUMENT } from '@angular/common';
-import { Injectable, computed, effect, inject, signal, untracked } from '@angular/core';
+import { Injectable, computed, effect, inject, linkedSignal, untracked } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 
 import { filter, fromEvent } from 'rxjs';
 
-import type { ListChange, ListEvent, ListItem, ShoppingList, Store } from '@core/api-client/listoAPI.schemas';
+import {
+  ErrorCode,
+  type ListChange,
+  type ListEvent,
+  type ListItem,
+  type ShoppingList,
+  type Store,
+} from '@core/api-client/listoAPI.schemas';
+import { problemCode } from '@core/api-problem/problem-code';
 import { CatalogueStore } from '@core/catalogue/catalogue-store';
 import { SessionStore } from '@core/session/session-store';
 
+import { CurrentStore } from './current-store';
 import { ListEvents, type StreamSignal } from './list-events';
 import { sectionsOf, trolleyOf } from './list-rules';
 import { type AddRequest, LOCAL, project } from './pending-writes';
-import { ServerList } from './server-list';
+import { ServerLists } from './server-lists';
 import { WriteLane } from './write-lane';
 
 export type News = { type: 'item-added' | 'item-taken'; by: string; item: ListItem };
 
 @Injectable({ providedIn: 'root' })
 export class ShoppingListStore {
-  #server = inject(ServerList);
+  #lists = inject(ServerLists);
+  #current = inject(CurrentStore);
   #lane = inject(WriteLane);
   #catalogue = inject(CatalogueStore);
   #sessionStore = inject(SessionStore);
   #document = inject(DOCUMENT);
 
-  readonly #news = signal<News | undefined>(undefined);
+  readonly #news = linkedSignal<string | undefined, News | undefined>({
+    source: () => this.#current.id(),
+    computation: () => undefined,
+  });
 
   readonly news = this.#news.asReadonly();
-  readonly store = this.#server.store;
-  readonly failure = this.#server.failure;
-  readonly notice = this.#server.notice;
+  readonly store = this.#current.store;
+  readonly stores = this.#current.stores;
+  readonly storeId = this.#current.id;
+  readonly failure = this.#lists.failure;
+  readonly notice = this.#lists.notice;
   readonly pending = this.#lane.pending;
   readonly offline = this.#lane.offline;
   readonly shownOffline = this.#lane.shownOffline;
 
   readonly list = computed<ShoppingList | undefined>(() => {
-    const list = this.#server.list();
-    return list && project(list, this.#lane.queue(), this.#sessionStore.member()!, this.#catalogue.articles());
+    const storeId = this.#current.id();
+    const list = this.#lists.shown()?.list();
+    if (!list) {
+      return undefined;
+    }
+    const writes = this.#lane.queue().filter((write) => write.storeId === storeId);
+    return project(list, writes, this.#sessionStore.member()!, this.#catalogue.articles());
   });
   readonly sections = computed(() => sectionsOf(this.list()?.items ?? [], this.store()?.aisles ?? []));
   readonly trolley = computed(() => trolleyOf(this.list()?.items ?? []));
@@ -45,8 +65,14 @@ export class ShoppingListStore {
 
   constructor() {
     effect(() => {
-      const ready = this.#sessionStore.status() === 'ready';
-      untracked(() => (ready ? void this.load() : this.#clear()));
+      const status = this.#sessionStore.status();
+      untracked(() => {
+        if (status === 'ready') {
+          void this.load();
+          return;
+        }
+        this.#clear();
+      });
     });
 
     fromEvent(this.#document, 'visibilitychange')
@@ -66,42 +92,99 @@ export class ShoppingListStore {
   }
 
   add(request: AddRequest, from?: ListItem): void {
-    this.#server.dismissNotice();
+    this.#lists.dismissNotice();
     const key = crypto.randomUUID();
     const at = new Date().toISOString();
-    this.#lane.enqueue({ kind: 'add', key, itemId: `${LOCAL}${key}`, request, at, from });
+    this.#lane.enqueue({
+      kind: 'add',
+      key,
+      itemId: `${LOCAL}${key}`,
+      storeId: this.#current.store()?.id,
+      request,
+      at,
+      from,
+    });
   }
 
   change(itemId: string, quantity: number): void {
-    this.#server.dismissNotice();
-    this.#lane.enqueue({ kind: 'change', key: crypto.randomUUID(), itemId, quantity });
+    this.#lists.dismissNotice();
+    this.#lane.enqueue({ kind: 'change', key: crypto.randomUUID(), itemId, storeId: this.#current.id(), quantity });
   }
 
   remove(itemId: string): void {
-    this.#server.dismissNotice();
-    this.#lane.enqueue({ kind: 'remove', key: crypto.randomUUID(), itemId });
+    this.#lists.dismissNotice();
+    this.#lane.enqueue({ kind: 'remove', key: crypto.randomUUID(), itemId, storeId: this.#current.id() });
   }
 
   take(itemId: string, taken: boolean): void {
-    this.#server.dismissNotice();
-    this.#lane.enqueue({ kind: 'take', key: crypto.randomUUID(), itemId, taken, at: new Date().toISOString() });
+    this.#lists.dismissNotice();
+    const at = new Date().toISOString();
+    this.#lane.enqueue({ kind: 'take', key: crypto.randomUUID(), itemId, storeId: this.#current.id(), taken, at });
   }
 
   async finish(listId: string, forgottenItemIds: string[]): Promise<ShoppingList | undefined> {
-    return (await this.#lane.idle()) ? this.#server.finish(listId, forgottenItemIds) : undefined;
+    const list = this.#lists.shown();
+    if (!(await this.#lane.idle())) {
+      return undefined;
+    }
+    try {
+      return await list?.finish(listId, forgottenItemIds);
+    } catch (error) {
+      this.heed(error);
+      return undefined;
+    }
   }
 
-  storeChanged(store: Store): void {
-    this.#server.setStore(store);
+  heed(error: unknown): void {
+    if (problemCode(error) === ErrorCode['store-not-found']) {
+      void this.load();
+    }
+  }
+
+  select(storeId: string): void {
+    this.#current.select(storeId);
+    this.#lists.switched();
     void this.load();
   }
 
+  storeChanged(store: Store): void {
+    this.#current.put(store);
+    void this.load();
+  }
+
+  storeCreated(store: Store): void {
+    this.#current.put(store);
+    this.select(store.id);
+  }
+
+  removingStore(storeId: string, removing: boolean): void {
+    this.#current.leaving(storeId, removing);
+  }
+
+  storeRemoved(storeId: string): void {
+    this.#lane.discard(storeId);
+    this.#current.forget(storeId);
+    this.#lists.drop(storeId);
+    void this.load();
+  }
+
+  async refreshStores(): Promise<boolean> {
+    try {
+      if (await this.#lists.refreshStores()) {
+        void this.load();
+      }
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
   reportGone(): void {
-    this.#server.warn('gone');
+    this.#lists.warn('gone');
   }
 
   dismissNotice(): void {
-    this.#server.dismissNotice();
+    this.#lists.dismissNotice();
   }
 
   #catchUp(): void {
@@ -120,31 +203,43 @@ export class ShoppingListStore {
   }
 
   #receive(event: ListEvent): void {
-    const { type, listId, revision, startedAt, item, itemId, mutationId, author } = event;
-    if (type === 'list-finished' || type === 'store-changed') {
-      if (type === 'store-changed' || !this.#server.isRetired(listId)) {
+    const { type, storeId, listId, revision, startedAt, item, itemId, mutationId, author } = event;
+    const here = storeId === this.#current.id();
+    if (type === 'store-changed') {
+      void this.load();
+      return;
+    }
+    if (type === 'list-finished') {
+      if (!here) {
+        void this.refreshStores();
+      } else if (!this.#lists.of(storeId).isRetired(listId)) {
         void this.load();
       }
       return;
     }
     const change: ListChange = { listId, revision, startedAt, item };
     const settled = !!mutationId && this.#lane.settle(mutationId, change);
+    if (!here) {
+      void this.refreshStores();
+      return;
+    }
+    const list = this.#lists.of(storeId);
     if (!settled) {
-      if (this.#server.needsRead(change, itemId)) {
+      if (list.needsRead(change, itemId)) {
         void this.load();
       } else {
-        this.#server.receive(change, itemId);
+        list.receive(change, itemId);
       }
     }
     const announced = type === 'item-added' || type === 'item-taken';
-    if (announced && startedAt && author.id !== this.#sessionStore.member()?.id && listId === this.#server.list()?.id) {
+    if (announced && startedAt && author.id !== this.#sessionStore.member()?.id && listId === list.list()?.id) {
       this.#news.set({ type, by: author.firstName, item: item! });
     }
   }
 
   #clear(): void {
     this.#lane.clear();
-    this.#server.clear();
+    this.#lists.clear();
     this.#news.set(undefined);
   }
 }

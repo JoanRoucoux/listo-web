@@ -1,12 +1,22 @@
-import { Component, ElementRef, Injector, afterNextRender, computed, inject, signal } from '@angular/core';
+import {
+  Component,
+  ElementRef,
+  Injector,
+  afterNextRender,
+  computed,
+  effect,
+  inject,
+  signal,
+  untracked,
+} from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 
 import { UiAlert } from '@joanroucoux/listo-ui/alert';
+import { UiButton } from '@joanroucoux/listo-ui/button';
 import { UiCard } from '@joanroucoux/listo-ui/card';
 import { UiCheck } from '@joanroucoux/listo-ui/check';
 import { UiIconButton } from '@joanroucoux/listo-ui/icon-button';
 import { UiListRow } from '@joanroucoux/listo-ui/list-row';
-import { UiTag } from '@joanroucoux/listo-ui/tag';
 import { TranslocoPipe } from '@jsverse/transloco';
 
 import type { Aisle } from '@core/api-client/listoAPI.schemas';
@@ -18,28 +28,33 @@ import { HeadingFocus } from '@shared/heading-focus/heading-focus';
 
 import { LIST_PATHS } from '../contract/list-paths';
 import { ListUnreachable } from '../unreachable/list-unreachable';
-import { ListAislesStore } from './list-aisles-store';
+import { ListDeleteStoreDialog } from './delete-dialog/list-delete-store-dialog';
+import { ListStoreStore } from './list-store-store';
+import { ListRenameStoreDialog } from './rename-dialog/list-rename-store-dialog';
 
 @Component({
-  selector: 'app-list-aisles-page',
+  selector: 'app-list-store-page',
   imports: [
     HeadingFocus,
+    ListDeleteStoreDialog,
+    ListRenameStoreDialog,
     ListUnreachable,
     RouterLink,
     TranslocoPipe,
     UiAlert,
+    UiButton,
     UiCard,
     UiCheck,
     UiIconButton,
     UiListRow,
-    UiTag,
   ],
-  providers: [ListAislesStore],
-  templateUrl: './list-aisles-page.html',
+  providers: [ListStoreStore],
+  templateUrl: './list-store-page.html',
   host: { class: 'mx-auto block max-w-(--column) pb-9' },
 })
-export class ListAislesPage {
-  #store = inject(ListAislesStore);
+export class ListStorePage {
+  #store = inject(ListStoreStore);
+  #router = inject(Router);
   #element = inject<ElementRef<HTMLElement>>(ElementRef);
   #injector = inject(Injector);
 
@@ -50,6 +65,11 @@ export class ListAislesPage {
   protected readonly name = this.#store.name;
   protected readonly failed = this.#store.failed;
   protected readonly unreachable = this.#store.unreachable;
+  protected readonly only = this.#store.only;
+  protected readonly left = this.#store.left;
+  protected readonly storeId = this.#store.storeId;
+  protected readonly renaming = signal(false);
+  protected readonly removing = signal(false);
   protected readonly moved = signal<{ name: string; position: number; count: number } | undefined>(undefined);
 
   protected readonly rows = computed(() => {
@@ -69,6 +89,23 @@ export class ListAislesPage {
       ? EVERY_AISLE.filter((id) => !aisles.includes(id)).map((id) => ({ id, name: aisleName(id) }))
       : [];
   });
+
+  constructor() {
+    effect(() => {
+      if (this.#store.gone() && !this.removing()) {
+        untracked(() => this.#leave(LIST_PATHS.home));
+      }
+    });
+  }
+
+  protected removed(): void {
+    this.#leave(this.backPath);
+    this.#store.forget();
+  }
+
+  #leave(path: string): void {
+    void this.#router.navigateByUrl(path, { replaceUrl: true });
+  }
 
   protected async reload(): Promise<void> {
     await this.#store.load();
