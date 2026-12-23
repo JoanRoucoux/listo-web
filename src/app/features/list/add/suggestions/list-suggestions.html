@@ -10,10 +10,7 @@
             [disabled]="!!row.added"
             (click)="toggle(row.article.id)"
           >
-            <span class="type-item"
-              ><span class="text-(--muted)">{{ row.before }}</span
-              >{{ row.match }}<span class="text-(--muted)">{{ row.after }}</span></span
-            >
+            <app-article-match-name [match]="row" />
             <span class="flex flex-wrap items-center gap-x-2">
               <ui-aisle-tag variant="dot" [aisle]="row.tone" />
               @if (row.onList) {

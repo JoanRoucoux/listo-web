@@ -1,6 +1,13 @@
 import { InjectionToken, inject } from '@angular/core';
 
-import type { Article, Household, SessionMember, ShoppingList, StoreOverview } from '@core/api-client/listoAPI.schemas';
+import type {
+  Article,
+  Household,
+  Recipe,
+  SessionMember,
+  ShoppingList,
+  StoreOverview,
+} from '@core/api-client/listoAPI.schemas';
 import type { PendingWrite } from '@core/shopping-list/pending-writes';
 
 import { IndexedDbStorage } from './indexed-db-storage';
@@ -14,10 +21,14 @@ export type KeptList = {
   merged: [string, string][];
 };
 
+export type KeptDraft = { recipeId?: string; form: unknown; base?: unknown; site?: string };
+
 export type Kept = {
   stores: StoreOverview[];
   lists: Record<string, KeptList>;
   catalogue: Article[];
+  recipes: Recipe[];
+  draft: KeptDraft | null;
   queue: readonly PendingWrite[];
 };
 

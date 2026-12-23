@@ -1,6 +1,5 @@
-import { Component, computed, inject, input, output, signal } from '@angular/core';
+import { Component, inject, input, output, signal } from '@angular/core';
 
-import { UiAisleTag } from '@joanroucoux/listo-ui/aisle-tag';
 import { UiButton } from '@joanroucoux/listo-ui/button';
 import { UiCard } from '@joanroucoux/listo-ui/card';
 import { UiChip } from '@joanroucoux/listo-ui/chip';
@@ -8,7 +7,7 @@ import { type SegmentedValue, UiSegmented } from '@joanroucoux/listo-ui/segmente
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 
 import { type Aisle, Unit } from '@core/api-client/listoAPI.schemas';
-import { aisleTone, orderedAisles } from '@core/catalogue/aisle-tones';
+import { AisleChoice } from '@core/catalogue/aisle-choice/aisle-choice';
 import { defaultQuantity } from '@core/catalogue/quantity-format';
 
 import { HeadingFocus } from '@shared/heading-focus/heading-focus';
@@ -19,7 +18,7 @@ export type NewArticle = { aisle: Aisle; unit: Unit; quantity: number };
 
 @Component({
   selector: 'app-list-new-article',
-  imports: [HeadingFocus, ListQuantityPicker, TranslocoPipe, UiAisleTag, UiButton, UiCard, UiChip, UiSegmented],
+  imports: [AisleChoice, HeadingFocus, ListQuantityPicker, TranslocoPipe, UiButton, UiCard, UiChip, UiSegmented],
   templateUrl: './list-new-article.html',
   host: { class: 'block' },
 })
@@ -35,9 +34,6 @@ export class ListNewArticle {
   protected readonly aisle = signal<Aisle | undefined>(undefined);
   protected readonly unit = signal<Unit>('piece');
   protected readonly quantity = signal(defaultQuantity('piece'));
-  protected readonly aisles = computed(() =>
-    orderedAisles(this.aisleOrder()).map((id) => ({ id, tone: aisleTone(id) })),
-  );
   protected readonly units = Object.values(Unit).map((value) => ({
     value,
     label: this.#translocoService.translate(`list.add.units.${value}`),

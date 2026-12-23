@@ -1,0 +1,61 @@
+<h2 class="type-section">{{ 'recipes.editor.steps' | transloco }}</h2>
+<ol class="mt-4 flex list-none flex-col gap-3 p-0">
+  @for (step of steps(); track step.key; let index = $index) {
+    <li class="rounded-(--radius-tile) bg-(--card) py-3 pr-3 pl-4 shadow-(--outline)">
+      <div class="flex items-center justify-between gap-2">
+        <span aria-hidden="true" class="type-section">{{ index + 1 }}</span>
+        <span class="flex gap-1">
+          <button
+            icon="chevron-up"
+            type="button"
+            ui-icon-button
+            variant="plain"
+            [attr.aria-label]="'recipes.editor.up' | transloco: { number: index + 1 }"
+            [attr.data-control]="step.key + ':up'"
+            [disabled]="$first"
+            [label]="'recipes.editor.up' | transloco: { number: index + 1 }"
+            (click)="moved.emit({ from: index, by: -1 })"
+          ></button>
+          <button
+            icon="chevron-down"
+            type="button"
+            ui-icon-button
+            variant="plain"
+            [attr.aria-label]="'recipes.editor.down' | transloco: { number: index + 1 }"
+            [attr.data-control]="step.key + ':down'"
+            [disabled]="$last"
+            [label]="'recipes.editor.down' | transloco: { number: index + 1 }"
+            (click)="moved.emit({ from: index, by: 1 })"
+          ></button>
+          <button
+            icon="pencil"
+            type="button"
+            ui-icon-button
+            variant="plain"
+            [attr.aria-label]="'recipes.editor.editStep' | transloco: { number: index + 1 }"
+            [label]="'recipes.editor.editStep' | transloco: { number: index + 1 }"
+            (click)="edited.emit(index)"
+          ></button>
+        </span>
+      </div>
+      <p class="type-body mt-1 wrap-anywhere whitespace-pre-line">{{ step.text }}</p>
+    </li>
+  }
+</ol>
+@if (steps().length < max) {
+  <div class="mt-4">
+    <button
+      data-control="add-step"
+      icon="plus"
+      type="button"
+      ui-button
+      variant="secondary"
+      [block]="true"
+      (click)="added.emit()"
+    >
+      {{ 'recipes.editor.addStep' | transloco }}
+    </button>
+  </div>
+} @else {
+  <p class="type-small mt-4 text-(--muted)">{{ 'recipes.editor.maxSteps' | transloco }}</p>
+}

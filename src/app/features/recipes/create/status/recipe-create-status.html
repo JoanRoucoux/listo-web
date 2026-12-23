@@ -1,0 +1,18 @@
+<p class="type-small mb-3 text-(--muted)" role="status" [class.sr-only]="!pending() || phase() !== 'ask'">
+  @switch (phase()) {
+    @case ('ask') {
+      @if (pending()) {
+        {{ 'recipes.create.fetching' | transloco }}
+      }
+    }
+    @case ('preview') {
+      {{ 'recipes.create.found' | transloco }}
+      @if (toFile(); as ingredients) {
+        {{ 'recipes.create.toFile' | transloco: { ingredients } }}
+      }
+    }
+    @default {
+      {{ 'recipes.create.announced' | transloco }}
+    }
+  }
+</p>

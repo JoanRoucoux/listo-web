@@ -92,3 +92,6 @@ export const tidyName = (typed: string): string => {
   const name = typed.replace(/\s+/g, ' ').trim();
   return name.charAt(0).toLocaleUpperCase('fr') + name.slice(1);
 };
+
+export const newArticleName = (articles: readonly Article[], typed: string): string | undefined =>
+  findByName(articles, typed) ? undefined : tidyName(typed) || undefined;

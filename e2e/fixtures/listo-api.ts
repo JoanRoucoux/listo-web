@@ -1,6 +1,7 @@
 import { type Page, type Route } from '@playwright/test';
 
 import { type ListState, ME, SAM, type ShoppingList, answerList, emptyList, listState } from './listo-list';
+import { type Imported, type Recipe, answerRecipes } from './listo-recipes';
 import { fakeStream } from './listo-stream';
 
 type State = 'signed-out' | 'enrolling' | 'without-household' | 'ready';
@@ -23,7 +24,11 @@ export type ListoApi = ListState & {
   recoveryCode: string;
   failing: Set<string>;
   offline: boolean;
+  losesCreation: boolean;
+  creations: Record<string, string>;
   requests: string[];
+  recipes: Recipe[];
+  imports: Imported[];
 };
 
 const HOUSEHOLD_ID = '00000000-0000-0000-0000-0000000000a1';
@@ -41,7 +46,11 @@ export const listoApi = (overrides: Partial<ListoApi> = {}): ListoApi => ({
   recoveryCode: '4F7K-2QMD-9XHT',
   failing: new Set(),
   offline: false,
+  losesCreation: false,
+  creations: {},
   requests: [],
+  recipes: [],
+  imports: [],
   ...listState(),
   ...overrides,
 });
@@ -288,6 +297,10 @@ export const answer = async (api: ListoApi, route: Route): Promise<void> => {
   const handler = handlers[key];
   if (handler) {
     return handler(api, route, request.postDataJSON());
+  }
+  const cooked = answerRecipes(api, route, key, key.startsWith('GET') ? null : request.postDataJSON());
+  if (cooked) {
+    return cooked;
   }
   const asked = askedShop(api, route);
   if (!asked) {

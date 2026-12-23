@@ -8,6 +8,16 @@
   --top-edge: calc(env(safe-area-inset-top, 0px) + 12px);
   --page-top: calc(var(--top-edge) + 6px);
   --safe-bottom: max(12px, env(safe-area-inset-bottom, 0px));
+  --tabbar-bottom: max(26px, env(safe-area-inset-bottom, 0px));
+  --tabbar-clearance: calc(var(--tabbar) + var(--tabbar-bottom));
+}
+
+main:has(app-tab-bar) {
+  scroll-padding-bottom: var(--tabbar-clearance);
+}
+
+main:has(app-recipe-editor) {
+  scroll-padding-bottom: calc(var(--editor-bar, 12rem) + 1rem);
 }
 
 html,

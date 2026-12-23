@@ -1,6 +1,6 @@
 import type { Article } from '@core/api-client/listoAPI.schemas';
 
-import { findByName, foldName, searchArticles, tidyName } from './article-search';
+import { findByName, foldName, newArticleName, searchArticles, tidyName } from './article-search';
 
 const article = (name: string, uses = 0): Article => ({
   id: name,
@@ -98,5 +98,17 @@ describe('tidyName', () => {
     ['   ', ''],
   ])('should write %j as %j', (typed, name) => {
     expect(tidyName(typed)).toBe(name);
+  });
+});
+
+describe('newArticleName', () => {
+  const articles = [{ id: '1', name: 'Crème', aisle: 'fresh', unit: 'volume', usualQuantity: 1, uses: 0 }] as const;
+
+  it.each<[string, string | undefined]>([
+    ['  feta  grecque ', 'Feta grecque'],
+    ['creme', undefined],
+    ['   ', undefined],
+  ])('should offer to create %j', (typed, name) => {
+    expect(newArticleName(articles, typed)).toBe(name);
   });
 });

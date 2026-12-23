@@ -1,0 +1,77 @@
+<div class="flex items-center justify-between gap-3">
+  <a
+    icon="chevron-left"
+    ui-icon-button
+    [attr.aria-label]="'recipes.detail.back' | transloco"
+    [label]="'recipes.detail.back' | transloco"
+    [routerLink]="listPath"
+  ></a>
+  @if (recipe()) {
+    <a size="m" ui-button variant="secondary" [routerLink]="editPath" [state]="editState">{{
+      'recipes.detail.edit' | transloco
+    }}</a>
+  }
+</div>
+
+@if (recipe(); as current) {
+  <h1 appHeadingFocus class="type-title mt-6 wrap-anywhere">{{ current.name }}</h1>
+  <div class="mt-3 flex flex-wrap gap-2">
+    @if (minutes(); as duration) {
+      <ui-tag icon="timer">{{ duration }}</ui-tag>
+    }
+    @if (current.labels.includes('vegetarian')) {
+      <ui-tag tone="mark">{{ 'recipes.filters.vegetarian' | transloco }}</ui-tag>
+    }
+    @if (current.labels.includes('oven')) {
+      <ui-tag>{{ 'recipes.filters.oven' | transloco }}</ui-tag>
+    }
+    <ui-tag>{{ ingredients() }}</ui-tag>
+  </div>
+  <p class="type-meta mt-3 flex items-center gap-2 text-(--muted)">
+    <span size="xs" ui-avatar [name]="current.author.firstName" [tone]="own() ? 'self' : 'other'"></span>
+    <span>
+      {{ (own() ? 'recipes.addedByYou' : 'recipes.addedBy') | transloco: { name: current.author.firstName } }}
+      @if (cooked(); as history) {
+        · {{ history }}
+      }
+    </span>
+  </p>
+
+  <div class="mt-6" ui-card>
+    <div class="flex items-center justify-between gap-3">
+      <div>
+        <p class="type-item">{{ 'recipes.detail.portions' | transloco }}</p>
+        <p class="type-small mt-1 text-(--muted)">{{ 'recipes.detail.follow' | transloco }}</p>
+      </div>
+      <ui-stepper
+        [decrementLabel]="'recipes.detail.less' | transloco"
+        [incrementLabel]="'recipes.detail.more' | transloco"
+        [label]="'recipes.detail.portions' | transloco"
+        [max]="20"
+        [min]="1"
+        [value]="servings()"
+        (valueChange)="servings.set($event!)"
+      />
+    </div>
+  </div>
+
+  <h2 class="type-section mt-8">{{ 'recipes.detail.ingredients' | transloco }}</h2>
+  @if (store(); as words) {
+    <p class="type-small mt-1 text-(--muted)">{{ 'recipes.detail.order' | transloco: { store: words } }}</p>
+  }
+  <div class="mt-4 flex flex-col gap-4">
+    @for (group of groups(); track group.aisle) {
+      <ui-aisle-band [aisle]="group.tone" [aisleName]="group.name">
+        @for (row of group.items; track $index) {
+          <div mode="static" ui-item-row [name]="row.name" [quantity]="row.quantity" [separator]="!$first"></div>
+        }
+      </ui-aisle-band>
+    }
+  </div>
+
+  <app-recipe-method class="mt-8" [source]="source()" [steps]="current.steps" />
+} @else if (failed()) {
+  <app-recipes-unreachable (retried)="reload()" />
+} @else if (loaded()) {
+  <h1 appHeadingFocus class="type-title-s mt-6">{{ 'recipes.detail.gone' | transloco }}</h1>
+}

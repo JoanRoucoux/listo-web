@@ -1,0 +1,102 @@
+@if (phase() === 'editor') {
+  <app-recipe-editor
+    [backPath]="listPath"
+    [baseline]="empty"
+    [failed]="lost()"
+    [initial]="form()"
+    [restored]="restored()"
+    (saved)="created($event)"
+  />
+} @else {
+  <p aria-hidden="true" class="type-title">{{ 'recipes.title' | transloco }}</p>
+  <ui-sheet
+    appUpdateHold
+    [closeLabel]="'recipes.leave.close' | transloco"
+    [dismissible]="!sending()"
+    [open]="!question() && !offer()"
+    [title]="phase() === 'ask' ? ('recipes.create.title' | transloco) : form().name"
+    (closed)="leave()"
+  >
+    <app-recipe-create-status [pending]="pending()" [phase]="phase()" [toFile]="toFile()" />
+    @switch (phase()) {
+      @case ('ask') {
+        <ui-segmented
+          class="mt-4"
+          [label]="'recipes.create.how' | transloco"
+          [options]="modes"
+          [value]="mode()"
+          (valueChange)="pickMode($event)"
+        />
+        <form class="mt-5 mb-4" novalidate (submit)="submit($event)">
+          @if (mode() === 'link') {
+            <ui-field icon="link" [label]="'recipes.create.url' | transloco" [showLabel]="true">
+              <input
+                autocapitalize="off"
+                autocomplete="off"
+                inputmode="url"
+                maxlength="2000"
+                spellcheck="false"
+                ui-input
+                [value]="url()"
+                (input)="typeUrl($event)"
+              />
+            </ui-field>
+          } @else {
+            <ui-field [label]="'recipes.create.name' | transloco" [showLabel]="true">
+              <input
+                autocomplete="off"
+                ui-input
+                [maxLength]="maxName"
+                [placeholder]="'recipes.create.namePlaceholder' | transloco"
+                [value]="name()"
+                (input)="typeName($event)"
+              />
+            </ui-field>
+            <p class="type-small mx-1 mt-3 text-(--muted)">{{ 'recipes.create.handHint' | transloco }}</p>
+          }
+        </form>
+      }
+      @case ('preview') {
+        <app-recipe-import-preview [aisleOrder]="aisles()" [form]="form()" [site]="site()" (filed)="file($event)" />
+      }
+      @default {
+        <div class="flex flex-col items-start py-4">
+          <ui-tag class="slap" size="m" tone="mark" [check]="true">{{ 'recipes.create.added' | transloco }}</ui-tag>
+          <p class="type-body mt-4">{{ 'recipes.create.summary' | transloco: summary() }}</p>
+        </div>
+      }
+    }
+    @if (failure(); as reason) {
+      <ui-alert class="my-3">{{ 'recipes.failure.' + reason | transloco }}</ui-alert>
+    }
+    @if (wayOut()) {
+      <div class="mb-3 flex justify-center">
+        <button size="m" type="button" ui-button variant="secondary" (click)="pickMode('hand')">
+          {{ 'recipes.create.write' | transloco }}
+        </button>
+      </div>
+    }
+    <ng-container ngProjectAs="[uiSheetActions]">
+      @for (action of actions(); track action.label) {
+        <button
+          type="button"
+          ui-button
+          uiSheetActions
+          [attr.data-primary]="action.variant === 'primary' ? '' : null"
+          [block]="true"
+          [disabled]="action.disabled"
+          [variant]="action.variant"
+          (click)="action.run()"
+        >
+          {{ action.label | transloco }}
+        </button>
+      }
+    </ng-container>
+  </ui-sheet>
+}
+@if (offer(); as draft) {
+  <app-recipe-resume-dialog [name]="draft.form.name" (dropped)="startOver()" (resumed)="resume()" />
+}
+@if (question()) {
+  <app-recipe-leave-dialog (answered)="answered($event)" />
+}

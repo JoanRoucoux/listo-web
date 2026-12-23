@@ -1,0 +1,61 @@
+<p class="type-meta mt-2 text-(--muted)">{{ site() }}</p>
+<p class="type-meta mt-1 text-(--muted)">{{ meta() }}</p>
+
+@for (row of unsorted(); track row.key) {
+  <div class="mt-4 rounded-(--radius-tile) p-3 shadow-[inset_0_0_0_3px_var(--mark)]" data-file>
+    <p class="type-item">
+      {{ row.name }} <span class="tabular-nums">{{ row.quantity }}</span>
+    </p>
+    <p class="type-meta mt-1 text-(--muted)">{{ 'recipes.create.sort' | transloco }}</p>
+    <div
+      class="mt-3 flex flex-wrap gap-2"
+      role="group"
+      [attr.aria-label]="'recipes.create.shelfOf' | transloco: { name: row.name }"
+    >
+      @for (aisle of aisles(); track aisle.id) {
+        <button type="button" ui-chip (click)="file(row.key, aisle.id)">
+          <ui-aisle-tag variant="dot" [aisle]="aisle.tone" />
+        </button>
+      }
+    </div>
+  </div>
+}
+
+<div class="mt-5 flex flex-col gap-4">
+  @for (group of groups(); track group.aisle) {
+    <ui-aisle-band [aisle]="group.tone" [aisleName]="group.name">
+      @for (row of group.items; track row.key) {
+        <div
+          class="box-border flex min-h-(--row) items-center justify-between gap-3 px-4 py-2"
+          [class.border-(--rule)]="!$first"
+          [class.border-dashed]="!$first"
+          [class.border-t-2]="!$first"
+        >
+          <span class="type-item min-w-0 wrap-anywhere">{{ row.name }}</span>
+          <span class="flex items-center gap-2">
+            <span class="type-button-s whitespace-nowrap tabular-nums">{{ row.quantity }}</span>
+            @if (asked().has(row.key)) {
+              <button
+                icon="pencil"
+                type="button"
+                ui-icon-button
+                variant="plain"
+                [attr.aria-label]="'recipes.create.change' | transloco: { name: row.name }"
+                [label]="'recipes.create.change' | transloco: { name: row.name }"
+                (click)="file(row.key, undefined)"
+              ></button>
+            }
+          </span>
+        </div>
+      }
+    </ui-aisle-band>
+  }
+</div>
+
+<p class="type-meta mx-1 mt-4 text-(--muted)">{{ 'recipes.create.recovered' | transloco: { steps: steps() } }}</p>
+@if (!form().ingredients.length) {
+  <p class="type-small mx-1 mt-2 mb-4 text-(--muted)">{{ 'recipes.editor.missingIngredient' | transloco }}</p>
+}
+@if (unsorted().length) {
+  <p class="type-small mx-1 mt-2 mb-4 text-(--muted)">{{ 'recipes.create.pending' | transloco }}</p>
+}

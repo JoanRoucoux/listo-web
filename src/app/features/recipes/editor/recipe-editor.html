@@ -1,0 +1,145 @@
+<div appUpdateHold [attr.inert]="pending() ? '' : null">
+  <div class="flex items-center gap-3">
+    @if (stepBack()) {
+      <button
+        icon="chevron-left"
+        type="button"
+        ui-icon-button
+        [attr.aria-label]="'recipes.editor.back' | transloco"
+        [label]="'recipes.editor.back' | transloco"
+        (click)="backed.emit()"
+      ></button>
+    } @else {
+      <a
+        icon="chevron-left"
+        ui-icon-button
+        [attr.aria-label]="(recipeId() ? 'recipes.editor.back' : 'recipes.editor.backList') | transloco"
+        [label]="(recipeId() ? 'recipes.editor.back' : 'recipes.editor.backList') | transloco"
+        [replaceUrl]="true"
+        [routerLink]="backPath()"
+      ></a>
+    }
+    <h1 appHeadingFocus class="type-title">
+      {{ (recipeId() ? 'recipes.editor.edit' : 'recipes.create.title') | transloco }}
+    </h1>
+  </div>
+
+  <ui-field class="mt-6" [label]="'recipes.editor.name' | transloco" [showLabel]="true">
+    <input autocomplete="off" ui-input [maxLength]="maxName" [value]="form().name" (input)="rename($event)" />
+  </ui-field>
+
+  <div class="mt-5 flex flex-col gap-3">
+    <div class="flex items-center justify-between gap-3">
+      <span class="type-item">{{ 'recipes.editor.portions' | transloco }}</span>
+      <ui-stepper
+        [decrementLabel]="'recipes.editor.less' | transloco"
+        [incrementLabel]="'recipes.editor.more' | transloco"
+        [label]="'recipes.editor.portions' | transloco"
+        [max]="maxServings"
+        [min]="1"
+        [value]="form().servings"
+        (valueChange)="edit({ servings: $event! })"
+      />
+    </div>
+    <div class="flex items-center justify-between gap-3">
+      <span class="type-item">{{ 'recipes.editor.duration' | transloco }}</span>
+      <ui-stepper
+        [decrementLabel]="'recipes.editor.shorter' | transloco"
+        [format]="form().minutes ? undefined : noDuration"
+        [incrementLabel]="'recipes.editor.longer' | transloco"
+        [label]="'recipes.editor.duration' | transloco"
+        [max]="1440"
+        [min]="0"
+        [unit]="form().minutes ? 'min' : undefined"
+        [value]="form().minutes"
+        (valueChange)="setMinutes($event!)"
+      />
+    </div>
+  </div>
+
+  <div class="mt-5 flex flex-wrap gap-2" role="group" [attr.aria-label]="'recipes.editor.labels' | transloco">
+    <button
+      type="button"
+      ui-chip
+      [pressed]="form().labels.includes('vegetarian')"
+      [toggle]="true"
+      (pressedChange)="label('vegetarian', $event)"
+    >
+      {{ 'recipes.editor.vegetarian' | transloco }}
+    </button>
+    <button
+      type="button"
+      ui-chip
+      [pressed]="form().labels.includes('oven')"
+      [toggle]="true"
+      (pressedChange)="label('oven', $event)"
+    >
+      {{ 'recipes.editor.oven' | transloco }}
+    </button>
+  </div>
+
+  <app-recipe-editor-ingredients
+    class="mt-8"
+    [aisles]="aisles()"
+    [ingredients]="form().ingredients"
+    (added)="adding.set(true)"
+    (picked)="ingredient.set($event)"
+  />
+  <app-recipe-editor-steps
+    class="mt-8"
+    [steps]="form().steps"
+    (added)="stepAt.set(form().steps.length)"
+    (edited)="stepAt.set($event)"
+    (moved)="move($event.from, $event.by)"
+  />
+
+  @if (recipeId()) {
+    <div class="mt-10">
+      <button type="button" ui-button variant="danger" [block]="true" (click)="removing.set(true)">
+        {{ 'recipes.editor.remove' | transloco }}
+      </button>
+    </div>
+  }
+</div>
+
+<app-recipe-editor-bar
+  [disabled]="!complete() || pending()"
+  [failure]="failure()"
+  [label]="orphan() ? 'recipes.editor.saveAsNew' : outdated() ? 'recipes.editor.saveMine' : 'recipes.editor.save'"
+  [missing]="complete() ? undefined : missing()"
+  [outdated]="outdated()"
+  (read)="reading.set(true)"
+  (save)="save()"
+/>
+
+@if (adding() || ingredient()) {
+  <app-recipe-ingredient-dialog
+    [aisleOrder]="aisles()"
+    [held]="!!leaving()"
+    [ingredient]="ingredient()"
+    (changing)="ingredientChanged.set($event)"
+    (closed)="closeIngredient()"
+    (kept)="keepIngredient($event)"
+    (removed)="dropIngredient()"
+  />
+}
+@if (stepAt() !== undefined) {
+  <app-recipe-step-dialog
+    [held]="!!leaving()"
+    [number]="stepAt()! + 1"
+    [text]="form().steps[stepAt()!]?.text"
+    (closed)="closeStep()"
+    (kept)="keepStep($event)"
+    (removed)="dropStep()"
+    (typing)="typedStep.set($event)"
+  />
+}
+@if (removing()) {
+  <app-recipe-delete-dialog [recipeId]="recipeId()!" (closed)="removing.set(false)" (removed)="left()" />
+}
+@if (reading()) {
+  <app-recipe-discard-dialog (answered)="read($event)" />
+}
+@if (leaving()) {
+  <app-recipe-leave-dialog (answered)="answered($event)" />
+}

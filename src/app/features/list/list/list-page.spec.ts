@@ -4,7 +4,7 @@ import { TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
 
 import { provideTranslocoScope } from '@jsverse/transloco';
-import { render, screen } from '@testing-library/angular';
+import { render, screen, within } from '@testing-library/angular';
 import { vi } from 'vitest';
 
 import { type SessionStatus, SessionStore } from '@core/session/session-store';
@@ -65,6 +65,15 @@ describe('ListPage', () => {
 
     expect(await screen.findByText('Listo ne répond pas. Réessayez dans un instant.')).toBeInTheDocument();
     expect(screen.getByRole('alert')).toHaveTextContent('Listo ne répond pas. Réessayez dans un instant.');
+  });
+
+  it('should offer the list and the recipes in the tab bar once ready', async () => {
+    await renderPage('ready');
+
+    const tabs = await screen.findByRole('navigation', { name: 'tabs.label' });
+
+    expect(within(tabs).getByRole('link', { name: 'tabs.list' })).toHaveAttribute('aria-current', 'page');
+    expect(within(tabs).getByRole('link', { name: 'tabs.recipes' })).toHaveAttribute('href', '/recipes');
   });
 
   it('should lead to the account of the member when ready', async () => {
