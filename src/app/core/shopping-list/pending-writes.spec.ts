@@ -54,6 +54,16 @@ const take = (itemId: string, taken = true): PendingWrite => ({ kind: 'take', ke
 const shown = (base: ShoppingList, ...writes: PendingWrite[]): ShoppingList => project(base, writes, ME, ARTICLES);
 
 describe('project', () => {
+  it('should keep the recipes of a line added to, and drop them when it comes back from the trolley', () => {
+    const waiting = shown(list([item('i1', { recipeIds: ['curry'] })]), add('k1', 'a-i1', 1));
+    const back = shown(list([item('i1', { ...TAKEN, recipeIds: ['curry'] })]), add('k1', 'a-i1', 1));
+    const changed = shown(list([item('i1', { quantity: 3, recipeIds: ['curry'] })]), change('i1', 2));
+
+    expect(waiting.items[0]!.recipeIds).toEqual(['curry']);
+    expect(back.items[0]!.recipeIds).toBeUndefined();
+    expect(changed.items[0]!.recipeIds).toEqual(['curry']);
+  });
+
   it('should show the server list when nothing waits', () => {
     const base = list([item('i1')]);
 

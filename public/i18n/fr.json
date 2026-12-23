@@ -19,7 +19,8 @@
     "recipes": "Recettes",
     "recipe": "Recette",
     "newRecipe": "Nouvelle recette",
-    "editRecipe": "Modifier la recette"
+    "editRecipe": "Modifier la recette",
+    "cooking": "Cuisine"
   },
   "notFound": {
     "title": "Page introuvable",
@@ -35,5 +36,12 @@
     "computer": "Ordinateur",
     "passkey": "{{device}} de {{name}}",
     "passkeyElided": "{{device}} d’{{name}}"
+  },
+  "timer": {
+    "ended": "Minuteur terminé : {{name}}, étape {{number}}",
+    "see": "Voir",
+    "stopped": "Minuteur arrêté",
+    "undo": "Annuler",
+    "close": "Fermer"
   }
 }

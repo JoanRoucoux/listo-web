@@ -1,0 +1,14 @@
+<div class="flex flex-col items-center pt-6 text-center">
+  <p
+    class="slap type-hero-s m-0 inline-block rounded-(--radius-pill) bg-(--mark) px-8 pt-4 pb-2 text-(--mark-ink) shadow-(--lift-xl)"
+  >
+    {{ 'recipes.cook.cooked' | transloco }}
+  </p>
+  <h1 appHeadingFocus class="type-title mt-8 max-w-full wrap-anywhere">{{ name() }}</h1>
+  <p class="type-body mt-3 max-w-[28ch]">
+    {{ (nth() ? 'recipes.cook.nth' : 'recipes.cook.first') | transloco: { nth: nth() } }}
+  </p>
+  <button class="mt-8" type="button" ui-button [block]="true" (click)="left.emit()">
+    {{ 'recipes.cook.back' | transloco }}
+  </button>
+</div>

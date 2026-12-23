@@ -20,6 +20,7 @@ export type Item = Pick<Article, 'name' | 'aisle' | 'unit' | 'packWord'> & {
   addedAt: string;
   takenBy?: Author;
   takenAt?: string;
+  recipeIds?: string[];
 };
 
 export type ShoppingList = {
@@ -28,6 +29,7 @@ export type ShoppingList = {
   first: boolean;
   startedAt?: string;
   items: Item[];
+  recipes?: { recipeId: string; name: string; servings: number }[];
 };
 
 export type ListState = {

@@ -2,7 +2,7 @@ openapi: 3.0.3
 info:
   title: "Listo API"
   description: Contract-first API of Listo, a shared grocery list for a household.
-  version: 0.9.1
+  version: 0.10.0
 tags:
   - name: Session
     description: Who is signed in on this device
@@ -581,6 +581,93 @@ paths:
                 $ref: '#/components/schemas/Problem'
         '403':
           description: The session does not allow this request
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+  /articles/{articleId}:
+    patch:
+      tags: [Catalogue]
+      operationId: editArticle
+      summary: Correct the name or the aisle of an article; the unit never changes
+      parameters:
+        - name: articleId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ArticleChange'
+      responses:
+        '200':
+          description: The article
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Article'
+        '400':
+          description: The request is not valid
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '401':
+          description: Nobody is signed in
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: The session does not allow this request
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: The article does not exist in the household (`article-not-found`)
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '422':
+          description: Another article of the catalogue has this name (`article-exists`)
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+    delete:
+      tags: [Catalogue]
+      operationId: removeArticle
+      summary: Remove an article from the catalogue; it stays on lists, recipes and history, and one already removed changes nothing
+      parameters:
+        - name: articleId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '204':
+          description: The article is removed
+        '401':
+          description: Nobody is signed in
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: The session does not allow this request
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: The article does not exist in the household (`article-not-found`)
           content:
             application/problem+json:
               schema:
@@ -1776,6 +1863,9 @@ components:
           description: How many times it was added
     ArticleCreation:
       type: object
+      description: >-
+        An article with the name of a removed one and the same unit brings that one back, with the name and the
+        aisle given here
       required: [name, aisle, unit]
       properties:
         name:
@@ -1787,6 +1877,18 @@ components:
           $ref: '#/components/schemas/Aisle'
         unit:
           $ref: '#/components/schemas/Unit'
+    ArticleChange:
+      type: object
+      description: One field at least
+      minProperties: 1
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 60
+          pattern: '\S'
+        aisle:
+          $ref: '#/components/schemas/Aisle'
     ShoppingList:
       type: object
       required: [id, revision, first, items]
@@ -1885,11 +1987,12 @@ components:
       properties:
         type:
           type: string
-          enum: [item-added, item-taken, item-changed, item-removed, list-finished, list-changed, store-changed, recipes-changed, menu-changed]
+          enum: [item-added, item-taken, item-changed, item-removed, list-finished, list-changed, store-changed, recipes-changed, menu-changed, catalogue-changed]
           description: >-
             `store-changed` tells that a store was created, renamed, removed or reordered: read the stores again.
             `list-changed` tells that several items changed at once: read the list again. `recipes-changed` tells to
-            read the recipes again, `menu-changed` the menu; both have neither store, list nor revision. Ignore a type you do not know.
+            read the recipes again, `menu-changed` the menu, `catalogue-changed` the articles; the three have neither store,
+            list nor revision. Ignore a type you do not know.
         storeId:
           type: string
           format: uuid

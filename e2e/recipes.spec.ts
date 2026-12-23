@@ -43,6 +43,7 @@ test('moves between the list and the recipes with the tab bar, which covers noth
   expect(await bottomGap(page, bar(page))).toBeGreaterThanOrEqual(34);
   await expectClearOfTheBar(page, page.getByRole('button', { name: /^Bananes/ }));
 
+  await bar(page).locator('[data-tab-bar-round]').click();
   await bar(page).getByRole('link', { name: 'Recettes' }).click();
   await expect(page.getByRole('heading', { level: 1, name: 'Recettes' })).toBeVisible();
   await expect(bar(page).getByRole('link', { name: 'Recettes' })).toHaveAttribute('aria-current', 'page');

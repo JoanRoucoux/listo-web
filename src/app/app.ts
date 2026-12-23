@@ -3,12 +3,13 @@ import { RouterOutlet } from '@angular/router';
 
 import { UiLogo } from '@joanroucoux/listo-ui/logo';
 
+import { TimerAlert } from '@core/cooking/alert/timer-alert';
 import { AppTitleStrategy } from '@core/i18n/title-strategy';
 import { SessionStore } from '@core/session/session-store';
 
 @Component({
   selector: 'app-root',
-  imports: [RouterOutlet, UiLogo],
+  imports: [RouterOutlet, TimerAlert, UiLogo],
   templateUrl: './app.html',
 })
 export class App {

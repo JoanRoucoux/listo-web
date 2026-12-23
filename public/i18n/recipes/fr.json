@@ -38,7 +38,26 @@
     "source": "Voir la page d’origine",
     "gone": "Cette recette n’existe plus.",
     "cookedOnce": "cuisinée 1 fois, {{when}}",
-    "cooked": "cuisinée {{count}} fois, la dernière {{when}}"
+    "cooked": "cuisinée {{count}} fois, la dernière {{when}}",
+    "cook": "Cuisiner",
+    "add": "Ajouter à la liste",
+    "addCount": "{{count}} articles",
+    "addCountOne": "1 article",
+    "update": "Mettre à {{servings}}",
+    "onList": "Sur la liste",
+    "forServings": "pour {{servings}}",
+    "withdraw": "Retirer de la liste",
+    "withdrawn": "Recette retirée de la liste",
+    "undo": "Annuler",
+    "close": "Fermer",
+    "failure": {
+      "offline": "Hors connexion, réessayez plus tard.",
+      "unreachable": "Listo ne répond pas. Réessayez dans un instant.",
+      "gone": "Cette recette a été supprimée sur un autre appareil.",
+      "article": "Un article n’existe plus.",
+      "store": "Ce magasin a été supprimé sur un autre appareil.",
+      "refused": "La liste n’a pas pu être changée."
+    }
   },
   "editor": {
     "edit": "Modifier",
@@ -175,5 +194,27 @@
     "text": "« {{name}} » n’a pas été enregistrée.",
     "resume": "Reprendre le brouillon",
     "drop": "Repartir de zéro"
+  },
+  "addToList": "Ajouter {{name}} à la liste",
+  "cook": {
+    "close": "Quitter le mode cuisine",
+    "step": "Étape {{number}} sur {{count}}",
+    "previous": "Précédent",
+    "next": "Suivant",
+    "done": "J’ai cuisiné",
+    "forStep": "Pour cette étape",
+    "noSteps": "Aucune étape notée.",
+    "timer": "Minuteur {{duration}}",
+    "stop": "Arrêter",
+    "stopTimer": "Arrêter le minuteur de l’étape {{number}}",
+    "ended": "Terminé",
+    "other": "Étape {{number}}",
+    "started": "Minuteur lancé : {{duration}}.",
+    "rang": "Le minuteur de l’étape {{number}} est terminé.",
+    "cooked": "Cuisiné !",
+    "first": "C’est la première fois que le foyer cuisine cette recette.",
+    "nth": "C’est la {{nth}} fois que le foyer cuisine cette recette.",
+    "back": "Retour à la recette",
+    "title": "Cuisine"
   }
 }

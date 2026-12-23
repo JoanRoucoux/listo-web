@@ -16,6 +16,7 @@
             ui-item-row
             [addedBy]="row.addedBy"
             [name]="row.item.name"
+            [note]="row.recipes ? ('list.recipes.note' | transloco: { names: row.recipes }) : undefined"
             [quantity]="row.quantity"
             (click)="taken.emit(row.item)"
           >

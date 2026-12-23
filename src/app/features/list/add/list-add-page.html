@@ -44,6 +44,7 @@
     />
   } @else if (!typed()) {
     <p class="type-body mx-1 text-(--muted)">{{ 'list.add.blank' | transloco }}</p>
+    <a class="mt-4" icon="plus" ui-chip [routerLink]="recipesPath">{{ 'list.recipes.add' | transloco }}</a>
   } @else if (loaded()) {
     <app-list-suggestions
       [added]="added()"

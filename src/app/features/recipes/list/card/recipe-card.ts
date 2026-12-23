@@ -1,9 +1,10 @@
-import { Component, computed, input } from '@angular/core';
+import { Component, computed, input, output } from '@angular/core';
 import { RouterLink } from '@angular/router';
 
 import { UiAvatar } from '@joanroucoux/listo-ui/avatar';
 import { UiBadge } from '@joanroucoux/listo-ui/badge';
 import { UiCard } from '@joanroucoux/listo-ui/card';
+import { UiIconButton } from '@joanroucoux/listo-ui/icon-button';
 import { TranslocoPipe } from '@jsverse/transloco';
 
 import type { Aisle, Recipe } from '@core/api-client/listoAPI.schemas';
@@ -14,7 +15,7 @@ import { groupByAisle } from '../../ingredient-groups';
 
 @Component({
   selector: 'app-recipe-card',
-  imports: [RouterLink, TranslocoPipe, UiAvatar, UiBadge, UiCard],
+  imports: [RouterLink, TranslocoPipe, UiAvatar, UiBadge, UiCard, UiIconButton],
   templateUrl: './recipe-card.html',
   host: { class: 'block' },
 })
@@ -23,6 +24,8 @@ export class RecipeCard {
   readonly aisles = input.required<readonly Aisle[]>();
   readonly own = input.required<boolean>();
   readonly left = input<number>();
+
+  readonly added = output<void>();
 
   protected readonly path = computed(() => RECIPES_PATHS.detail(this.recipe().id));
   protected readonly meta = computed(() => {

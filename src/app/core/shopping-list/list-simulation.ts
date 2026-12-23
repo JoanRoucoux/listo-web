@@ -83,7 +83,14 @@ const stubNetwork = (home: Household, draw: Draw, network: Network, loss: number
   const lost = (): boolean => network.down || (!network.calm && draw.next() < loss);
   const latency = (): number => 5 + draw.int(300);
 
+  let catalogueRead = false;
   vi.stubGlobal('fetch', (url: string, init: { method: string; body?: string; signal?: AbortSignal }) => {
+    if (url.includes('/api/articles')) {
+      if (catalogueRead) {
+        return Promise.resolve(new Response(JSON.stringify(home.articles()), { status: 200 }));
+      }
+      catalogueRead = true;
+    }
     return new Promise((resolve, reject) => {
       const fail = (): void => {
         if (draw.next() > 0.3) {

@@ -1,0 +1,14 @@
+<nav class="flex flex-wrap items-center gap-2" [attr.aria-label]="'list.recipes.label' | transloco">
+  @for (pill of pills(); track pill.recipeId) {
+    <a
+      class="h-auto! min-h-(--control) max-w-full py-1 wrap-anywhere whitespace-normal!"
+      ui-recipe-pill
+      [left]="pill.left"
+      [name]="pill.name"
+      [routerLink]="pill.path"
+      [title]="pill.name"
+      [total]="pill.total"
+    ></a>
+  }
+  <a icon="plus" ui-chip [routerLink]="recipesPath">{{ 'list.recipes.add' | transloco }}</a>
+</nav>

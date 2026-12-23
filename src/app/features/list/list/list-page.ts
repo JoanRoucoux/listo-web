@@ -19,6 +19,7 @@ import { TranslocoPipe } from '@jsverse/transloco';
 import type { ListItem, ShoppingList } from '@core/api-client/listoAPI.schemas';
 import { followSession } from '@core/session/follow-session';
 import { SessionStore } from '@core/session/session-store';
+import { listedRecipes } from '@core/shopping-list/listed-recipes';
 import { ShoppingListStore } from '@core/shopping-list/shopping-list-store';
 import { TabBar } from '@core/tab-bar/tab-bar';
 import { WakeLock } from '@core/wake-lock/wake-lock';
@@ -34,6 +35,7 @@ import { ListHeader } from './header/list-header';
 import { ListNews } from './news/list-news';
 import { ListOffline } from './offline/list-offline';
 import { ListPresence } from './presence/list-presence';
+import { ListRecipes } from './recipes/list-recipes';
 import { ListSections } from './sections/list-sections';
 import { ListSplash } from './splash/list-splash';
 import { ListStarters } from './starters/list-starters';
@@ -52,6 +54,7 @@ const ROWS = 'button[ui-item-row]';
     ListNews,
     ListOffline,
     ListPresence,
+    ListRecipes,
     ListCourseBanner,
     ListEditDialog,
     ListFeedback,
@@ -94,6 +97,7 @@ export class ListPage {
   protected readonly shownOffline = this.#shoppingList.shownOffline;
   protected readonly pending = this.#shoppingList.pending;
   protected readonly startedAt = computed(() => this.list()?.startedAt);
+  protected readonly recipes = computed(() => listedRecipes(this.list()));
   readonly #shopping = computed(() => !!this.startedAt());
 
   protected readonly editing = signal<ListItem | undefined>(undefined);

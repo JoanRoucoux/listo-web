@@ -1,11 +1,12 @@
 import { Injectable, computed, effect, inject, signal, untracked } from '@angular/core';
-import { rxResource } from '@angular/core/rxjs-interop';
+import { rxResource, takeUntilDestroyed } from '@angular/core/rxjs-interop';
 
-import { firstValueFrom, tap } from 'rxjs';
+import { filter, firstValueFrom, tap } from 'rxjs';
 
 import { CatalogueService } from '@core/api-client/catalogue/catalogue.service';
 import type { Article } from '@core/api-client/listoAPI.schemas';
 import { SessionStore } from '@core/session/session-store';
+import { ListEvents } from '@core/shopping-list/list-events';
 import { DeviceOwner } from '@core/storage/device-owner';
 import { DeviceStorage } from '@core/storage/device-storage';
 
@@ -20,6 +21,7 @@ export class CatalogueStore {
   #member: string | undefined;
 
   readonly #kept = signal<Article[] | undefined>(undefined);
+  readonly #outdated = signal(false);
 
   #articles = rxResource({
     params: () =>
@@ -32,6 +34,25 @@ export class CatalogueStore {
   readonly articles = computed<Article[]>(() => this.#kept() ?? []);
 
   constructor() {
+    inject(ListEvents)
+      .signals.pipe(
+        filter(
+          (emitted) =>
+            emitted.kind === 'opened' || (emitted.kind === 'message' && emitted.event.type === 'catalogue-changed'),
+        ),
+        takeUntilDestroyed(),
+      )
+      .subscribe(() => this.#outdated.set(true));
+
+    effect(() => {
+      if (this.#outdated() && !this.#articles.isLoading()) {
+        untracked(() => {
+          this.#outdated.set(false);
+          this.#articles.reload();
+        });
+      }
+    });
+
     effect(() => {
       const ready = this.#sessionStore.status() === 'ready';
       const member = this.#owner.id();

@@ -68,6 +68,10 @@ export class RecipesStore {
     return this.recipes().find(({ id }) => id === recipeId);
   }
 
+  put(recipe: Recipe): void {
+    this.#change((recipes) => [...recipes.filter(({ id }) => id !== recipe.id), recipe].sort(byName));
+  }
+
   load(): Promise<void> {
     if (this.#sessionStore.status() !== 'ready' || this.#owner.doubted()) {
       return Promise.resolve();
@@ -92,7 +96,7 @@ export class RecipesStore {
             : this.#recipeService.createRecipe(draft, REQUEST),
         ),
       );
-      this.#change((recipes) => [...recipes.filter(({ id }) => id !== recipe.id), recipe].sort(byName));
+      this.put(recipe);
       if (draft.ingredients.some(({ article }) => article)) {
         this.#catalogue.reload();
       }

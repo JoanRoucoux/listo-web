@@ -7,6 +7,7 @@ import { vi } from 'vitest';
 import { type SessionStatus, SessionStore } from '@core/session/session-store';
 
 import { type FakeApi, fakeApi } from '@shared/testing/fake-api';
+import { fakeEventSource } from '@shared/testing/fake-events';
 
 import { CatalogueStore } from './catalogue-store';
 
@@ -98,5 +99,52 @@ describe('CatalogueStore', () => {
     store.restore([BREAD as never]);
 
     expect(store.articles()).toEqual([MILK]);
+  });
+
+  const reads = (): number => api.calls.filter(({ route }) => route === ARTICLES).length;
+  const settle = async (): Promise<void> => {
+    for (let turn = 0; turn < 5; turn += 1) {
+      TestBed.tick();
+      await new Promise((resolve) => setTimeout(resolve, 5));
+    }
+  };
+
+  it('should read the catalogue again, once, when the household changed it', async () => {
+    const streams = fakeEventSource();
+    const store = create();
+    await vi.waitFor(() => expect(store.loaded()).toBe(true));
+
+    streams.last().send({ type: 'catalogue-changed' });
+    await settle();
+
+    expect(store.articles()).toEqual([MILK, BREAD]);
+    expect(reads()).toBe(2);
+  });
+
+  it('should read it again, once, when the app comes back to the stream', async () => {
+    const streams = fakeEventSource();
+    const store = create();
+    await vi.waitFor(() => expect(store.loaded()).toBe(true));
+
+    streams.last().open();
+    await settle();
+
+    expect(store.articles()).toEqual([MILK, BREAD]);
+    expect(reads()).toBe(2);
+  });
+
+  it('should read it once more when it changed during a read', async () => {
+    const streams = fakeEventSource();
+    api.on(ARTICLES, { body: [MILK, BREAD] });
+    const release = api.hold(ARTICLES);
+    const store = create();
+
+    streams.last().send({ type: 'catalogue-changed' });
+    await settle();
+    release({ body: [MILK] });
+    await settle();
+
+    expect(store.articles()).toEqual([MILK, BREAD]);
+    expect(reads()).toBe(2);
   });
 });

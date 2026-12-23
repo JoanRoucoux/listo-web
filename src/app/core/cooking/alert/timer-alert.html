@@ -1,0 +1,25 @@
+@if (covering()) {
+} @else if (stopped(); as timer) {
+  <ui-toast
+    [actionLabel]="'timer.undo' | transloco"
+    [appExpiringToast]="timer"
+    [appExpiringToastYields]="true"
+    [closable]="true"
+    [closeLabel]="'timer.close' | transloco"
+    [floating]="true"
+    [title]="'timer.stopped' | transloco"
+    (action)="restore()"
+    (closed)="forget()"
+    (expired)="forget()"
+  />
+} @else if (ended(); as timer) {
+  <ui-toast
+    [actionLabel]="'timer.see' | transloco"
+    [closable]="true"
+    [closeLabel]="'timer.close' | transloco"
+    [floating]="true"
+    [title]="'timer.ended' | transloco: { name: timer.recipeName, number: timer.number }"
+    (action)="see(timer)"
+    (closed)="close(timer)"
+  />
+}

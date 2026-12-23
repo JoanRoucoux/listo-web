@@ -17,10 +17,10 @@ import { type Addition, type PendingWrite, withoutDependents } from './pending-w
 import { resolvedQueue, reusingArticle } from './resolved-addition';
 import { Backoff, Pause } from './retry-delays';
 import type { ServerList } from './server-list';
+import { UNANSWERED } from './server-list';
 import { type ListNotice, ServerLists } from './server-lists';
 import { requestOf } from './write-request';
 
-const UNANSWERED: readonly (number | undefined)[] = [undefined, 0, 502, 503, 504];
 const SERVER_ERRORS = 3;
 
 @Injectable({ providedIn: 'root' })

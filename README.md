@@ -1,6 +1,6 @@
 # listo-web
 
-Listo, a shared grocery list and recipe book for a household: an Angular 22 PWA in French, installable on an iPhone, with passkey sign-in, built on [listo-ui](https://github.com/JoanRoucoux/listo-ui) and Tailwind 4. What one member does shows on the other phones at once, and it opens without network on the last known list, keeping what is written until it reaches the server. Recipes, written by hand or imported from a link, are readable without network too. A recipe being written stays on the phone until it is saved or dropped.
+Listo, a shared grocery list and recipe book for a household: an Angular 22 PWA in French, installable on an iPhone, with passkey sign-in, built on [listo-ui](https://github.com/JoanRoucoux/listo-ui) and Tailwind 4. What one member does shows on the other phones at once, and it opens without network on the last known list, keeping what is written until it reaches the server. Recipes, written by hand or imported from a link, go to the list for the portions chosen, are cooked step by step with timers, and are readable without network too. A recipe being written stays on the phone until it is saved or dropped.
 
 ## Getting started
 

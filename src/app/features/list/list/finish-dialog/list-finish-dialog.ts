@@ -6,8 +6,10 @@ import { UiAvatar } from '@joanroucoux/listo-ui/avatar';
 import { UiButton } from '@joanroucoux/listo-ui/button';
 import { UiCard } from '@joanroucoux/listo-ui/card';
 import { UiCheck } from '@joanroucoux/listo-ui/check';
+import { UiRecipePill } from '@joanroucoux/listo-ui/recipe-pill';
 import { UiSheet, UiSheetActions } from '@joanroucoux/listo-ui/sheet';
 import { UiStickerBadge } from '@joanroucoux/listo-ui/sticker-badge';
+import { UiTag } from '@joanroucoux/listo-ui/tag';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 
 import { aisleTone } from '@core/catalogue/aisle-tones';
@@ -27,9 +29,11 @@ import { ListFinishDialogStore } from './list-finish-dialog-store';
     UiButton,
     UiCard,
     UiCheck,
+    UiRecipePill,
     UiSheet,
     UiSheetActions,
     UiStickerBadge,
+    UiTag,
     UpdateHoldDirective,
   ],
   providers: [ListFinishDialogStore],
@@ -88,6 +92,20 @@ export class ListFinishDialog {
         kept: !this.#forgotten().has(item.id),
       })),
     ),
+  );
+
+  protected readonly recipes = computed(() =>
+    this.#store.recipes().map(({ recipeId, name, total, missing }) => ({
+      recipeId,
+      name,
+      total,
+      missing: missing.length
+        ? {
+            key: missing.length > 2 ? 'list.recipes.missingCount' : 'list.recipes.missing',
+            params: { name, items: missing.join(', '), count: missing.length },
+          }
+        : undefined,
+    })),
   );
 
   constructor() {
