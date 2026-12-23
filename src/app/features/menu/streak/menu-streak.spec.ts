@@ -16,8 +16,10 @@ import { MenuStreak } from './menu-streak';
 describe('MenuStreak', () => {
   const load = vi.fn();
 
+  const notebook = signal<Partial<Notebook> | undefined>(undefined);
+
   const open = async (streak: number | undefined): Promise<void> => {
-    const notebook = signal<Partial<Notebook> | undefined>(streak === undefined ? undefined : { streak });
+    notebook.set(streak === undefined ? undefined : { streak });
     await render(MenuStreak, {
       imports: [getTranslocoTestingModule({ langs: { fr: {}, 'menu/fr': french } })],
       providers: [provideTranslocoScope('menu'), { provide: NotebookStore, useValue: { notebook, load } }],
@@ -49,5 +51,34 @@ describe('MenuStreak', () => {
     await open(undefined);
 
     expect(screen.queryByText(/boucl/)).not.toBeInTheDocument();
+  });
+
+  it.each([
+    [0, 1],
+    [400, 0],
+  ])('should come late only on a page still at its top: scrolled by %i', async (scrollTop, blocks) => {
+    const main = document.body.appendChild(document.createElement('main'));
+    main.id = 'main-content';
+    Object.defineProperty(main, 'scrollTop', { value: scrollTop });
+    await open(undefined);
+
+    notebook.set({ streak: 5 });
+    TestBed.tick();
+
+    expect(screen.queryAllByRole('img')).toHaveLength(blocks);
+    main.remove();
+  });
+
+  it('should follow the streak it shows, even on a scrolled page', async () => {
+    const main = document.body.appendChild(document.createElement('main'));
+    main.id = 'main-content';
+    Object.defineProperty(main, 'scrollTop', { value: 400 });
+    await open(5);
+
+    notebook.set({ streak: 6 });
+    TestBed.tick();
+
+    expect(await screen.findByRole('img', { name: '6 semaines bouclées d’affilée' })).toBeInTheDocument();
+    main.remove();
   });
 });

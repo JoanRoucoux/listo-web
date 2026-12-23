@@ -196,4 +196,54 @@ describe('storeShelf', () => {
 
     expect(shelf.value()).toEqual([MILK]);
   });
+
+  const SAM = 'another-member';
+
+  it('should forget everything of a member who gives way to another', async () => {
+    const shelf = await open();
+    fetch.mockReturnValue(of([EGGS]));
+    await TestBed.inject(DeviceStorage).claim({ member: { ...ALEX, id: SAM } });
+
+    TestBed.inject(DeviceOwner).id.set(SAM);
+    storeId.set('s9');
+    await settle();
+
+    expect(shelf.value()).toEqual([EGGS]);
+    expect(disk.get(SAM, 'usual')).toEqual({ s9: [EGGS] });
+    storeId.set('s1');
+    fetch.mockReturnValue(new Subject<Article[]>());
+    await settle();
+    expect(shelf.value()).toBeUndefined();
+  });
+
+  it('should drop an answer asked for by the previous member', async () => {
+    const slow = new Subject<Article[]>();
+    fetch.mockReturnValueOnce(slow).mockReturnValue(new Subject<Article[]>());
+    const shelf = await open();
+
+    TestBed.inject(DeviceOwner).id.set(SAM);
+    await settle();
+    slow.next([MILK]);
+    slow.complete();
+    await settle();
+
+    expect(shelf.value()).toBeUndefined();
+    expect(disk.get(SAM, 'usual')).toBeUndefined();
+  });
+
+  it('should drop what the device kept for the previous member when it is read too late', async () => {
+    let give!: (kept: unknown) => void;
+    vi.spyOn(TestBed.inject(DeviceStorage), 'read').mockReturnValueOnce(
+      new Promise((resolve) => (give = resolve)) as never,
+    );
+    fetch.mockReturnValue(new Subject<Article[]>());
+    const shelf = await open();
+
+    TestBed.inject(DeviceOwner).id.set(SAM);
+    await settle();
+    give({ s1: [MILK] });
+    await settle();
+
+    expect(shelf.value()).toBeUndefined();
+  });
 });

@@ -25,8 +25,20 @@ export const storeShelf = <Name extends 'past' | 'usual'>(
   const values = signal<Record<string, Kept[Name][string]>>({});
   const failed = signal(false);
   const applied = new Map<string, number>();
+  let holder: string | undefined;
   let restored = false;
   let latest = 0;
+  let generation = 0;
+
+  const follow = (member: string | undefined): void => {
+    if (holder && holder !== member) {
+      generation += 1;
+      restored = false;
+      applied.clear();
+      values.set({});
+    }
+    holder = member;
+  };
 
   const load = async (): Promise<void> => {
     const storeId = current.id();
@@ -35,9 +47,13 @@ export const storeShelf = <Name extends 'past' | 'usual'>(
       return;
     }
     const turn = ++latest;
+    const era = generation;
     failed.set(false);
     if (!restored && member) {
       const kept = (await storage.read(member, name)) as Record<string, Kept[Name][string]> | undefined;
+      if (era !== generation) {
+        return;
+      }
       restored = true;
       values.update((known) => ({ ...kept, ...known }));
     }
@@ -47,7 +63,7 @@ export const storeShelf = <Name extends 'past' | 'usual'>(
     }
     try {
       const answered = await firstValueFrom(fetch(storeId));
-      if (turn > (applied.get(storeId) ?? 0)) {
+      if (era === generation && turn > (applied.get(storeId) ?? 0)) {
         applied.set(storeId, turn);
         values.update((known) => ({ ...known, [storeId]: answered }));
         if (member) {
@@ -63,9 +79,12 @@ export const storeShelf = <Name extends 'past' | 'usual'>(
 
   effect(() => {
     current.id();
-    owner.id();
+    const member = owner.id();
     owner.doubted();
-    untracked(() => void load());
+    untracked(() => {
+      follow(member);
+      void load();
+    });
   });
 
   inject(ListEvents)
