@@ -1,4 +1,5 @@
 import { Component, computed, effect, inject, output, signal, untracked } from '@angular/core';
+import { RouterLink } from '@angular/router';
 
 import { UiAisleTag } from '@joanroucoux/listo-ui/aisle-tag';
 import { UiAlert } from '@joanroucoux/listo-ui/alert';
@@ -17,11 +18,14 @@ import { formatQuantity } from '@core/catalogue/quantity-format';
 import { UpdateHoldDirective } from '@core/pwa/update-hold-directive';
 import { SessionStore } from '@core/session/session-store';
 
+import { HISTORY_PATHS } from '@features/history/contract/history-paths';
+
 import { ListFinishDialogStore } from './list-finish-dialog-store';
 
 @Component({
   selector: 'app-list-finish-dialog',
   imports: [
+    RouterLink,
     TranslocoPipe,
     UiAisleTag,
     UiAlert,
@@ -50,6 +54,8 @@ export class ListFinishDialog {
   #listId = this.#store.list()!.id;
   readonly #forgotten = signal<ReadonlySet<string>>(new Set());
 
+  protected readonly recapPath = HISTORY_PATHS.detail(this.#listId);
+  protected readonly finishedState = { [HISTORY_PATHS.finishedState]: true };
   protected readonly pending = this.#store.pending;
   protected readonly failed = this.#store.failed;
   protected readonly carried = this.#store.carried;

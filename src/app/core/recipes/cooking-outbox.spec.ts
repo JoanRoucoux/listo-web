@@ -77,6 +77,18 @@ describe('CookingOutbox', () => {
     await vi.waitFor(() => expect(kept()).toEqual([]));
   });
 
+  it('tells the instant the server noted the cooking, once it has answered', async () => {
+    api.on(COOK, { body: { ...COOKED, lastCookedAt: '2026-12-23T18:00:00.5Z' } });
+    const { outbox } = await open();
+    await vi.waitFor(() => expect(TestBed.inject(RecipesStore).loaded()).toBe(true));
+
+    const mutationId = outbox.add('curry');
+    expect(outbox.answeredAt(mutationId)).toBeUndefined();
+
+    await vi.waitFor(() => expect(outbox.answeredAt(mutationId)).toBe('2026-12-23T18:00:00.5Z'));
+    expect(sent()).toEqual([{ mutationId }]);
+  });
+
   it('keeps a cooking through a restart and sends it with the same mutation id', async () => {
     offline();
     const first = await open();
@@ -365,5 +377,18 @@ describe('CookingOutbox', () => {
 
     await vi.waitFor(() => expect(outbox.waiting('curry')).toBe(0));
     expect(outbox.covers('meal-1')).toBe(false);
+  });
+
+  it('forgets what was answered once the session ends', async () => {
+    api.on(COOK, { body: { ...COOKED, lastCookedAt: '2026-12-23T18:00:00.5Z' } });
+    const { outbox } = await open();
+    await vi.waitFor(() => expect(TestBed.inject(RecipesStore).loaded()).toBe(true));
+    const mutationId = outbox.add('curry');
+    await vi.waitFor(() => expect(outbox.answeredAt(mutationId)).toBeDefined());
+
+    status.set('signed-out');
+    TestBed.tick();
+
+    expect(outbox.answeredAt(mutationId)).toBeUndefined();
   });
 });

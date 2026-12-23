@@ -46,6 +46,16 @@
     "see": "Voir la liste"
   },
   "offline": "Hors connexion",
+  "streak": {
+    "oneWeek": "1 semaine",
+    "weeks": "{{count}} semaines",
+    "oneClosed": "bouclée",
+    "closed": "bouclées d’affilée",
+    "oneLabel": "1 semaine bouclée",
+    "label": "{{count}} semaines bouclées d’affilée",
+    "hint": "Une semaine est bouclée quand la liste est terminée et le menu cuisiné.",
+    "none": "Terminez la liste et cuisinez le menu pour boucler cette semaine et lancer votre série."
+  },
   "empty": "Aucune recette pour l’instant.",
   "emptyHint": "Ajoutez-en une pour composer le menu.",
   "newRecipe": "Nouvelle recette",

@@ -29,6 +29,7 @@ import { ListUnreachable } from '../unreachable/list-unreachable';
 import { ListAddStore } from './list-add-store';
 import { ListNewArticle, type NewArticle } from './new-article/list-new-article';
 import { type Addition, ListSuggestions } from './suggestions/list-suggestions';
+import { ListUsual } from './usual/list-usual';
 
 type Confirmation = { tone: AisleTone; aisle: string; label: string };
 
@@ -42,6 +43,7 @@ type Confirmation = { tone: AisleTone; aisle: string; label: string };
     ListNewArticle,
     ListSuggestions,
     ListUnreachable,
+    ListUsual,
     RouterLink,
     TranslocoPipe,
     UiButton,
@@ -75,6 +77,16 @@ export class ListAddPage {
   protected readonly editing = signal<ListItem | undefined>(undefined);
   protected readonly announced = signal('');
   protected readonly correcting = signal<Article | undefined>(undefined);
+
+  readonly #listed = computed(() => new Set(this.items().map(({ articleId }) => articleId)));
+
+  protected readonly usual = computed(() => {
+    const listed = this.#listed();
+    const offered = this.#store.list() ? this.#store.usual() : [];
+    return offered
+      .filter(({ id }) => this.added().has(id) || !listed.has(id))
+      .map((article) => ({ article, added: listed.has(article.id) }));
+  });
 
   protected readonly typed = computed(() => this.query().trim());
   protected readonly name = computed(() => tidyName(this.query()));
@@ -150,13 +162,15 @@ export class ListAddPage {
     );
   }
 
-  protected add({ article, quantity }: Addition): void {
-    this.#store.add({ articleId: article.id, quantity });
-    this.added.update((added) => new Map(added).set(article.id, quantity));
-    this.#announce(article.name, 'list.add.added', {
-      quantity: formatQuantity(quantity, article.unit, article.packWord),
-    });
+  protected add(addition: Addition): void {
+    this.#send(addition);
     this.#focusField();
+  }
+
+  protected addUsual(article: Article): void {
+    if (!this.#listed().has(article.id)) {
+      this.#send({ article, quantity: article.usualQuantity });
+    }
   }
 
   protected create({ aisle, unit, quantity }: NewArticle): void {
@@ -180,6 +194,14 @@ export class ListAddPage {
 
   protected removed(removal: Removal): void {
     this.#feedback.itemRemoved(removal);
+  }
+
+  #send({ article, quantity }: Addition): void {
+    this.#store.add({ articleId: article.id, quantity });
+    this.added.update((added) => new Map(added).set(article.id, quantity));
+    this.#announce(article.name, 'list.add.added', {
+      quantity: formatQuantity(quantity, article.unit, article.packWord),
+    });
   }
 
   #announce(name: string, key: string, params: object): void {

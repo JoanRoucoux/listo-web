@@ -43,7 +43,11 @@
       (confirmed)="create($event)"
     />
   } @else if (!typed()) {
-    <p class="type-body mx-1 text-(--muted)">{{ 'list.add.blank' | transloco }}</p>
+    @if (usual().length) {
+      <app-list-usual [articles]="usual()" (picked)="addUsual($event)" />
+    } @else {
+      <p class="type-body mx-1 text-(--muted)">{{ 'list.add.blank' | transloco }}</p>
+    }
     <a class="mt-4" icon="plus" ui-chip [routerLink]="recipesPath">{{ 'list.recipes.add' | transloco }}</a>
   } @else if (loaded()) {
     <app-list-suggestions

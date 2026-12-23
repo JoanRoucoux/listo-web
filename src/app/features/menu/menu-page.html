@@ -2,6 +2,8 @@
 
 <h1 class="type-title">{{ 'menu.title' | transloco }}</h1>
 
+<app-menu-streak />
+
 <app-menu-week-nav [heading]="heading()" [next]="next()" [previous]="previous()" (moved)="go($event)" />
 
 <div class="mt-3" role="status">

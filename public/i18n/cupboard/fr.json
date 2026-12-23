@@ -6,6 +6,8 @@
     "times": "{{name}} ×{{meals}} repas"
   },
   "added": "Sur la liste",
+  "doneArticle": "{{name}}, 1 article à prendre",
+  "doneArticles": "{{name}}, {{count}} articles à prendre",
   "portions": "Portions",
   "less": "Une portion de moins",
   "more": "Une portion de plus",

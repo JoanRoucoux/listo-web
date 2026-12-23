@@ -23,7 +23,10 @@
     "editRecipe": "Modifier la recette",
     "cooking": "Cuisine",
     "articles": "Vos articles",
-    "menu": "Menu"
+    "menu": "Menu",
+    "pastLists": "Listes passées",
+    "recap": "Récap",
+    "notebook": "Carnet"
   },
   "notFound": {
     "title": "Page introuvable",

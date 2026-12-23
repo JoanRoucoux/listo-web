@@ -1,5 +1,6 @@
 import { type Page, type Route } from '@playwright/test';
 
+import { type HistoryState, answerHistory, historyState } from './listo-history';
 import { type ListState, ME, SAM, type ShoppingList, answerList, emptyList, listState } from './listo-list';
 import { type Meal, answerMenu } from './listo-menu';
 import { type Imported, type Recipe, answerRecipes } from './listo-recipes';
@@ -12,28 +13,29 @@ type Member = { id: string; firstName: string; self: boolean; joinedAt: string }
 type Store = { id: string; name: string; aisles: string[] };
 export type Shop = { store: Store; list: ShoppingList; tag?: string };
 
-export type ListoApi = ListState & {
-  state: State;
-  kind: Kind;
-  firstName: string;
-  household?: { id: string; name: string };
-  store: Store;
-  extra: Shop[];
-  members: Member[];
-  passkeys: Passkey[];
-  links: Record<string, { kind: Kind; used: boolean }>;
-  recoveryCode: string;
-  failing: Set<string>;
-  offline: boolean;
-  losesCreation: boolean;
-  creations: Record<string, string>;
-  additions: Set<string>;
-  shares: Map<string, number>;
-  requests: string[];
-  recipes: Recipe[];
-  imports: Imported[];
-  meals: Meal[];
-};
+export type ListoApi = ListState &
+  HistoryState & {
+    state: State;
+    kind: Kind;
+    firstName: string;
+    household?: { id: string; name: string };
+    store: Store;
+    extra: Shop[];
+    members: Member[];
+    passkeys: Passkey[];
+    links: Record<string, { kind: Kind; used: boolean }>;
+    recoveryCode: string;
+    failing: Set<string>;
+    offline: boolean;
+    losesCreation: boolean;
+    creations: Record<string, string>;
+    additions: Set<string>;
+    shares: Map<string, number>;
+    requests: string[];
+    recipes: Recipe[];
+    imports: Imported[];
+    meals: Meal[];
+  };
 
 const HOUSEHOLD_ID = '00000000-0000-0000-0000-0000000000a1';
 const STORE_ID = '00000000-0000-0000-0000-0000000000b1';
@@ -59,6 +61,7 @@ export const listoApi = (overrides: Partial<ListoApi> = {}): ListoApi => ({
   imports: [],
   meals: [],
   ...listState(),
+  ...historyState(),
   ...overrides,
 });
 
@@ -317,6 +320,10 @@ export const answer = async (api: ListoApi, route: Route): Promise<void> => {
   );
   if (onMenu) {
     return onMenu;
+  }
+  const lookedBack = answerHistory(api, route, key);
+  if (lookedBack) {
+    return lookedBack;
   }
   const asked = askedShop(api, route);
   if (!asked) {

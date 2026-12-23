@@ -1,0 +1,27 @@
+<section aria-labelledby="usual-title">
+  <h2 class="type-section m-0" id="usual-title">{{ 'list.add.usualTitle' | transloco }}</h2>
+  <p class="type-small mt-2 mb-4 text-(--muted)">
+    <span class="pointer-fine:hidden">{{ 'list.add.usualTouch' | transloco }}</span>
+    <span class="hidden pointer-fine:inline">{{ 'list.add.usualPointer' | transloco }}</span>
+  </p>
+  <div appSameRowClick padding="none" ui-card>
+    @for (row of rows(); track row.article.id) {
+      <button
+        appListStaysChecked
+        mode="pick"
+        type="button"
+        ui-item-row
+        [aisle]="row.tone"
+        [aisleName]="row.aisle"
+        [attr.data-row]="row.article.id"
+        [checked]="row.added"
+        [name]="row.article.name"
+        [quantity]="row.quantity"
+        [separator]="!$first"
+        (checkedChange)="$event && picked.emit(row.article)"
+      >
+        <ng-container />
+      </button>
+    }
+  </div>
+</section>

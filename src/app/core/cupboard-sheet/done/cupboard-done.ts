@@ -16,4 +16,5 @@ export class CupboardDone {
   readonly count = input.required<number>();
   readonly parts = input.required<readonly { key: string; count: number }[]>();
   readonly tail = input.required<string>();
+  readonly articles = input(false);
 }

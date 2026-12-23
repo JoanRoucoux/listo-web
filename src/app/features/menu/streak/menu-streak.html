@@ -1,0 +1,17 @@
+@if (streak(); as count) {
+  <div class="mt-4 flex items-center gap-3">
+    <div
+      class="shrink-0"
+      shape="pill"
+      ui-sticker-badge
+      [label]="(count === 1 ? 'menu.streak.oneLabel' : 'menu.streak.label') | transloco: { count }"
+      [title]="(count === 1 ? 'menu.streak.oneWeek' : 'menu.streak.weeks') | transloco: { count }"
+    ></div>
+    <p aria-hidden="true" class="type-item m-0">
+      {{ (count === 1 ? 'menu.streak.oneClosed' : 'menu.streak.closed') | transloco }}
+    </p>
+  </div>
+  <p class="type-small mt-3 mb-0 text-(--muted)">{{ 'menu.streak.hint' | transloco }}</p>
+} @else if (streak() === 0) {
+  <p class="type-small mt-3 mb-0 text-(--muted)">{{ 'menu.streak.none' | transloco }}</p>
+}

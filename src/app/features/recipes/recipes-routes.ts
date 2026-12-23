@@ -17,8 +17,12 @@ import { isRecipesOpen } from './recipes-access-guard';
 export const RECIPES_ROUTES: Routes = [
   {
     path: '',
-    providers: [provideTranslocoScope('recipes', 'cupboard')],
-    resolve: { translations: preloadScope('recipes'), cupboard: preloadScope('cupboard') },
+    providers: [provideTranslocoScope('recipes', 'cupboard', 'notebook')],
+    resolve: {
+      translations: preloadScope('recipes'),
+      cupboard: preloadScope('cupboard'),
+      notebook: preloadScope('notebook'),
+    },
     canMatch: [sessionGuard(isRecipesOpen)],
     children: [
       { path: '', pathMatch: 'full', component: RecipeListPage, title: 'pageTitle.recipes' },
