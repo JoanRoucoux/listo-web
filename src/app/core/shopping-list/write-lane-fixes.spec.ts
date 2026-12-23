@@ -32,8 +32,9 @@ describe('WriteLane, what the server says and what the member is told', () => {
   let api: LaneHarness['api'];
   let lane: LaneHarness['lane'];
   let server: LaneHarness['server'];
+  let lists: LaneHarness['lists'];
 
-  beforeEach(() => ({ api, lane, server } = harness));
+  beforeEach(() => ({ api, lane, server, lists } = harness));
 
   it.each([
     ['a line it already holds', TAKE, take('k1'), item('i1', { takenAt: AT, takenBy: SAM })],
@@ -61,7 +62,7 @@ describe('WriteLane, what the server says and what the member is told', () => {
     await pass(1_000);
 
     expect(lane.pending()).toBe(0);
-    expect(server.notice()).toBe(notice);
+    expect(lists.notice()).toBe(notice);
   });
 
   it('should leave offline once a write is answered, whatever the browser says', async () => {
@@ -101,7 +102,7 @@ describe('WriteLane, what the server says and what the member is told', () => {
     await pass(1);
 
     expect(ids()).toEqual(['i3']);
-    expect(server.failure()).toBe(false);
+    expect(lists.failure()).toBe(false);
     await pass(60_000);
     expect(reads()).toBe(3);
   });
@@ -132,7 +133,7 @@ describe('WriteLane, what the server says and what the member is told', () => {
   it('should read the list after giving up on a write the server fails', async () => {
     api.on(CHANGE, { status: 500 });
 
-    await run({ kind: 'change', key: 'k1', itemId: 'i1', quantity: 4 });
+    await run({ kind: 'change', key: 'k1', itemId: 'i1', storeId: 's1', quantity: 4 });
     await pass(1_000);
     await pass(2_000);
 

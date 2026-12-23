@@ -34,9 +34,9 @@ describe('WriteLane', () => {
   const goOnline: LaneHarness['goOnline'] = (...args) => harness.goOnline(...args);
   let api: LaneHarness['api'];
   let lane: LaneHarness['lane'];
-  let server: LaneHarness['server'];
+  let lists: LaneHarness['lists'];
 
-  beforeEach(() => ({ api, lane, server } = harness));
+  beforeEach(() => ({ api, lane, lists } = harness));
 
   it('should send one write at a time, in the order of the taps', async () => {
     const release = api.hold(TAKE);
@@ -59,7 +59,7 @@ describe('WriteLane', () => {
     api.on(ADD, change(6, item('i3')));
 
     await run(
-      { kind: 'change', key: 'c', itemId: 'i1', quantity: 7 },
+      { kind: 'change', key: 'c', itemId: 'i1', storeId: 's1', quantity: 7 },
       { kind: 'remove', key: 'r', itemId: 'i1' },
       add('k1'),
     );
@@ -84,7 +84,7 @@ describe('WriteLane', () => {
       expect(writes()).toHaveLength(attempts);
     }
     expect(lane.pending()).toBe(1);
-    expect(server.notice()).toBeUndefined();
+    expect(lists.notice()).toBeUndefined();
   });
 
   it.each([502, 503, 504])('should keep a write answered %i', async (status) => {
@@ -168,7 +168,7 @@ describe('WriteLane', () => {
     await pass(2_000);
 
     expect(writes()).toEqual([TAKE, TAKE, TAKE, TAKE_2]);
-    expect(server.notice()).toBe('failed');
+    expect(lists.notice()).toBe('failed');
     expect(lane.offline()).toBe(false);
   });
 
@@ -178,7 +178,7 @@ describe('WriteLane', () => {
     await run(take('k1'));
 
     expect(lane.pending()).toBe(0);
-    expect(server.notice()).toBe('failed');
+    expect(lists.notice()).toBe('failed');
   });
 
   it('should drop a write of a session that ended without a word', async () => {
@@ -187,7 +187,7 @@ describe('WriteLane', () => {
     await run(take('k1'));
 
     expect(lane.pending()).toBe(0);
-    expect(server.notice()).toBeUndefined();
+    expect(lists.notice()).toBeUndefined();
   });
 
   it('should drop a write on an item that is gone and say so', async () => {
@@ -197,7 +197,7 @@ describe('WriteLane', () => {
     await run(take('k1'));
 
     expect(ids()).toEqual(['i2']);
-    expect(server.notice()).toBe('gone');
+    expect(lists.notice()).toBe('gone');
     expect(lane.pending()).toBe(0);
   });
 
@@ -210,6 +210,6 @@ describe('WriteLane', () => {
     await pass(1_000);
 
     expect(lane.pending()).toBe(0);
-    expect(server.notice()).toBe('gone');
+    expect(lists.notice()).toBe('gone');
   });
 });

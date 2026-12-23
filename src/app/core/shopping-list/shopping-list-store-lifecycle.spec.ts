@@ -12,9 +12,9 @@ import { type FakeApi, fakeApi } from '@shared/testing/fake-api';
 
 import { ShoppingListStore } from './shopping-list-store';
 
-const LIST = 'GET /api/list';
-const STORE = 'GET /api/store';
-const ADD = 'POST /api/list/items';
+const LIST = 'GET /api/list?storeId=s1';
+const STORE = 'GET /api/stores';
+const ADD = 'POST /api/list/items?storeId=s1';
 const CHANGE = 'PATCH /api/list/items/i1';
 const TAKE = 'PUT /api/list/items/i1/taken';
 const FINISH = 'POST /api/list/completion';
@@ -68,7 +68,7 @@ describe('ShoppingListStore lifecycle', () => {
     status.set('ready');
     api = fakeApi();
     api.on(LIST, { body: list(3, [item('i1'), item('i2', { aisle: 'grocery' })]) });
-    api.on(STORE, { body: SHOP });
+    api.on(STORE, { body: [SHOP] });
     TestBed.configureTestingModule({
       providers: [provideHttpClient(), { provide: SessionStore, useValue: { status, member: signal(ME) } }],
     });
@@ -97,7 +97,7 @@ describe('ShoppingListStore lifecycle', () => {
   it('should read the list and the store again when the app comes back', async () => {
     await ready();
     api.on(LIST, { body: list(5, [item('i9')]) });
-    api.on(STORE, { body: { ...SHOP, name: 'Auchan' } });
+    api.on(STORE, { body: [{ ...SHOP, name: 'Auchan' }] });
 
     comeBack();
 

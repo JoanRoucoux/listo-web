@@ -30,7 +30,7 @@ const started = (api: ListoApi): void => {
 const hear = async (page: Page, api: ListoApi, type: string, extra: object = {}): Promise<void> => {
   api.list.revision += 1;
   const { id: listId, revision, startedAt } = api.list;
-  await emit(page, { type, listId, revision, startedAt, author: SAM, ...extra });
+  await emit(page, { type, storeId: api.store.id, listId, revision, startedAt, author: SAM, ...extra });
 };
 
 const named = (api: ListoApi, name: string): Item => api.list.items.find((item) => item.name === name)!;
@@ -76,7 +76,7 @@ test('shows what someone else takes, adds, removes, reorders and finishes', asyn
 
   const archived = api.list.id;
   api.list = emptyList({ id: 'list-9', first: false });
-  await emit(page, { type: 'list-finished', listId: archived, revision: 99, author: SAM });
+  await emit(page, { type: 'list-finished', storeId: api.store.id, listId: archived, revision: 99, author: SAM });
   await expect(page.getByText('Les courses ont été terminées sur un autre appareil.')).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Rien à prendre pour l’instant.' })).toBeVisible();
   await checkScreen(page);

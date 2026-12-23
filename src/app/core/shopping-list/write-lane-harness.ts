@@ -10,11 +10,12 @@ import { SessionStore } from '@core/session/session-store';
 import { type FakeApi, fakeApi } from '@shared/testing/fake-api';
 
 import type { PendingWrite } from './pending-writes';
-import { ServerList } from './server-list';
+import type { ServerList } from './server-list';
+import { ServerLists } from './server-lists';
 import { WriteLane } from './write-lane';
 
-export const LIST = 'GET /api/list';
-export const ADD = 'POST /api/list/items';
+export const LIST = 'GET /api/list?storeId=s1';
+export const ADD = 'POST /api/list/items?storeId=s1';
 export const TAKE = 'PUT /api/list/items/i1/taken';
 export const TAKE_2 = 'PUT /api/list/items/i2/taken';
 export const CHANGE = 'PATCH /api/list/items/i1';
@@ -46,11 +47,19 @@ export const change = (revision: number, line?: ListItem, listId = 'l1'): { body
   body: { listId, revision, item: line },
 });
 
-export const take = (key: string, itemId = 'i1'): PendingWrite => ({ kind: 'take', key, itemId, taken: true, at: AT });
+export const take = (key: string, itemId = 'i1'): PendingWrite => ({
+  kind: 'take',
+  key,
+  itemId,
+  storeId: 's1',
+  taken: true,
+  at: AT,
+});
 export const add = (key: string, articleId = 'a-i3', quantity = 2): PendingWrite => ({
   kind: 'add',
   key,
   itemId: `local:${key}`,
+  storeId: 's1',
   request: { articleId, quantity },
   at: AT,
 });
@@ -58,6 +67,7 @@ export const create = (key: string, name: string): PendingWrite => ({
   kind: 'add',
   key,
   itemId: `local:${key}`,
+  storeId: 's1',
   request: { article: { name, aisle: 'fresh', unit: 'piece' }, quantity: 3 },
   at: AT,
 });
@@ -73,6 +83,7 @@ export const settled = async (): Promise<void> => {
 export type LaneHarness = {
   api: FakeApi;
   lane: WriteLane;
+  lists: ServerLists;
   server: ServerList;
   pass: (milliseconds: number) => Promise<void>;
   run: (...writes: PendingWrite[]) => Promise<void>;
@@ -107,7 +118,7 @@ export const laneHarness = (): LaneHarness => {
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
     harness.api = fakeApi();
     harness.api.on(LIST, { body: list(3, [item('i1'), item('i2')]) });
-    harness.api.on('GET /api/store', { body: { id: 's1', name: 'Lidl', aisles: ['fresh'] } });
+    harness.api.on('GET /api/stores', { body: [{ id: 's1', name: 'Lidl', aisles: ['fresh'] }] });
     harness.api.on('GET /api/articles', { body: [] });
     harness.api.on(TAKE, change(4, item('i1', { takenAt: AT, takenBy: ME })));
     harness.api.on(TAKE_2, change(5, item('i2', { takenAt: AT, takenBy: ME })));
@@ -115,7 +126,8 @@ export const laneHarness = (): LaneHarness => {
       providers: [provideHttpClient(), { provide: SessionStore, useValue: { status: signal('ready') } }],
     });
     harness.lane = TestBed.inject(WriteLane);
-    harness.server = TestBed.inject(ServerList);
+    harness.lists = TestBed.inject(ServerLists);
+    harness.server = harness.lists.of('s1');
     void harness.lane.load();
     await settled();
     TestBed.tick();

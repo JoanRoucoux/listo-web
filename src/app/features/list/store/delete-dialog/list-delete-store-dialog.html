@@ -1,0 +1,34 @@
+<ui-sheet
+  appUpdateHold
+  [closeLabel]="'list.store.close' | transloco"
+  [dismissible]="!pending()"
+  [title]="'list.store.removeTitle' | transloco: { name: name() }"
+  (closed)="closed.emit()"
+>
+  <p class="type-body mt-3 mb-6">{{ text() | transloco: { count: left() } }}</p>
+  @if (error(); as reason) {
+    <ui-alert class="mb-3">{{ (reason === 'last' ? 'list.store.last' : 'stores.unreachable') | transloco }}</ui-alert>
+  }
+  <button
+    type="button"
+    ui-button
+    uiSheetActions
+    variant="danger"
+    [block]="true"
+    [disabled]="pending()"
+    (click)="confirm()"
+  >
+    {{ 'list.store.confirm' | transloco }}
+  </button>
+  <button
+    type="button"
+    ui-button
+    uiSheetActions
+    variant="secondary"
+    [block]="true"
+    [disabled]="pending()"
+    (click)="closed.emit()"
+  >
+    {{ 'list.store.cancel' | transloco }}
+  </button>
+</ui-sheet>

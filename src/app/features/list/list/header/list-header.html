@@ -1,7 +1,16 @@
 <span class="shrink-0" ui-logo></span>
 <div class="flex min-w-0 items-center gap-2">
   @if (storeName(); as name) {
-    <a class="min-w-0 [&>span]:min-w-0 [&>span]:truncate" ui-chip [routerLink]="aislesPath">{{ name }}</a>
+    <button
+      aria-haspopup="dialog"
+      class="min-w-0 [&>span]:min-w-0 [&>span]:truncate"
+      type="button"
+      ui-chip
+      [chevron]="true"
+      (click)="storesOpened.emit()"
+    >
+      {{ name }}
+    </button>
   }
   <a
     class="shrink-0"

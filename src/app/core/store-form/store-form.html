@@ -1,0 +1,48 @@
+<form novalidate (submit)="create($event)">
+  <ui-field
+    requiredText=""
+    [error]="refusal() === 'exists' ? ('stores.exists' | transloco) : undefined"
+    [label]="'stores.name' | transloco"
+    [showLabel]="true"
+  >
+    <input ui-input [formField]="form.name" [placeholder]="'stores.name' | transloco" (input)="typed()" />
+  </ui-field>
+  @if (suggestions().length) {
+    <div class="mt-4 flex flex-wrap gap-2">
+      @for (suggestion of suggestions(); track suggestion) {
+        <button
+          type="button"
+          ui-chip
+          [pressed]="name() === suggestion"
+          [toggle]="true"
+          (pressedChange)="suggest($event ? suggestion : '')"
+        >
+          {{ suggestion }}
+        </button>
+      }
+    </div>
+  }
+  @if (copied(); as store) {
+    <p class="type-small mt-4 text-(--muted)">
+      {{ (elided() ? 'stores.copiedElided' : 'stores.copied') | transloco: { store } }}
+    </p>
+  }
+  @if (refusal() === 'limit' || refusal() === 'unreachable') {
+    <ui-alert class="mt-4">{{ 'stores.' + refusal() | transloco }}</ui-alert>
+  }
+  <div class="mt-5 flex flex-col gap-3">
+    <button type="submit" ui-button [block]="true" [disabled]="!name() || pending()">
+      {{ 'stores.create' | transloco }}
+    </button>
+    <button
+      type="button"
+      ui-button
+      variant="secondary"
+      [block]="true"
+      [disabled]="pending()"
+      (click)="cancelled.emit()"
+    >
+      {{ 'stores.cancel' | transloco }}
+    </button>
+  </div>
+</form>

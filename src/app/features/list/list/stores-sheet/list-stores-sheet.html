@@ -1,0 +1,61 @@
+<ui-sheet
+  appUpdateHold
+  [dismissible]="!busy()"
+  [maxHeight]="800"
+  [title]="'list.stores.title' | transloco"
+  (closed)="closed.emit()"
+>
+  <p class="type-small mt-2 text-(--muted)">{{ 'list.stores.text' | transloco }}</p>
+  <div class="mx-1 mt-5 flex flex-col gap-5">
+    @for (store of stores(); track store.id) {
+      <div
+        class="overflow-hidden rounded-(--radius-card) bg-(--card)"
+        [class]="store.selected ? 'shadow-(--outline)' : 'shadow-(--outline-rule)'"
+      >
+        <button
+          class="m-0 box-border flex min-h-(--row) w-full cursor-pointer items-center gap-3 border-0 bg-transparent px-4 py-3 text-left text-(--ink) focus-visible:outline-offset-[-3px] active:bg-(--paper-2)"
+          type="button"
+          [attr.aria-pressed]="store.selected"
+          [disabled]="busy()"
+          (click)="choose(store.id)"
+        >
+          <span class="flex min-w-0 flex-1 flex-col items-start gap-2">
+            <span class="type-item max-w-full wrap-anywhere">{{ store.name }}</span>
+            <ui-tag tone="mark">{{
+              store.left ? ('list.stores.left' | transloco: { count: store.left }) : ('list.stores.empty' | transloco)
+            }}</ui-tag>
+          </span>
+          <span ui-check [checked]="store.selected"></span>
+        </button>
+        @if (store.selected) {
+          <a
+            ui-list-row
+            [attr.aria-label]="'list.stores.settings' | transloco"
+            [label]="'list.stores.settings' | transloco"
+            [routerLink]="storePath(store.id)"
+          ></a>
+        }
+      </div>
+    }
+  </div>
+  <div class="mt-6">
+    @if (adding()) {
+      <div class="rise rounded-(--radius-card) p-4 shadow-(--outline-rule)">
+        <h3 class="type-section m-0 mb-3">{{ 'list.stores.new' | transloco }}</h3>
+        <app-store-form (busy)="busy.set($event)" (cancelled)="cancel()" (created)="closed.emit()" />
+      </div>
+    } @else {
+      <button
+        data-add
+        icon="plus"
+        type="button"
+        ui-button
+        variant="secondary"
+        [block]="true"
+        (click)="adding.set(true)"
+      >
+        {{ 'list.stores.add' | transloco }}
+      </button>
+    }
+  </div>
+</ui-sheet>

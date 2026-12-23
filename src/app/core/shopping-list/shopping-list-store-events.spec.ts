@@ -13,8 +13,8 @@ import { type FakeStreams, fakeEventSource } from '@shared/testing/fake-events';
 
 import { ShoppingListStore } from './shopping-list-store';
 
-const LIST = 'GET /api/list';
-const ADD = 'POST /api/list/items';
+const LIST = 'GET /api/list?storeId=s1';
+const ADD = 'POST /api/list/items?storeId=s1';
 const TAKE = 'PUT /api/list/items/i1/taken';
 
 const ME = { id: 'm1', firstName: 'Alex' };
@@ -43,6 +43,7 @@ const list = (revision: number, items: ListItem[], overrides: Partial<ShoppingLi
 
 const event = (type: ListEvent['type'], revision: number, overrides: Partial<ListEvent> = {}): ListEvent => ({
   type,
+  storeId: 's1',
   listId: 'l1',
   revision,
   author: SAM,
@@ -62,7 +63,7 @@ describe('ShoppingListStore and the stream', () => {
   beforeEach(async () => {
     api = fakeApi();
     api.on(LIST, { body: list(3, [item('i1')]) });
-    api.on('GET /api/store', { body: { id: 's1', name: 'Lidl', aisles: ['fresh'] } });
+    api.on('GET /api/stores', { body: [{ id: 's1', name: 'Lidl', aisles: ['fresh'] }] });
     api.on('GET /api/articles', {
       body: [{ id: 'a-i3', name: 'i3', aisle: 'fresh', unit: 'piece', usualQuantity: 1, uses: 0 }],
     });

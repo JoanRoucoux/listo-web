@@ -10,9 +10,10 @@ test('orders the aisles from the list, and the list follows', async ({ page }) =
   api.list = shopping();
   await mockListoApi(page, api);
   await page.goto('/');
-  await page.getByRole('link', { name: 'Lidl' }).tap();
+  await page.getByRole('button', { name: 'Lidl' }).tap();
+  await page.getByRole('link', { name: 'Réglages du magasin' }).tap();
 
-  await expect(page.getByRole('heading', { level: 1, name: 'Ordre des rayons' })).toBeFocused();
+  await expect(page.getByRole('heading', { level: 1, name: 'Lidl' })).toBeFocused();
   await checkScreen(page);
   await page.getByRole('button', { name: 'Monter Frais' }).tap();
   await expect(page.getByRole('button', { name: 'Descendre Frais' })).toBeFocused();
@@ -42,4 +43,14 @@ test('leads back to the account when opened from it', async ({ page }) => {
   await page.getByRole('link', { name: 'Retour au compte' }).tap();
 
   await expect(page).toHaveURL('/account');
+});
+
+test('keeps the old address of the aisles', async ({ page }) => {
+  const api = member();
+  await mockListoApi(page, api);
+
+  await page.goto('/aisles');
+
+  await expect(page).toHaveURL(`/stores/${api.store.id}`);
+  await expect(page.getByRole('heading', { level: 1, name: 'Lidl' })).toBeVisible();
 });

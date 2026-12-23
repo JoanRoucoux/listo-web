@@ -17,7 +17,7 @@ import french from '../../../../../public/i18n/list/fr.json';
 import { ListFeedbackStore } from '../feedback/list-feedback-store';
 import { ListAddPage } from './list-add-page';
 
-const ADD = 'POST /api/list/items';
+const ADD = 'POST /api/list/items?storeId=s1';
 const ARTICLES = 'GET /api/articles';
 const UNREACHABLE = 'Listo ne répond pas. Réessayez dans un instant.';
 const CREAM = article('cream', 'Crème entière', { unit: 'volume', usualQuantity: 40, uses: 31 });
@@ -241,8 +241,8 @@ describe('ListAddPage', () => {
 
   it('should wait for the list and the store before telling anything about them', async () => {
     await renderPage([], (next) => {
-      next.hold('GET /api/list');
-      next.hold('GET /api/store');
+      next.hold('GET /api/list?storeId=s1');
+      next.hold('GET /api/stores');
     });
 
     await type('crè');

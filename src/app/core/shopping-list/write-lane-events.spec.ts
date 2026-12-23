@@ -27,8 +27,9 @@ describe('WriteLane, events, reads and the end of the session', () => {
   let api: LaneHarness['api'];
   let lane: LaneHarness['lane'];
   let server: LaneHarness['server'];
+  let lists: LaneHarness['lists'];
 
-  beforeEach(() => ({ api, lane, server } = harness));
+  beforeEach(() => ({ api, lane, server, lists } = harness));
 
   it.each([
     ['before', true],
@@ -121,7 +122,7 @@ describe('WriteLane, events, reads and the end of the session', () => {
     expect(sent()).toEqual([TAKE]);
     await pass(1_000);
 
-    expect(sent()).toEqual([TAKE, TAKE, LIST, LIST, 'GET /api/store']);
+    expect(sent()).toEqual([TAKE, TAKE, LIST, LIST, 'GET /api/stores']);
     expect(read).toBe(true);
   });
 
@@ -157,14 +158,14 @@ describe('WriteLane, events, reads and the end of the session', () => {
     const waiting = lane.idle();
 
     lane.clear();
-    server.clear();
+    lists.clear();
     release(change(4, item('i1')));
     await settled();
 
     await expect(waiting).resolves.toBe(false);
     expect(lane.pending()).toBe(0);
     expect(writes()).toEqual([TAKE]);
-    expect(server.list()).toBeUndefined();
+    expect(lists.shown()?.list()).toBeUndefined();
     expect(TestBed.inject(UpdateHold).held()).toBe(false);
   });
 
@@ -182,13 +183,13 @@ describe('WriteLane, events, reads and the end of the session', () => {
     }
 
     lane.clear();
-    server.clear();
+    lists.clear();
     release(reply);
     releaseList({ body: list(9, []) });
     await settled();
 
-    expect(server.list()).toBeUndefined();
-    expect(server.notice()).toBeUndefined();
+    expect(lists.shown()?.list()).toBeUndefined();
+    expect(lists.notice()).toBeUndefined();
     expect(lane.offline()).toBe(false);
   });
 

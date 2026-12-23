@@ -149,8 +149,11 @@ test('keeps the account on screen with a long store name', async ({ page }) => {
 
   expect(account.x + account.width).toBeLessThanOrEqual(320);
   expect(await sideways(page)).toBe(false);
-  await page.getByRole('link', { name: LONG_NAME }).click();
-  await expect(page.getByRole('heading', { level: 1, name: 'Ordre des rayons' })).toBeVisible();
+  await page.getByRole('button', { name: LONG_NAME }).click();
+  await expect(page.getByRole('dialog', { name: 'Vos magasins' })).toBeVisible();
+  expect(await sideways(page)).toBe(false);
+  await page.getByRole('link', { name: 'Réglages du magasin' }).click();
+  await expect(page.getByRole('heading', { level: 1, name: LONG_NAME })).toBeVisible();
   expect(await sideways(page)).toBe(false);
 });
 

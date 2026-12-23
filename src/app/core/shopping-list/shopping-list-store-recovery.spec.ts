@@ -11,8 +11,8 @@ import { type FakeApi, fakeApi } from '@shared/testing/fake-api';
 
 import { ShoppingListStore } from './shopping-list-store';
 
-const LIST = 'GET /api/list';
-const STORE = 'GET /api/store';
+const LIST = 'GET /api/list?storeId=s1';
+const STORE = 'GET /api/stores';
 const FINISH = 'POST /api/list/completion';
 
 const ME = { id: 'm1', firstName: 'Alex' };
@@ -55,7 +55,7 @@ describe('ShoppingListStore, what may be lost or late', () => {
     status.set('ready');
     api = fakeApi();
     api.on(LIST, { body: list(3, [item('i1'), item('i2', { aisle: 'grocery' })]) });
-    api.on(STORE, { body: SHOP });
+    api.on(STORE, { body: [SHOP] });
     TestBed.configureTestingModule({
       providers: [provideHttpClient(), { provide: SessionStore, useValue: { status, member: signal(ME) } }],
     });
@@ -106,11 +106,11 @@ describe('ShoppingListStore, what may be lost or late', () => {
     store.storeChanged(saved);
     const releaseSecond = api.hold(STORE);
 
-    releaseFirst({ body: SHOP });
+    releaseFirst({ body: [SHOP] });
     await vi.waitFor(() => expect(api.routes().filter((route) => route === STORE)).toHaveLength(3));
 
     expect(store.store()?.aisles).toEqual(saved.aisles);
-    releaseSecond({ body: saved });
+    releaseSecond({ body: [saved] });
     await reading;
   });
 

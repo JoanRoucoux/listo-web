@@ -1,4 +1,4 @@
-<div class="flex items-center justify-between gap-3">
+<div class="flex items-center gap-3">
   <a
     icon="chevron-left"
     ui-icon-button
@@ -6,15 +6,28 @@
     [label]="backLabel | transloco"
     [routerLink]="backPath"
   ></a>
-  @if (name()) {
-    <ui-tag class="min-w-0 shrink! [&>span]:min-w-0 [&>span]:truncate" size="m">{{ name() }}</ui-tag>
-  }
+  <h1 appHeadingFocus class="type-title min-w-0 wrap-anywhere">{{ name() ?? ('list.store.title' | transloco) }}</h1>
 </div>
-<h1 appHeadingFocus class="type-title mt-6">{{ 'list.aisles.title' | transloco }}</h1>
-<p class="type-body mt-3">{{ 'list.aisles.text' | transloco }}</p>
 @if (unreachable()) {
   <app-list-unreachable (retried)="reload()" />
 }
+@if (name(); as current) {
+  <div class="mx-1 mt-6" padding="none" ui-card>
+    <button
+      icon="pencil"
+      type="button"
+      ui-list-row
+      [description]="current"
+      [label]="'list.store.name' | transloco"
+      [separator]="false"
+      (click)="renaming.set(true)"
+    >
+      <ng-container />
+    </button>
+  </div>
+}
+<h2 class="type-section mt-8">{{ 'list.aisles.title' | transloco }}</h2>
+<p class="type-body mt-3">{{ 'list.aisles.text' | transloco }}</p>
 @if (failed()) {
   <ui-alert class="mt-4">{{ 'list.aisles.failed' | transloco }}</ui-alert>
 }
@@ -86,4 +99,23 @@
       ></button>
     }
   </div>
+}
+@if (name() && !only()) {
+  <div class="mx-1 mt-8">
+    <button type="button" ui-button variant="danger" [block]="true" (click)="removing.set(true)">
+      {{ 'list.store.remove' | transloco }}
+    </button>
+  </div>
+}
+@if (renaming()) {
+  <app-list-rename-store-dialog [name]="name()!" [storeId]="storeId" (closed)="renaming.set(false)" />
+}
+@if (removing()) {
+  <app-list-delete-store-dialog
+    [left]="left()"
+    [name]="name()!"
+    [storeId]="storeId"
+    (closed)="removing.set(false)"
+    (removed)="removed()"
+  />
 }

@@ -10,7 +10,7 @@
     "install": "Installer l’app",
     "account": "Compte",
     "add": "Ajouter un article",
-    "aisles": "Ordre des rayons"
+    "store": "Magasin"
   },
   "notFound": {
     "title": "Page introuvable",

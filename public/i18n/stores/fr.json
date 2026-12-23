@@ -1,0 +1,10 @@
+{
+  "name": "Nom du magasin",
+  "copied": "Les rayons reprennent l’ordre de {{store}}. Vous pourrez l’ajuster ensuite.",
+  "copiedElided": "Les rayons reprennent l’ordre d’{{store}}. Vous pourrez l’ajuster ensuite.",
+  "create": "Créer le magasin",
+  "cancel": "Annuler",
+  "exists": "Vous avez déjà un magasin de ce nom.",
+  "limit": "Vous avez déjà 20 magasins.",
+  "unreachable": "Listo ne répond pas. Réessayez dans un instant."
+}

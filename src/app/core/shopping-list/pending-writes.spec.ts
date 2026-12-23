@@ -1,6 +1,6 @@
 import type { Article, ListItem, ShoppingList } from '@core/api-client/listoAPI.schemas';
 
-import { type PendingWrite, project } from './pending-writes';
+import { type PendingWrite, project, withoutDependents } from './pending-writes';
 
 const ME = { id: 'm1', firstName: 'Alex' };
 const SAM = { id: 'm2', firstName: 'Sam' };
@@ -202,5 +202,24 @@ describe('project, lines the catalogue does not tell apart', () => {
     const { items } = project(list([]), [write], ME, ARTICLES);
 
     expect(items).toMatchObject([{ articleId: 'a-new', name: 'Riz', quantity: 3 }]);
+  });
+});
+
+describe('withoutDependents, with two stores', () => {
+  const addition = (key: string, storeId: string): PendingWrite => ({
+    kind: 'add',
+    key,
+    itemId: `local:${key}`,
+    storeId,
+    request: { articleId: 'milk', quantity: 1 },
+    at: AT,
+  });
+  const tick: PendingWrite = { kind: 'take', key: 't', itemId: 'local:one', storeId: 'a', taken: true, at: AT };
+
+  it('should not give the dependents of a dropped addition to the same article of another store', () => {
+    const first = addition('one', 'a');
+    const elsewhere = addition('two', 'b');
+
+    expect(withoutDependents([first, tick, elsewhere], first)).toEqual([first, elsewhere]);
   });
 });

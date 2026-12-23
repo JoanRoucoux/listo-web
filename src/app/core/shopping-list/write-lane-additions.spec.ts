@@ -30,9 +30,9 @@ describe('WriteLane, additions', () => {
   const ids: LaneHarness['ids'] = (...args) => harness.ids(...args);
   let api: LaneHarness['api'];
   let lane: LaneHarness['lane'];
-  let server: LaneHarness['server'];
+  let lists: LaneHarness['lists'];
 
-  beforeEach(() => ({ api, lane, server } = harness));
+  beforeEach(() => ({ api, lane, lists } = harness));
 
   it('should say that the list was finished, send what was carried and drop the rest', async () => {
     api.on(TAKE, change(1, item('i1'), 'l2'));
@@ -50,7 +50,7 @@ describe('WriteLane, additions', () => {
     await run(take('k1'), take('k2', 'i2'), add('k3'));
 
     expect(writes()).toEqual([TAKE, TAKE_2, ADD]);
-    expect(server.notice()).toBe('finished');
+    expect(lists.notice()).toBe('finished');
     expect(lane.pending()).toBe(0);
     expect(ids()).toContain('local:k3');
   });
@@ -80,7 +80,7 @@ describe('WriteLane, additions', () => {
     api.on(ADD, change(4, item('i1', { quantity: 3 })));
     api.on(CHANGE, change(5, item('i1', { quantity: 9 })));
 
-    await run(add('k1', 'a-i1'), { kind: 'change', key: 'c', itemId: 'local:k1', quantity: 9 });
+    await run(add('k1', 'a-i1'), { kind: 'change', key: 'c', itemId: 'local:k1', storeId: 's1', quantity: 9 });
 
     expect(writes()).toEqual([ADD, CHANGE]);
     expect(ids()).toEqual(['i1', 'i2']);
@@ -102,7 +102,7 @@ describe('WriteLane, additions', () => {
     await run(add('k1'), take('k2', 'local:k1'));
 
     expect(writes()).toEqual([ADD]);
-    expect(server.notice()).toBe('failed');
+    expect(lists.notice()).toBe('failed');
   });
 
   it('should give the writes of a refused addition to the next one of the same article', async () => {
@@ -123,7 +123,7 @@ describe('WriteLane, additions', () => {
     await run(add('k2'));
 
     expect(reload).toHaveBeenCalledTimes(2);
-    expect(server.notice()).toBe('failed');
+    expect(lists.notice()).toBe('failed');
   });
 
   it.each([
@@ -147,7 +147,7 @@ describe('WriteLane, additions', () => {
     await run(create('k1', 'Sel'));
 
     expect(writes()).toHaveLength(1);
-    expect(server.notice()).toBe('failed');
+    expect(lists.notice()).toBe('failed');
   });
 
   it('should drop an existing article refused when added by its id', async () => {
@@ -155,7 +155,7 @@ describe('WriteLane, additions', () => {
 
     await run(add('k1'));
 
-    expect(server.notice()).toBe('failed');
+    expect(lists.notice()).toBe('failed');
   });
 
   it('should keep a new article while the catalogue does not come', async () => {
@@ -185,7 +185,7 @@ describe('WriteLane, additions', () => {
     await run();
 
     expect(writes()).toHaveLength(1);
-    expect(server.notice()).toBeUndefined();
+    expect(lists.notice()).toBeUndefined();
     expect(lane.offline()).toBe(false);
   });
 

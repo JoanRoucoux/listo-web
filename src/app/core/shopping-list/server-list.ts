@@ -1,16 +1,13 @@
-import { Injectable, computed, inject, signal } from '@angular/core';
+import { computed, signal } from '@angular/core';
 
 import { firstValueFrom } from 'rxjs';
 
-import { ListService } from '@core/api-client/list/list.service';
-import type { ListChange, ShoppingList, Store } from '@core/api-client/listoAPI.schemas';
-import { StoreService } from '@core/api-client/store/store.service';
+import type { ListService } from '@core/api-client/list/list.service';
+import type { ListChange, ShoppingList } from '@core/api-client/listoAPI.schemas';
 import { problemStatus } from '@core/api-problem/problem-code';
-import { UpdateHold } from '@core/pwa/update-hold';
+import type { UpdateHold } from '@core/pwa/update-hold';
 
 import { applyChange, judgeChange } from './list-rules';
-
-export type ListNotice = 'finished' | 'gone' | 'failed';
 
 export const REQUEST = { timeout: 10_000 };
 
@@ -19,80 +16,57 @@ export const answerMayBeLost = (error: unknown): boolean => {
   return status === undefined || status === 0 || status >= 500;
 };
 
-@Injectable({ providedIn: 'root' })
-export class ServerList {
-  #listService = inject(ListService);
-  #storeService = inject(StoreService);
-  #updateHold = inject(UpdateHold);
+type ServerListContext = {
+  storeId: string;
+  listService: ListService;
+  updateHold: UpdateHold;
+  finishedElsewhere: () => void;
+};
 
+export class ServerList {
+  readonly #context: ServerListContext;
   readonly #list = signal<ShoppingList | undefined>(undefined);
-  readonly #store = signal<Store | undefined>(undefined);
-  readonly #failure = signal(false);
-  readonly #notice = signal<ListNotice | undefined>(undefined);
   readonly #aliases = signal<ReadonlyMap<string, string>>(new Map());
 
   #retired = new Set<string>();
   #merged = new Map<string, string>();
   #lostCompletion: string | undefined;
-  #storeVersion = 0;
-  #generation = 0;
   #finishing = false;
 
-  readonly store = this.#store.asReadonly();
-  readonly failure = this.#failure.asReadonly();
-  readonly notice = this.#notice.asReadonly();
   readonly list = computed(() => {
     const list = this.#list();
     const aliases = this.#aliases();
     return list && { ...list, items: list.items.map((item) => ({ ...item, id: aliases.get(item.id) ?? item.id })) };
   });
 
-  async read(): Promise<{ error: unknown } | undefined> {
-    const generation = this.#generation;
-    const storeVersion = this.#storeVersion;
-    try {
-      const [list, store] = await Promise.all([this.fetch(), firstValueFrom(this.#storeService.getStore(REQUEST))]);
-      if (generation === this.#generation) {
-        if (storeVersion === this.#storeVersion) {
-          this.#store.set(store);
-        }
-        this.adopt(list);
-        this.#failure.set(false);
-      }
-      return undefined;
-    } catch (error) {
-      if (generation === this.#generation) {
-        this.#failure.set(true);
-      }
-      return { error };
-    }
+  constructor(context: ServerListContext) {
+    this.#context = context;
   }
 
   fetch(): Promise<ShoppingList> {
-    return firstValueFrom(this.#listService.getList(REQUEST));
+    const { listService, storeId } = this.#context;
+    return firstValueFrom(listService.getList({ storeId }, REQUEST));
   }
 
-  async finish(listId: string, forgottenItemIds: string[]): Promise<ShoppingList | undefined> {
-    const generation = this.#generation;
+  async finish(listId: string, forgottenItemIds: string[]): Promise<ShoppingList> {
+    const { listService, updateHold } = this.#context;
     this.#finishing = true;
     try {
-      const next = await this.#updateHold.during(() =>
+      const next = await updateHold.during(() =>
         firstValueFrom(
-          this.#listService.finishList(
+          listService.finishList(
             { listId, forgottenItemIds: forgottenItemIds.map((id) => this.serverId(id)) },
             REQUEST,
           ),
         ),
       );
-      if (generation === this.#generation) {
-        this.adopt(next);
-      }
+      this.adopt(next);
       return next;
     } catch (error) {
       if (answerMayBeLost(error)) {
         this.#lostCompletion = listId;
       }
-      return undefined;
+      throw error;
     } finally {
       this.#finishing = false;
     }
@@ -107,7 +81,7 @@ export class ServerList {
     if (current && !sameList) {
       this.#retired.add(current.id);
       if (!this.#finishing && current.id !== this.#lostCompletion) {
-        this.#notice.set('finished');
+        this.#context.finishedElsewhere();
       }
     }
     this.#lostCompletion = undefined;
@@ -151,32 +125,5 @@ export class ServerList {
 
   merge(shownId: string, serverId: string): void {
     this.#merged.set(shownId, serverId);
-  }
-
-  setStore(store: Store): void {
-    this.#storeVersion += 1;
-    this.#store.set(store);
-  }
-
-  warn(notice: ListNotice): void {
-    if (this.#notice() !== 'finished') {
-      this.#notice.set(notice);
-    }
-  }
-
-  dismissNotice(): void {
-    this.#notice.set(undefined);
-  }
-
-  clear(): void {
-    this.#generation += 1;
-    this.#retired.clear();
-    this.#merged.clear();
-    this.#lostCompletion = undefined;
-    this.#aliases.set(new Map());
-    this.#list.set(undefined);
-    this.#store.set(undefined);
-    this.#failure.set(false);
-    this.#notice.set(undefined);
   }
 }
