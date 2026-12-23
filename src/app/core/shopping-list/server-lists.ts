@@ -36,7 +36,6 @@ export class ServerLists {
   });
 
   of(storeId: string): ServerList {
-    this.#member ??= this.#owner.id();
     let list = this.#lists.get(storeId);
     if (!list) {
       list = new ServerList({
@@ -56,6 +55,7 @@ export class ServerLists {
   }
 
   restore(kept: Record<string, KeptList>, waiting: ReadonlySet<string>): void {
+    this.#member ??= this.#owner.id();
     Object.entries(kept).forEach(([storeId, list]) => this.of(storeId).restore(list, waiting));
   }
 
@@ -137,6 +137,7 @@ export class ServerLists {
 
   #adopt(generation: number, storeId: string, list: ShoppingList): void {
     if (generation === this.#generation) {
+      this.#member ??= this.#owner.id();
       this.of(storeId).adopt(list);
       this.#failure.set(false);
     }

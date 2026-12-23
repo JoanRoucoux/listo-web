@@ -12,6 +12,7 @@ const HALF_PATIENCE_MS = 1_500;
 const TRIES = 3;
 const GONE = new Set<string | undefined>(['AbortError', 'InvalidStateError', 'UnknownError', undefined]);
 const WIPE_KEY = 'listo.wipe';
+const EVERYTHING = '1';
 const SHAPES = { session: 1, stores: 1, lists: 1, catalogue: 1, queue: 1 } as const;
 
 type Name = keyof typeof SHAPES;
@@ -35,36 +36,27 @@ export class IndexedDbStorage implements DeviceStorage {
   #database: IDBDatabase | undefined;
   #batch: Batch | undefined;
   #broken = false;
-  #member: string | undefined;
   #purged: Promise<void> = Promise.resolve();
 
   constructor() {
-    if (this.#wipePending()) {
+    const pending = this.#pending();
+    if (pending === EVERYTHING) {
       void this.wipe();
+    } else if (pending) {
+      this.#purged = this.#keepOnly(pending);
     }
   }
 
   async session(): Promise<KeptSession | undefined> {
-    const found = (await this.#get('session', 'session')) as KeptSession | undefined;
-    this.#member = found?.member.id;
-    return found;
+    return (await this.#get('session', 'session')) as KeptSession | undefined;
   }
 
   async claim(session: KeptSession): Promise<void> {
-    let others = this.#member !== session.member.id;
-    this.#member = session.member.id;
     const claimed = await this.#run('readwrite', (store) => {
-      const kept = store.get('session');
-      kept.onsuccess = () => {
-        others = claimedBy(kept.result) !== session.member.id;
-        if (others) {
-          store.clear();
-        }
-        store.put(stamp('session', session), 'session');
-      };
+      this.#clearUnlessOf(store, session.member.id, () => store.put(stamp('session', session), 'session'));
     });
-    if (!claimed && others) {
-      await this.wipe();
+    if (!claimed && this.#window.indexedDB && this.#pending() !== EVERYTHING) {
+      this.#mark(session.member.id);
     }
   }
 
@@ -89,25 +81,42 @@ export class IndexedDbStorage implements DeviceStorage {
   wipe(): Promise<void> {
     this.#batch?.resolve();
     this.#batch = undefined;
-    this.#mark(true);
+    this.#mark(EVERYTHING);
     this.#purged = this.#purge();
     return this.#purged;
   }
 
   async #purge(): Promise<void> {
     if ((await this.#transact('readwrite', (store) => store.clear())) || (await this.#delete())) {
-      this.#mark(false);
+      this.#mark(undefined);
     }
   }
 
-  #wipePending(): boolean {
-    return !!this.#window.localStorage.getItem(WIPE_KEY);
+  async #keepOnly(member: string): Promise<void> {
+    const cleared = await this.#transact('readwrite', (store) => this.#clearUnlessOf(store, member));
+    if (cleared && this.#pending() === member) {
+      this.#mark(undefined);
+    }
   }
 
-  #mark(pending: boolean): void {
+  #clearUnlessOf(store: IDBObjectStore, member: string, then?: () => void): void {
+    const kept = store.get('session');
+    kept.onsuccess = () => {
+      if (claimedBy(kept.result) !== member) {
+        store.clear();
+      }
+      then?.();
+    };
+  }
+
+  #pending(): string | null {
+    return this.#window.localStorage.getItem(WIPE_KEY);
+  }
+
+  #mark(pending: string | undefined): void {
     try {
       if (pending) {
-        this.#window.localStorage.setItem(WIPE_KEY, '1');
+        this.#window.localStorage.setItem(WIPE_KEY, pending);
       } else {
         this.#window.localStorage.removeItem(WIPE_KEY);
       }
@@ -118,7 +127,7 @@ export class IndexedDbStorage implements DeviceStorage {
 
   async #get(key: string, name: Name): Promise<unknown> {
     await this.#purged;
-    if (this.#wipePending()) {
+    if (this.#pending()) {
       return undefined;
     }
     let found: Partial<Stamped> | undefined;

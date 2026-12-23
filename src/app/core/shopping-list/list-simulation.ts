@@ -32,6 +32,7 @@ export type Scenario = {
   size: number;
   removing?: boolean;
   restarting?: boolean;
+  batching?: boolean;
 };
 
 type Network = { calm: boolean; down: boolean };
@@ -173,8 +174,20 @@ const actAsMember = (store: ShoppingListStore, draw: Draw, added: () => void, fi
   }
 };
 
-const actAsOther = (home: Household, draw: Draw, { finishing, removing }: Scenario): void => {
+const actAsOther = (home: Household, draw: Draw, { finishing, removing, batching }: Scenario): void => {
   const storeId = draw.pick(home.live());
+  if (batching && draw.next() < 0.25) {
+    if (draw.next() < 0.3) {
+      home.recipesChanged(SAM);
+    } else {
+      home.addSeveral(
+        SAM,
+        storeId,
+        [draw.pick(home.articles()), draw.pick(home.articles())].map(({ id }) => id),
+      );
+    }
+    return;
+  }
   if (removing && draw.next() < 0.08) {
     home.removeStore(SAM, storeId);
     return;

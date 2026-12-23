@@ -2,7 +2,7 @@ openapi: 3.0.3
 info:
   title: "Listo API"
   description: Contract-first API of Listo, a shared grocery list for a household.
-  version: 0.5.0
+  version: 0.6.0
 tags:
   - name: Session
     description: Who is signed in on this device
@@ -18,6 +18,8 @@ tags:
     description: The articles the household knows
   - name: List
     description: The active shopping list
+  - name: Recipe
+    description: The recipes of the household
 paths:
   /session:
     get:
@@ -825,6 +827,339 @@ paths:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/Problem'
+  /recipes:
+    get:
+      tags: [Recipe]
+      operationId: listRecipes
+      summary: Get all the recipes of the household, whole, by name
+      responses:
+        '200':
+          description: The recipes
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Recipe'
+        '401':
+          description: Nobody is signed in
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: The session does not allow this request
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+    post:
+      tags: [Recipe]
+      operationId: createRecipe
+      summary: Add a recipe
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RecipeDraft'
+      responses:
+        '201':
+          description: The recipe
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Recipe'
+        '400':
+          description: The request is not valid
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '401':
+          description: Nobody is signed in
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: The session does not allow this request
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: An ingredient names an unknown article (`article-not-found`)
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '422':
+          description: The household has 1000 recipes (`recipe-limit`)
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+  /recipes/imports:
+    post:
+      tags: [Recipe]
+      operationId: importRecipe
+      summary: Read a recipe from a web page, without storing anything
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RecipeLink'
+      responses:
+        '200':
+          description: What the page says
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ImportedRecipe'
+        '400':
+          description: The request is not valid
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '401':
+          description: Nobody is signed in
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: The session does not allow this request
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '422':
+          description: The page cannot be read (`page-unreachable`) or holds no recipe (`page-without-recipe`)
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '429':
+          description: Too many imports, `Retry-After` says when to come back
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+  /recipes/{recipeId}:
+    put:
+      tags: [Recipe]
+      operationId: replaceRecipe
+      summary: Replace a recipe
+      parameters:
+        - name: recipeId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RecipeDraft'
+      responses:
+        '200':
+          description: The recipe
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Recipe'
+        '400':
+          description: The request is not valid
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '401':
+          description: Nobody is signed in
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: The session does not allow this request
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: The recipe (`recipe-not-found`) or an article (`article-not-found`) does not exist in the household
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+    delete:
+      tags: [Recipe]
+      operationId: removeRecipe
+      summary: Remove a recipe; one already removed changes nothing
+      parameters:
+        - name: recipeId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '204':
+          description: The recipe is removed
+        '401':
+          description: Nobody is signed in
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: The session does not allow this request
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: The recipe does not exist in the household (`recipe-not-found`)
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+  /recipes/{recipeId}/cookings:
+    post:
+      tags: [Recipe]
+      operationId: cookRecipe
+      summary: Say that the recipe was cooked, once per mutation id
+      parameters:
+        - name: recipeId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CookingReport'
+      responses:
+        '200':
+          description: The recipe with its new count
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Recipe'
+        '400':
+          description: The request is not valid
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '401':
+          description: Nobody is signed in
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: The session does not allow this request
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: The recipe does not exist in the household (`recipe-not-found`)
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+  /list/additions:
+    post:
+      tags: [List]
+      operationId: addToList
+      summary: Add recipes and articles to the active list at once, once per mutation id
+      parameters:
+        - $ref: '#/components/parameters/StoreId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ListAddition'
+      responses:
+        '200':
+          description: The list after the addition
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ShoppingList'
+        '400':
+          description: The request is not valid
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '401':
+          description: Nobody is signed in
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: The session does not allow this request
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: A recipe (`recipe-not-found`), an article (`article-not-found`) or the store (`store-not-found`) does not exist in the household
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+  /list/recipes/{recipeId}:
+    delete:
+      tags: [List]
+      operationId: withdrawRecipe
+      summary: Take back what a recipe brought to the active list; a recipe that is not there changes nothing
+      parameters:
+        - name: recipeId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - $ref: '#/components/parameters/StoreId'
+      responses:
+        '200':
+          description: The list after the withdrawal
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ShoppingList'
+        '401':
+          description: Nobody is signed in
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: The session does not allow this request
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: The store does not exist in the household (`store-not-found`)
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
 components:
   parameters:
     StoreId:
@@ -1108,6 +1443,11 @@ components:
           type: string
           format: date-time
           description: When the first item was taken, absent while nothing is taken
+        recipes:
+          type: array
+          description: The recipes that brought items, oldest first
+          items:
+            $ref: '#/components/schemas/ListRecipe'
         items:
           type: array
           items:
@@ -1142,6 +1482,12 @@ components:
         takenAt:
           type: string
           format: date-time
+        recipeIds:
+          type: array
+          description: The recipes of the list that brought it
+          items:
+            type: string
+            format: uuid
     Author:
       type: object
       required: [id, firstName]
@@ -1173,13 +1519,15 @@ components:
         contract does not describe as a path because the generators do not cover it. A `ping` event
         without content is sent every 25 seconds. Nothing is replayed: read the list again when the
         stream opens.
-      required: [type, storeId, listId, revision, author]
+      required: [type, author]
       properties:
         type:
           type: string
-          enum: [item-added, item-taken, item-changed, item-removed, list-finished, store-changed]
+          enum: [item-added, item-taken, item-changed, item-removed, list-finished, list-changed, store-changed, recipes-changed]
           description: >-
             `store-changed` tells that a store was created, renamed, removed or reordered: read the stores again.
+            `list-changed` tells that several items changed at once: read the list again. `recipes-changed` tells to
+            read the recipes again and has neither store, list nor revision. Ignore a type you do not know.
         storeId:
           type: string
           format: uuid
@@ -1249,10 +1597,277 @@ components:
           items:
             type: string
             format: uuid
+    Recipe:
+      type: object
+      required: [id, name, servings, labels, author, createdAt, ingredients, steps, cookedCount]
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        servings:
+          type: integer
+          format: int32
+          minimum: 1
+          maximum: 20
+        minutes:
+          type: integer
+          format: int32
+          minimum: 1
+          maximum: 1440
+          description: Preparation and cooking
+        labels:
+          type: array
+          maxItems: 2
+          items:
+            $ref: '#/components/schemas/RecipeLabel'
+        sourceUrl:
+          type: string
+        author:
+          $ref: '#/components/schemas/Author'
+        createdAt:
+          type: string
+          format: date-time
+        ingredients:
+          type: array
+          items:
+            $ref: '#/components/schemas/Ingredient'
+        steps:
+          type: array
+          items:
+            type: string
+        cookedCount:
+          type: integer
+          format: int32
+          minimum: 0
+        lastCookedAt:
+          type: string
+          format: date-time
+    RecipeLabel:
+      type: string
+      enum: [vegetarian, oven]
+    Measure:
+      type: string
+      description: How a recipe counts. A weight is in grams, a volume in centilitres.
+      enum: [piece, weight, volume, pack, tablespoon, teaspoon, clove, pinch]
+    Amount:
+      type: number
+      format: double
+      description: For the servings of the recipe, two decimals at most
+      minimum: 0.01
+      maximum: 99999
+    Ingredient:
+      type: object
+      description: An article of the household and what the recipe takes of it, without `amount` when it is to taste
+      required: [articleId, name, aisle, unit, measure]
+      properties:
+        articleId:
+          type: string
+          format: uuid
+        name:
+          type: string
+        aisle:
+          $ref: '#/components/schemas/Aisle'
+        unit:
+          $ref: '#/components/schemas/Unit'
+        packWord:
+          type: string
+        measure:
+          $ref: '#/components/schemas/Measure'
+        amount:
+          $ref: '#/components/schemas/Amount'
+    RecipeDraft:
+      type: object
+      required: [name, servings, labels, ingredients, steps]
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 80
+          pattern: '\S'
+        servings:
+          type: integer
+          format: int32
+          minimum: 1
+          maximum: 20
+        minutes:
+          type: integer
+          format: int32
+          minimum: 1
+          maximum: 1440
+        labels:
+          type: array
+          maxItems: 2
+          uniqueItems: true
+          items:
+            $ref: '#/components/schemas/RecipeLabel'
+        sourceUrl:
+          type: string
+          maxLength: 2000
+          description: An http or https address
+        ingredients:
+          type: array
+          minItems: 1
+          maxItems: 60
+          items:
+            $ref: '#/components/schemas/IngredientDraft'
+        steps:
+          type: array
+          maxItems: 40
+          items:
+            type: string
+            minLength: 1
+            maxLength: 1000
+            pattern: '\s*\S[\s\S]*'
+    IngredientDraft:
+      type: object
+      description: Exactly one of `articleId` and `article`. A new article that has the name of an existing one is that one.
+      required: [measure]
+      properties:
+        articleId:
+          type: string
+          format: uuid
+        article:
+          $ref: '#/components/schemas/ArticleCreation'
+        measure:
+          $ref: '#/components/schemas/Measure'
+        amount:
+          $ref: '#/components/schemas/Amount'
+    RecipeLink:
+      type: object
+      required: [url]
+      properties:
+        url:
+          type: string
+          minLength: 1
+          maxLength: 2000
+    ImportedRecipe:
+      type: object
+      required: [name, site, sourceUrl, servings, ingredients, steps]
+      properties:
+        name:
+          type: string
+        site:
+          type: string
+          description: The host of the page
+        sourceUrl:
+          type: string
+        servings:
+          type: integer
+          format: int32
+          minimum: 1
+          maximum: 20
+          description: 4 when the page does not say
+        minutes:
+          type: integer
+          format: int32
+          minimum: 1
+          maximum: 1440
+        ingredients:
+          type: array
+          maxItems: 60
+          items:
+            $ref: '#/components/schemas/ImportedIngredient'
+        steps:
+          type: array
+          maxItems: 40
+          items:
+            type: string
+    ImportedIngredient:
+      type: object
+      description: Without `aisle`, the member chooses one before saving
+      required: [name, unit, measure]
+      properties:
+        name:
+          type: string
+        articleId:
+          type: string
+          format: uuid
+          description: The article of the household it was recognised as
+        aisle:
+          $ref: '#/components/schemas/Aisle'
+        unit:
+          $ref: '#/components/schemas/Unit'
+        measure:
+          $ref: '#/components/schemas/Measure'
+        amount:
+          $ref: '#/components/schemas/Amount'
+    CookingReport:
+      type: object
+      required: [mutationId]
+      properties:
+        mutationId:
+          type: string
+          format: uuid
+    ListAddition:
+      type: object
+      required: [mutationId, recipes, lines, skipped]
+      properties:
+        mutationId:
+          type: string
+          format: uuid
+        recipes:
+          type: array
+          description: Each one replaces what it had brought before
+          maxItems: 20
+          items:
+            $ref: '#/components/schemas/ListRecipeDraft'
+        lines:
+          type: array
+          minItems: 1
+          maxItems: 500
+          items:
+            $ref: '#/components/schemas/ListAdditionLine'
+        skipped:
+          type: integer
+          format: int32
+          minimum: 0
+          maximum: 500
+          description: How many lines were left out because they are in the cupboard
+    ListRecipeDraft:
+      type: object
+      required: [recipeId, servings]
+      properties:
+        recipeId:
+          type: string
+          format: uuid
+        servings:
+          type: integer
+          format: int32
+          minimum: 1
+          maximum: 200
+    ListAdditionLine:
+      type: object
+      required: [articleId, quantity]
+      properties:
+        articleId:
+          type: string
+          format: uuid
+        quantity:
+          $ref: '#/components/schemas/Quantity'
+        recipeId:
+          type: string
+          format: uuid
+          description: One of `recipes`, absent for an article added on its own
+    ListRecipe:
+      type: object
+      required: [recipeId, name, servings]
+      properties:
+        recipeId:
+          type: string
+          format: uuid
+        name:
+          type: string
+        servings:
+          type: integer
+          format: int32
+          minimum: 1
+          maximum: 200
     ErrorCode:
       type: string
       description: What a client words by itself
-      enum: [enrolment-link-unusable, passkey-missing, recovery-code-refused, last-passkey, household-exists, article-not-found, article-exists, item-not-found, store-not-found, store-exists, store-limit, last-store]
+      enum: [enrolment-link-unusable, passkey-missing, recovery-code-refused, last-passkey, household-exists, article-not-found, article-exists, item-not-found, store-not-found, store-exists, store-limit, last-store, recipe-not-found, recipe-limit, page-unreachable, page-without-recipe]
     Problem:
       type: object
       description: Problem detail (RFC 9457)

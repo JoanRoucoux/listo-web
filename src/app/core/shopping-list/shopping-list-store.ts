@@ -213,19 +213,32 @@ export class ShoppingListStore {
     }
   }
 
+  #readAgain(here: boolean): void {
+    if (here) {
+      void this.load();
+    } else {
+      void this.refreshStores();
+    }
+  }
+
   #receive(event: ListEvent): void {
     const { type, storeId, listId, revision, startedAt, item, itemId, mutationId, author } = event;
+    if (!storeId) {
+      return;
+    }
     const here = storeId === this.#current.id();
     if (type === 'store-changed') {
       void this.load();
       return;
     }
     if (type === 'list-finished') {
-      if (!here) {
-        void this.refreshStores();
-      } else if (!this.#lists.of(storeId).isRetired(listId)) {
-        void this.load();
+      if (!here || !listId || !this.#lists.of(storeId).isRetired(listId)) {
+        this.#readAgain(here);
       }
+      return;
+    }
+    if (!listId || revision === undefined) {
+      this.#readAgain(here);
       return;
     }
     const change: ListChange = { listId, revision, startedAt, item };

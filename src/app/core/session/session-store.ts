@@ -41,6 +41,7 @@ export class SessionStore {
   #recalled: Session | undefined;
 
   readonly #asking = signal(true);
+  readonly #failed = signal(false);
 
   #session = rxResource({ stream: () => this.#ask() });
 
@@ -69,6 +70,8 @@ export class SessionStore {
   readonly enrolment: Signal<SessionEnrolment | undefined> = computed(() => this.#current()?.enrolment);
 
   readonly answered: Signal<SessionStatus> = computed(() => (this.#owner.doubted() ? 'unreachable' : this.status()));
+
+  readonly unanswered: Signal<boolean> = computed(() => this.#owner.doubted() && this.#failed());
 
   constructor() {
     merge(
@@ -177,6 +180,7 @@ export class SessionStore {
         .subscribe({
           next: (session) => {
             this.#asking.set(false);
+            this.#failed.set(false);
             this.#learn(session);
             subscriber.next(session);
             subscriber.complete();
@@ -189,6 +193,7 @@ export class SessionStore {
               subscriber.error(error);
               return;
             }
+            this.#failed.set(true);
             failure = { error };
             settle();
           },

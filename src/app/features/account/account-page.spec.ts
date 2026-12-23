@@ -37,6 +37,8 @@ describe('AccountPage', () => {
   const set = vi.fn((value: 'system' | 'light' | 'dark') => preference.set(value));
   let navigate: ReturnType<typeof vi.spyOn>;
   const status = signal<SessionStatus>('ready');
+  const unanswered = signal(false);
+  const reload = vi.fn();
   let api: FakeApi;
 
   const renderPage = async (): Promise<void> => {
@@ -57,6 +59,8 @@ describe('AccountPage', () => {
           useValue: {
             signOut,
             status,
+            unanswered,
+            reload,
             enrolment: signal(undefined),
             member: signal({ id: 'm1', firstName: 'Alex' }),
             household: signal({ id: 'h1', name: 'Maison' }),
@@ -75,6 +79,8 @@ describe('AccountPage', () => {
   beforeEach(() => {
     preference.set('system');
     status.set('ready');
+    unanswered.set(false);
+    reload.mockClear();
     set.mockClear();
     signOut.mockReset().mockResolvedValue(true);
     share.mockReset().mockResolvedValue('shared');
@@ -104,6 +110,16 @@ describe('AccountPage', () => {
     expect(await screen.findByText('Lidl')).toBeInTheDocument();
     expect(screen.getByText('Marché')).toBeInTheDocument();
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+
+  it('should say what it cannot show while the session could not be confirmed, and ask again', async () => {
+    unanswered.set(true);
+    await renderPage();
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(OFFLINE_TEXT);
+    await click('Réessayer');
+
+    expect(reload).toHaveBeenCalledOnce();
   });
 
   it('should leave for the sign-in once the session turns out to be closed', async () => {

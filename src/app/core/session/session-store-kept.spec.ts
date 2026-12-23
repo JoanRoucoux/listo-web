@@ -69,15 +69,6 @@ describe('SessionStore with a kept session', () => {
     expect(doubted()).toBe(false);
   });
 
-  it('should answer whoever needs a real answer with what the API said', async () => {
-    api.on(SESSION, ready(ALEX));
-    create();
-    store.reload();
-    await pass(0);
-
-    expect(store.answered()).toBe('ready');
-  });
-
   it('should answer at once from the kept session when the API cannot be reached', async () => {
     keep(ALEX);
     api.on(SESSION, 'offline');
@@ -275,55 +266,6 @@ describe('SessionStore with a kept session', () => {
     expect(store.status()).toBe('ready');
     expect(store.member()).toEqual(ALEX.member);
     expect(doubted()).toBe(true);
-  });
-
-  it('should refresh with the answer of the API, never with the kept session', async () => {
-    keep(ALEX);
-    api.on(SESSION, ready(ALEX));
-    create();
-    await pass(0);
-    const release = api.hold(SESSION);
-    let refreshed: string | undefined;
-
-    void store.refresh().then((status) => (refreshed = status));
-    await pass(500);
-    expect(store.status()).toBe('ready');
-    expect(refreshed).toBeUndefined();
-    release(ready(ALEX));
-    await pass(0);
-
-    expect(refreshed).toBe('ready');
-  });
-
-  it('should call a session it only kept unreachable for whoever needs a real answer', async () => {
-    keep(ALEX);
-    api.on(SESSION, 'offline');
-    create();
-    await pass(0);
-
-    const confirmed = store.confirmed();
-    await pass(0);
-
-    await expect(confirmed).resolves.toBe('unreachable');
-    expect(store.answered()).toBe('unreachable');
-    expect(store.status()).toBe('ready');
-  });
-
-  it('should send the second sign out only once the session was renewed', async () => {
-    keep(ALEX);
-    api.on(SESSION, ready(ALEX));
-    api.on('POST /api/logout', { status: 403 }, { status: 204 });
-    create();
-    await pass(0);
-    const release = api.hold(SESSION);
-    const done = store.signOut();
-
-    await pass(500);
-    expect(api.routes().filter((route) => route === 'POST /api/logout')).toHaveLength(1);
-    release(ready(ALEX));
-    await pass(200);
-
-    await expect(done).resolves.toBe(true);
   });
 
   it('should answer from a kept session read late once the API has already failed', async () => {

@@ -6,6 +6,7 @@ import { DeviceOwner } from '@core/storage/device-owner';
 
 import { CurrentStore } from './current-store';
 import { A, BREAD, type KeptApp, MILK, SAM, endKeptApp, keptApp } from './kept-app-harness';
+import { ServerLists } from './server-lists';
 
 describe('ShoppingListStore, kept on the device, and whose it is', () => {
   let app: KeptApp;
@@ -31,6 +32,21 @@ describe('ShoppingListStore, kept on the device, and whose it is', () => {
     open.store.storeRemoved('b');
 
     expect([...app.disk.records.keys()]).toEqual(['session']);
+  });
+
+  it('should keep the lists of the next member even when one was looked at in between', async () => {
+    app.online();
+    const open = app.open();
+    await app.shows(open, 'Lait');
+    await app.later();
+    const lists = TestBed.inject(ServerLists);
+
+    lists.clear();
+    lists.of('a');
+    TestBed.inject(DeviceOwner).claim({ member: SAM });
+    await lists.read(() => undefined);
+
+    expect(app.disk.get('m2', 'lists')?.['a']?.list.items).toHaveLength(1);
   });
 
   it('should keep the stores already read over the ones restored', async () => {

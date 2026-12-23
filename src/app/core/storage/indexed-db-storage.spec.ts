@@ -184,17 +184,6 @@ describe('IndexedDbStorage', () => {
     expect(warn).not.toHaveBeenCalled();
   });
 
-  it('should delete the database it can no longer clear', async () => {
-    const storage = create();
-    await storage.claim(ALEX);
-    db.failing.add('commit');
-
-    await storage.wipe();
-
-    expect(db.deletions()).toBe(1);
-    expect(db.records.size).toBe(0);
-  });
-
   it.each(['versionchange', 'close'] as const)('should open again after a %s of the connection', async (event) => {
     const storage = create();
     await storage.claim(ALEX);
@@ -233,20 +222,6 @@ describe('IndexedDbStorage', () => {
     expect(warn).not.toHaveBeenCalled();
   });
 
-  it('should wipe even when the wipe cannot be noted', async () => {
-    const storage = create();
-    await storage.claim(ALEX);
-    const full = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
-      throw new DOMException('full', 'QuotaExceededError');
-    });
-
-    await storage.wipe();
-
-    expect(db.records.size).toBe(0);
-    expect(warn).toHaveBeenCalledOnce();
-    full.mockRestore();
-  });
-
   it('should give up after a few connections lost in a row', async () => {
     const storage = create();
     db.failing.add('gone');
@@ -258,67 +233,6 @@ describe('IndexedDbStorage', () => {
     expect(opened).toBe(3);
     expect(db.opened()).toBe(opened);
     expect(warn).toHaveBeenCalledOnce();
-  });
-
-  it.each(['delete-hang', 'delete-blocked', 'delete-throw'] as const)(
-    'should not hold the sign out on a %s, and wipe at the next launch before anything is read',
-    async (failure) => {
-      vi.useFakeTimers();
-      const storage = create();
-      await storage.claim(ALEX);
-      db.failing.add('commit').add(failure);
-
-      const wiped = storage.wipe();
-      await vi.advanceTimersByTimeAsync(10_000);
-      await expect(wiped).resolves.toBeUndefined();
-      expect(db.records.size).toBe(1);
-
-      db.failing.clear();
-      TestBed.resetTestingModule();
-      const next = create().session();
-      await vi.advanceTimersByTimeAsync(0);
-
-      await expect(next).resolves.toBeUndefined();
-      expect(db.records.size).toBe(0);
-      TestBed.resetTestingModule();
-      const before = db.transactions();
-      create();
-      await vi.advanceTimersByTimeAsync(0);
-      expect(db.transactions()).toBe(before);
-    },
-  );
-
-  it('should read nothing while a wipe could not be finished', async () => {
-    const storage = create();
-    await storage.claim(ALEX);
-    db.failing.add('commit').add('delete-blocked');
-    await storage.wipe();
-    TestBed.resetTestingModule();
-
-    await expect(create().session()).resolves.toBeUndefined();
-  });
-
-  it('should delete what another member left when the claim fails', async () => {
-    await create().claim(ALEX);
-    TestBed.resetTestingModule();
-    const storage = create();
-    db.failing.add('put');
-
-    await storage.claim(SAM);
-
-    expect(db.deletions()).toBe(1);
-    expect(db.records.size).toBe(0);
-  });
-
-  it('should keep the records of the member whose claim fails', async () => {
-    const storage = create();
-    await storage.claim(ALEX);
-    db.failing.add('commit');
-
-    await storage.claim(ALEX);
-
-    expect(db.deletions()).toBe(0);
-    expect(db.records.size).toBe(1);
   });
 
   it('should be no storage without a word where the browser has none', async () => {

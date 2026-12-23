@@ -25,11 +25,16 @@ export class AccountStore {
   readonly household = this.#sessionStore.household;
   readonly members = computed(() => (this.#members.hasValue() ? this.#members.value() : []));
   readonly stores = computed(() => (this.#stores.hasValue() ? this.#stores.value() : []));
-  readonly loadFailed = computed(() => !!this.#members.error() || !!this.#stores.error());
+  readonly loadFailed = computed(
+    () => !!this.#members.error() || !!this.#stores.error() || this.#sessionStore.unanswered(),
+  );
   readonly signingOut = signal(false);
   readonly signOutFailed = signal(false);
 
   reload(): void {
+    if (this.#sessionStore.unanswered()) {
+      this.#sessionStore.reload();
+    }
     this.#members.reload();
     this.#stores.reload();
   }

@@ -7,6 +7,7 @@ const WIDE: Scenario = { ...SHORT, steps: 20, size: 6 };
 const ROUGH: Scenario = { loss: 0.2, finishing: true, steps: 40, pause: 700, rest: 2_000, size: 6 };
 const REMOVING: Scenario = { ...ROUGH, removing: true };
 const RESTARTING: Scenario = { ...ROUGH, restarting: true };
+const BATCHING: Scenario = { ...ROUGH, batching: true };
 
 describe('two members on the lists of two stores, switching at random, with late events, lost requests and lost answers', () => {
   afterEach(() => {
@@ -20,6 +21,7 @@ describe('two members on the lists of two stores, switching at random, with late
     ['a bad network and finished lists', ROUGH, [1, 2, 3, 31, 80, 110]],
     ['more finished lists on a bad network', ROUGH, [4, 5, 6, 7, 8]],
     ['stores removed by the other member', REMOVING, [1, 2, 3, 4, 5, 6, 36]],
+    ['several lines changed at once and recipes changed', BATCHING, [1, 2, 3, 4, 5, 6]],
     ['an app closed at any moment', RESTARTING, [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]],
   ])('should end with the screen of the server, each addition counted once: %s', async (_case, scenario, seeds) => {
     let removals = 0;

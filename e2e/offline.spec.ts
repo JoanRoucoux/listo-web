@@ -208,6 +208,19 @@ test('leaves the add screen once a session that answers late turns out to be clo
   await expect(page).toHaveURL(/\/sign-in$/);
 });
 
+test('says on the account screen what it cannot show offline', async ({ page }) => {
+  await install(page);
+  cut();
+
+  await page.goto(`${server.url}/account`);
+  await expect(page.getByRole('alert')).toBeVisible();
+  server.api.offline = false;
+  await page.getByRole('button', { name: 'Réessayer' }).tap();
+
+  await expect(page.getByRole('alert')).toHaveCount(0);
+  await expect(page.getByRole('link', { name: /^Lidl/ })).toBeVisible();
+});
+
 test('keeps no answer of the API in the cache of the service worker', async ({ page }) => {
   await install(page);
 

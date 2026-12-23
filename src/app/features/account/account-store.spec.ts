@@ -34,7 +34,10 @@ describe('account stores', () => {
         { provide: PasskeyCeremony, useValue: { register, isSupported: () => true } },
         { provide: DeviceLabel, useValue: { for: (name: string) => name } },
         { provide: Platform, useValue: {} },
-        { provide: SessionStore, useValue: { signOut, member: () => undefined, household: () => undefined } },
+        {
+          provide: SessionStore,
+          useValue: { signOut, member: () => undefined, household: () => undefined, unanswered: () => false },
+        },
       ],
     });
     fakeApi().hold('DELETE /api/passkeys/k1');
