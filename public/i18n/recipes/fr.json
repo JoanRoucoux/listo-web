@@ -215,6 +215,7 @@
     "first": "C’est la première fois que le foyer cuisine cette recette.",
     "nth": "C’est la {{nth}} fois que le foyer cuisine cette recette.",
     "back": "Retour à la recette",
+    "backToMenu": "Retour au menu",
     "title": "Cuisine"
   }
 }

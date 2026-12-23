@@ -338,4 +338,32 @@ describe('CookingOutbox', () => {
 
     expect(sent()).toEqual([]);
   });
+
+  it('names the meal that was cooked, and counts it as cooked while waiting and once sent', async () => {
+    offline();
+    const { outbox } = await open();
+
+    outbox.add('curry', 'meal-1');
+
+    expect(outbox.covers('meal-1')).toBe(true);
+    expect(outbox.covers('meal-2')).toBe(false);
+    await vi.waitFor(() => expect(sent()).toEqual([{ mutationId: expect.any(String), mealId: 'meal-1' }]));
+    api.on(COOK, { body: COOKED });
+    window.dispatchEvent(new Event('online'));
+    await vi.waitFor(() => expect(outbox.waiting('curry')).toBe(0));
+    expect(outbox.covers('meal-1')).toBe(true);
+    status.set('signed-out');
+    TestBed.tick();
+    expect(outbox.covers('meal-1')).toBe(false);
+  });
+
+  it('forgets that a meal was cooked when the server refuses it', async () => {
+    api.on(COOK, { status: 404, body: { code: 'recipe-not-found' } });
+    const { outbox } = await open();
+
+    outbox.add('curry', 'meal-1');
+
+    await vi.waitFor(() => expect(outbox.waiting('curry')).toBe(0));
+    expect(outbox.covers('meal-1')).toBe(false);
+  });
 });

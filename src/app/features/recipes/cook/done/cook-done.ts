@@ -14,6 +14,7 @@ import { HeadingFocus } from '@shared/heading-focus/heading-focus';
 export class CookDone {
   readonly name = input.required<string>();
   readonly nth = input.required<string>();
+  readonly toMenu = input.required<boolean>();
 
   readonly left = output<void>();
 }

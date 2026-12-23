@@ -8,9 +8,9 @@ import { TranslocoPipe } from '@jsverse/transloco';
 
 import type { Aisle } from '@core/api-client/listoAPI.schemas';
 import { aisleTone, orderedAisles } from '@core/catalogue/aisle-tones';
+import { groupByAisle } from '@core/recipes/ingredient-groups';
 import { amountLabel, minutesLabel, servingCount, stepCount } from '@core/recipes/measure-format';
 
-import { groupByAisle } from '../../ingredient-groups';
 import type { DraftIngredient, RecipeForm } from '../../recipe-draft';
 
 const rowOf = (ingredient: DraftIngredient): DraftIngredient & { quantity: string } => ({

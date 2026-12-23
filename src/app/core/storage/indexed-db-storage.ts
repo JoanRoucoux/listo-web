@@ -13,7 +13,17 @@ const TRIES = 3;
 const GONE = new Set<string | undefined>(['AbortError', 'InvalidStateError', 'UnknownError', undefined]);
 const WIPE_KEY = 'listo.wipe';
 const EVERYTHING = '1';
-const SHAPES = { session: 1, stores: 1, lists: 1, catalogue: 1, recipes: 1, draft: 1, queue: 1, cookings: 1 } as const;
+const SHAPES = {
+  session: 1,
+  stores: 1,
+  lists: 1,
+  catalogue: 1,
+  recipes: 1,
+  menu: 1,
+  draft: 1,
+  queue: 1,
+  cookings: 1,
+} as const;
 
 type Name = keyof typeof SHAPES;
 type Stamped = { shape: number; value: unknown };

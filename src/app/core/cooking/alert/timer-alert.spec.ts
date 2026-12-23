@@ -197,4 +197,15 @@ describe('TimerAlert', () => {
     expect(elsewhere).toHaveFocus();
     expect(timers.all()).toHaveLength(1);
   });
+
+  it('leads back to the cooking of the meal it was started for', async () => {
+    const timers = await open();
+    timers.start({ ...RICE, mealId: 'm1' }, 1);
+    await later(1_000);
+
+    await user().click(screen.getByRole('button', { name: 'Voir' }));
+
+    const seen = `/recipes/curry/cook?servings=6&timer=${timers.all()[0]!.id}&meal=m1`;
+    await vi.waitFor(() => expect(TestBed.inject(Router).url).toBe(seen));
+  });
 });

@@ -221,4 +221,41 @@ describe('RecipeCookPage', () => {
     await click('Retour à la recette');
     expect(navigate).toHaveBeenCalledOnce();
   });
+
+  it('marks the meal it was opened from, and offers to go back to the menu', async () => {
+    await open({ meal: 'm1', fromMenu: true, servings: '24' });
+    expect(await screen.findByText('24 portions')).toBeInTheDocument();
+    await click('Suivant');
+    await click('Suivant');
+
+    await click('J’ai cuisiné');
+
+    await waitFor(() =>
+      expect(api.calls.find((call) => call.route === COOK)?.body).toEqual({
+        mutationId: expect.any(String),
+        mealId: 'm1',
+      }),
+    );
+    await click('Retour au menu');
+    expect(TestBed.inject(Location).back).toHaveBeenCalled();
+    expect(navigate).not.toHaveBeenCalled();
+  });
+
+  it('goes to the menu when a meal is cooked from a link that did not come from it', async () => {
+    await open({ meal: 'm1' });
+
+    await click('Quitter le mode cuisine');
+
+    expect(navigate).toHaveBeenCalledWith('/menu', { replaceUrl: true });
+  });
+
+  it('keeps the meal on the timers it starts, and never asks more than three meals of twenty', async () => {
+    await open({ meal: 'm1', servings: '61' });
+    await click('Suivant');
+
+    await click('Minuteur 20 min');
+
+    expect(screen.getByText('4 portions')).toBeInTheDocument();
+    expect(TestBed.inject(KitchenTimers).all()[0]).toMatchObject({ mealId: 'm1' });
+  });
 });

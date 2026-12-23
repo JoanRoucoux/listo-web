@@ -17,6 +17,7 @@ export type TimerRequest = {
   text: string;
   number: number;
   slot: number;
+  mealId?: string;
 };
 
 export type KitchenTimer = TimerRequest & { id: string; endsAt: number; left: number };

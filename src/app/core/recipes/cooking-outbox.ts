@@ -17,7 +17,7 @@ import { WritesLock } from '@core/storage/writes-lock';
 
 import { RecipesStore } from './recipes-store';
 
-export type Cooking = { recipeId: string; mutationId: string; at: string };
+export type Cooking = { recipeId: string; mutationId: string; at: string; mealId?: string };
 
 const REQUEST = { timeout: 10_000 };
 const REMEMBERED_MS = 29 * 86_400_000;
@@ -35,6 +35,7 @@ export class CookingOutbox {
   #document = inject(DOCUMENT);
 
   readonly #queue = signal<readonly Cooking[]>([]);
+  readonly #sent = signal<ReadonlySet<string>>(new Set());
   readonly #retry = new Backoff();
 
   #generation = 0;
@@ -68,8 +69,13 @@ export class CookingOutbox {
     return this.#queue().filter((cooking) => cooking.recipeId === recipeId).length;
   }
 
-  add(recipeId: string): void {
-    this.#update((queue) => [...queue, { recipeId, mutationId: crypto.randomUUID(), at: new Date().toISOString() }]);
+  covers(mealId: string): boolean {
+    return this.#sent().has(mealId) || this.#queue().some((cooking) => cooking.mealId === mealId);
+  }
+
+  add(recipeId: string, mealId?: string): void {
+    const cooking = { recipeId, mealId, mutationId: crypto.randomUUID(), at: new Date().toISOString() };
+    this.#update((queue) => [...queue, cooking]);
     void this.#send();
   }
 
@@ -120,14 +126,17 @@ export class CookingOutbox {
     if (generation !== this.#generation) {
       return;
     }
-    const { recipeId, mutationId } = this.#queue()[0]!;
+    const { recipeId, mutationId, mealId } = this.#queue()[0]!;
     let answered = true;
     try {
       const recipe = await this.#updateHold.during(() =>
-        firstValueFrom(this.#recipeService.cookRecipe(recipeId, { mutationId }, REQUEST)),
+        firstValueFrom(this.#recipeService.cookRecipe(recipeId, { mutationId, mealId }, REQUEST)),
       );
       if (generation === this.#generation) {
         this.#recipes.put(recipe);
+        if (mealId) {
+          this.#sent.update((sent) => new Set(sent).add(mealId));
+        }
       }
     } catch (error) {
       answered = !answerMayBeLost(error);
@@ -158,5 +167,6 @@ export class CookingOutbox {
     this.#stored = undefined;
     this.#retry.reset();
     this.#queue.set([]);
+    this.#sent.set(new Set());
   }
 }

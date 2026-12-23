@@ -3,6 +3,7 @@ import { InjectionToken, inject } from '@angular/core';
 import type {
   Article,
   Household,
+  Meal,
   Recipe,
   SessionMember,
   ShoppingList,
@@ -29,6 +30,7 @@ export type Kept = {
   lists: Record<string, KeptList>;
   catalogue: Article[];
   recipes: Recipe[];
+  menu: Readonly<Record<string, readonly Meal[]>>;
   draft: KeptDraft | null;
   queue: readonly PendingWrite[];
   cookings: readonly Cooking[];

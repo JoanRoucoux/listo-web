@@ -159,6 +159,7 @@ test('lets nothing change while the save is under way', async ({ page }) => {
   const drinks = sheet.locator('app-aisle-choice button', { hasText: 'Boissons' });
   await sheet.getByRole('button', { name: 'Enregistrer' }).tap();
   await expect.poll(() => held.length).toBe(1);
+  await expect(sheet.locator('app-aisle-choice')).toHaveAttribute('inert');
 
   await drinks.click({ force: true });
   await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));

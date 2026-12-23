@@ -2,7 +2,7 @@ openapi: 3.0.3
 info:
   title: "Listo API"
   description: Contract-first API of Listo, a shared grocery list for a household.
-  version: 0.10.0
+  version: 0.10.1
 tags:
   - name: Session
     description: Who is signed in on this device
@@ -1448,7 +1448,7 @@ paths:
     post:
       tags: [Menu]
       operationId: copyWeek
-      summary: Fill the free evenings of a week with the recipes of another, in order, without those already there
+      summary: Fill the free evenings of a week, from today on, with the recipes of another, in order, without those already there
       requestBody:
         required: true
         content:

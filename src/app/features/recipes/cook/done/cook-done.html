@@ -9,6 +9,6 @@
     {{ (nth() ? 'recipes.cook.nth' : 'recipes.cook.first') | transloco: { nth: nth() } }}
   </p>
   <button class="mt-8" type="button" ui-button [block]="true" (click)="left.emit()">
-    {{ 'recipes.cook.back' | transloco }}
+    {{ (toMenu() ? 'recipes.cook.backToMenu' : 'recipes.cook.back') | transloco }}
   </button>
 </div>

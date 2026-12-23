@@ -6,6 +6,7 @@ import { UiTab, UiTabBar } from '@joanroucoux/listo-ui/tab-bar';
 import { TranslocoPipe } from '@jsverse/transloco';
 
 import { LIST_PATHS } from '@features/list/contract/list-paths';
+import { MENU_PATHS } from '@features/menu/contract/menu-paths';
 import { RECIPES_PATHS } from '@features/recipes/contract/recipes-paths';
 
 @Component({
@@ -13,11 +14,11 @@ import { RECIPES_PATHS } from '@features/recipes/contract/recipes-paths';
   imports: [RouterLink, TranslocoPipe, UiTab, UiTabBar],
   template: `
     <nav
-      class="bottom-(--tabbar-bottom)! mx-auto max-w-[calc(var(--column)-var(--space-5)*2)] grid-cols-2!"
+      class="bottom-(--tabbar-bottom)! mx-auto max-w-[calc(var(--column)-var(--space-5)*2)]"
       ui-tab-bar
       [floating]="true"
       [label]="'tabs.label' | transloco"
-      [scroller]="scroller"
+      [scroller]="follows() ? scroller : undefined"
     >
       <a
         icon="list"
@@ -39,14 +40,26 @@ import { RECIPES_PATHS } from '@features/recipes/contract/recipes-paths';
       >
         <ng-container />
       </a>
+      <a
+        icon="calendar"
+        ui-tab
+        [current]="current() === 'menu'"
+        [label]="'tabs.menu' | transloco"
+        [routerLink]="menuPath"
+      >
+        <ng-container />
+      </a>
     </nav>
   `,
   host: { class: 'contents' },
 })
 export class TabBar {
-  readonly current = input.required<'list' | 'recipes'>();
+  readonly current = input.required<'list' | 'recipes' | 'menu'>();
+
+  readonly follows = input(true);
 
   protected readonly scroller = inject(DOCUMENT).getElementById('main-content');
   protected readonly listPath = LIST_PATHS.home;
   protected readonly recipesPath = RECIPES_PATHS.home;
+  protected readonly menuPath = MENU_PATHS.home;
 }

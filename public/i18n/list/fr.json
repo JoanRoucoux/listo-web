@@ -23,6 +23,7 @@
     "pointer": "Cliquez sur une étiquette pour la remettre sur la liste."
   },
   "finishButton": "Terminer les courses",
+  "menu": "Menu de la semaine",
   "finishHint": "Ce qui reste à prendre peut passer sur la prochaine liste.",
   "starters": {
     "title": "Vos premiers articles",

@@ -25,6 +25,7 @@ import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 import { CatalogueStore } from '@core/catalogue/catalogue-store';
 import { RecipeCupboard } from '@core/cupboard-sheet/recipe/recipe-cupboard';
 import { recipeLines } from '@core/cupboard-sheet/recipe/recipe-lines';
+import { groupByAisle, ofStore } from '@core/recipes/ingredient-groups';
 import { agoLabel, ingredientCount, minutesLabel, portionLabel } from '@core/recipes/measure-format';
 import { RecipesStore } from '@core/recipes/recipes-store';
 import { followSession } from '@core/session/follow-session';
@@ -34,7 +35,6 @@ import { listedRecipes } from '@core/shopping-list/listed-recipes';
 import { HeadingFocus } from '@shared/heading-focus/heading-focus';
 
 import { RECIPES_PATHS } from '../contract/recipes-paths';
-import { groupByAisle, ofStore } from '../ingredient-groups';
 import { webAddress } from '../recipe-draft';
 import { RecipesUnreachable } from '../unreachable/recipes-unreachable';
 import { RecipeDetailBar } from './bar/recipe-detail-bar';

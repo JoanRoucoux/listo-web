@@ -30,6 +30,8 @@ import { RecipesStore } from '@core/recipes/recipes-store';
 import { followSession } from '@core/session/follow-session';
 import { WakeLock } from '@core/wake-lock/wake-lock';
 
+import { MENU_PATHS } from '@features/menu/contract/menu-paths';
+
 import { HeadingFocus } from '@shared/heading-focus/heading-focus';
 import { PublishedHeight } from '@shared/published-height/published-height';
 
@@ -40,6 +42,7 @@ import { CookDone } from './done/cook-done';
 import { CookTimer } from './timer/cook-timer';
 
 const MOST_SERVINGS = 20;
+const MOST_OF_A_MEAL = 60;
 const NTHS = ['première', 'deuxième', 'troisième', 'quatrième', 'cinquième', 'sixième', 'septième', 'huitième'];
 
 const nthOf = (count: number): string => NTHS[count - 1] ?? `${count}e`;
@@ -77,6 +80,9 @@ export class RecipeCookPage {
 
   readonly #recipeId = this.#route.snapshot.paramMap.get('recipeId')!;
   readonly #asked = Number(this.#route.snapshot.queryParamMap.get('servings'));
+  readonly #mealId = this.#route.snapshot.queryParamMap.get(RECIPES_PATHS.mealParam) ?? undefined;
+  readonly #most = this.#mealId ? MOST_OF_A_MEAL : MOST_SERVINGS;
+  protected readonly fromMenu = !!this.#mealId;
 
   readonly #wanted = this.#timers
     .all()
@@ -97,7 +103,7 @@ export class RecipeCookPage {
   protected readonly said = signal('');
 
   readonly #servings = computed(() =>
-    Number.isInteger(this.#asked) && this.#asked >= 1 && this.#asked <= MOST_SERVINGS
+    Number.isInteger(this.#asked) && this.#asked >= 1 && this.#asked <= this.#most
       ? this.#asked
       : Math.min(MOST_SERVINGS, this.recipe()!.servings),
   );
@@ -181,6 +187,7 @@ export class RecipeCookPage {
         text: this.step()!,
         number: this.index() + 1,
         slot,
+        mealId: this.#mealId,
       },
       seconds,
     );
@@ -200,7 +207,7 @@ export class RecipeCookPage {
     const { name, cookedCount } = this.recipe()!;
     const before = cookedCount + this.#outbox.waiting(this.#recipeId);
     this.#cooked.set({ name, nth: before ? nthOf(before + 1) : '' });
-    this.#outbox.add(this.#recipeId);
+    this.#outbox.add(this.#recipeId, this.#mealId);
     this.#timers.stopRecipe(this.#recipeId);
     this.#toTop();
     this.said.set('');
@@ -214,10 +221,12 @@ export class RecipeCookPage {
   }
 
   protected leave(): void {
-    if ((this.#location.getState() as { fromDetail?: boolean } | null)?.fromDetail) {
+    const state = this.#location.getState() as { fromDetail?: boolean; fromMenu?: boolean } | null;
+    if (state?.fromDetail || state?.fromMenu) {
       this.#location.back();
     } else {
-      void this.#router.navigateByUrl(RECIPES_PATHS.detail(this.#recipeId), { replaceUrl: true });
+      const home = this.#mealId ? MENU_PATHS.home : RECIPES_PATHS.detail(this.#recipeId);
+      void this.#router.navigateByUrl(home, { replaceUrl: true });
     }
   }
 
