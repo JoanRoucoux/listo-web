@@ -5,6 +5,7 @@ import { HouseholdService } from '@core/api-client/household/household.service';
 import { StoreService } from '@core/api-client/store/store.service';
 import { UpdateHold } from '@core/pwa/update-hold';
 import { SessionStore } from '@core/session/session-store';
+import { DeviceOwner } from '@core/storage/device-owner';
 
 @Injectable()
 export class AccountStore {
@@ -13,8 +14,12 @@ export class AccountStore {
   #sessionStore = inject(SessionStore);
   #updateHold = inject(UpdateHold);
 
-  #members = rxResource({ stream: () => this.#householdService.listMembers() });
-  #stores = rxResource({ stream: () => this.#storeService.listStores() });
+  #owner = inject(DeviceOwner);
+
+  readonly #confirmed = (): true | undefined => (this.#owner.doubted() ? undefined : true);
+
+  #members = rxResource({ params: this.#confirmed, stream: () => this.#householdService.listMembers() });
+  #stores = rxResource({ params: this.#confirmed, stream: () => this.#storeService.listStores() });
 
   readonly member = this.#sessionStore.member;
   readonly household = this.#sessionStore.household;

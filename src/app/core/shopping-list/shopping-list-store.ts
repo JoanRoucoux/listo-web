@@ -15,6 +15,7 @@ import {
 import { problemCode } from '@core/api-problem/problem-code';
 import { CatalogueStore } from '@core/catalogue/catalogue-store';
 import { SessionStore } from '@core/session/session-store';
+import { DeviceOwner } from '@core/storage/device-owner';
 
 import { CurrentStore } from './current-store';
 import { ListEvents, type StreamSignal } from './list-events';
@@ -33,6 +34,8 @@ export class ShoppingListStore {
   #catalogue = inject(CatalogueStore);
   #sessionStore = inject(SessionStore);
   #document = inject(DOCUMENT);
+  #owner = inject(DeviceOwner);
+  #member: string | undefined;
 
   readonly #news = linkedSignal<string | undefined, News | undefined>({
     source: () => this.#current.id(),
@@ -66,12 +69,20 @@ export class ShoppingListStore {
   constructor() {
     effect(() => {
       const status = this.#sessionStore.status();
+      const member = this.#owner.id();
+      const doubted = this.#owner.doubted();
       untracked(() => {
-        if (status === 'ready') {
-          void this.load();
+        if (status !== 'ready') {
+          this.#member = undefined;
+          this.#clear();
           return;
         }
-        this.#clear();
+        if (this.#member && this.#member !== member) {
+          this.#clear();
+        }
+        this.#member = member;
+        this.#lane.doubt(doubted);
+        void this.load();
       });
     });
 

@@ -44,6 +44,35 @@ describe('sessionGuard', () => {
     await expect(visit(current, '/guarded')).resolves.toBe(expected);
   });
 
+  it('should wait for a real answer where the screen needs one', async () => {
+    TestBed.configureTestingModule({
+      providers: [
+        provideZonelessChangeDetection(),
+        {
+          provide: SessionStore,
+          useValue: {
+            enrolment,
+            settled: () => Promise.resolve('ready'),
+            confirmed: () => Promise.resolve('signed-out'),
+          },
+        },
+        provideRouter([
+          {
+            path: 'i',
+            component: Screen,
+            canMatch: [sessionGuard((value) => value === 'signed-out', 'confirmed')],
+          },
+          { path: '**', component: Screen },
+        ]),
+      ],
+    });
+    const harness = await RouterTestingHarness.create();
+
+    await harness.navigateByUrl('/i#token');
+
+    expect(TestBed.inject(Router).url).toBe('/i#token');
+  });
+
   it.each([
     ['founder', '/i'],
     ['invitation', '/i'],

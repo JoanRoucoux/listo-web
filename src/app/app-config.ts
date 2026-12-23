@@ -8,6 +8,7 @@ import { errorHandlerInterceptor } from '@core/interceptors/error-handler-interc
 import { navigationErrorHandler } from '@core/navigation-error-page/navigation-error-handler';
 import { providePwa } from '@core/pwa/pwa-provider';
 import { sessionOverInterceptor } from '@core/session/session-over-interceptor';
+import { unconfirmedSessionInterceptor } from '@core/session/unconfirmed-session-interceptor';
 import { provideCurrentStore } from '@core/shopping-list/current-store-provider';
 import { provideTheme } from '@core/theme/theme-provider';
 
@@ -17,7 +18,9 @@ export const appConfig: ApplicationConfig = {
   providers: [
     provideBrowserGlobalErrorListeners(),
     provideRouter(routes, withNavigationErrorHandler(navigationErrorHandler)),
-    provideHttpClient(withInterceptors([errorHandlerInterceptor, sessionOverInterceptor])),
+    provideHttpClient(
+      withInterceptors([errorHandlerInterceptor, sessionOverInterceptor, unconfirmedSessionInterceptor]),
+    ),
     provideTranslocoGlobal(),
     providePwa(),
     provideCurrentStore(),

@@ -6,6 +6,7 @@ import { Subject, fromEvent } from 'rxjs';
 
 import type { ListEvent } from '@core/api-client/listoAPI.schemas';
 import { SessionStore } from '@core/session/session-store';
+import { DeviceOwner } from '@core/storage/device-owner';
 
 import { environment } from '@environments/environment';
 
@@ -21,10 +22,13 @@ const CLOSED = 2;
 export class ListEvents {
   #sessionStore = inject(SessionStore);
   #document = inject(DOCUMENT);
+  #owner = inject(DeviceOwner);
 
   readonly #signals = new Subject<StreamSignal>();
   readonly #visible = signal(this.#document.visibilityState === 'visible');
-  readonly #wanted = computed(() => this.#sessionStore.status() === 'ready' && this.#visible());
+  readonly #wanted = computed(
+    () => this.#sessionStore.status() === 'ready' && !this.#owner.doubted() && this.#visible(),
+  );
 
   #source: EventSource | undefined;
   #silence: ReturnType<typeof setTimeout> | undefined;

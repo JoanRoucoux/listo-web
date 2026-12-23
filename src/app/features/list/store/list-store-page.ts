@@ -21,6 +21,7 @@ import { TranslocoPipe } from '@jsverse/transloco';
 
 import type { Aisle } from '@core/api-client/listoAPI.schemas';
 import { EVERY_AISLE, aisleName, aisleTone } from '@core/catalogue/aisle-tones';
+import { followSession } from '@core/session/follow-session';
 
 import { ACCOUNT_PATHS } from '@features/account/contract/account-paths';
 
@@ -91,6 +92,7 @@ export class ListStorePage {
   });
 
   constructor() {
+    followSession();
     effect(() => {
       if (this.#store.gone() && !this.removing()) {
         untracked(() => this.#leave(LIST_PATHS.home));

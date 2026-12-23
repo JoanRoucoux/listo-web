@@ -10,6 +10,7 @@ import {
   A,
   ADD_A,
   B,
+  BREAD,
   GONE,
   LIST_A,
   MILK,
@@ -193,5 +194,40 @@ describe('ShoppingListStore with several stores, edges', () => {
 
     await settled();
     expect(api.routes().filter((route) => route.startsWith('PATCH'))).toEqual([]);
+  });
+
+  it('should show the list of a known store before the stores answer', async () => {
+    await ready();
+    const release = api.hold(STORES);
+    api.on(LIST_A, listA(2, [BREAD]));
+
+    const read = store().load();
+
+    await shows('Pain');
+    await read;
+    release({ body: [A, B] });
+  });
+
+  it('should read the other store once the stores say the one shown is gone', async () => {
+    await ready();
+    const release = api.hold(STORES);
+    void store().load();
+    await later();
+    api.on(STORES, { body: [B] });
+
+    release({ body: [B] });
+
+    await shows('Pain');
+    expect(store().notice()).toBe('closed');
+  });
+
+  it('should wait for the stores when the list of a known store is refused', async () => {
+    await ready();
+    api.on(LIST_A, GONE);
+    api.on(STORES, { body: [B] });
+
+    await store().load();
+
+    await shows('Pain');
   });
 });

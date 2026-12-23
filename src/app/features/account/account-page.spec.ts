@@ -10,7 +10,7 @@ import { vi } from 'vitest';
 
 import { Platform, type ShareOutcome } from '@core/platform/platform';
 import { UpdateHold } from '@core/pwa/update-hold';
-import { SessionStore } from '@core/session/session-store';
+import { type SessionStatus, SessionStore } from '@core/session/session-store';
 import { ThemeStore } from '@core/theme/theme-store';
 import { DeviceLabel } from '@core/webauthn/device-label';
 import { PasskeyCeremony } from '@core/webauthn/passkey-ceremony';
@@ -36,6 +36,7 @@ describe('AccountPage', () => {
   const preference = signal<'system' | 'light' | 'dark'>('system');
   const set = vi.fn((value: 'system' | 'light' | 'dark') => preference.set(value));
   let navigate: ReturnType<typeof vi.spyOn>;
+  const status = signal<SessionStatus>('ready');
   let api: FakeApi;
 
   const renderPage = async (): Promise<void> => {
@@ -55,7 +56,8 @@ describe('AccountPage', () => {
           provide: SessionStore,
           useValue: {
             signOut,
-            status: signal('ready'),
+            status,
+            enrolment: signal(undefined),
             member: signal({ id: 'm1', firstName: 'Alex' }),
             household: signal({ id: 'h1', name: 'Maison' }),
           },
@@ -72,6 +74,7 @@ describe('AccountPage', () => {
 
   beforeEach(() => {
     preference.set('system');
+    status.set('ready');
     set.mockClear();
     signOut.mockReset().mockResolvedValue(true);
     share.mockReset().mockResolvedValue('shared');
@@ -101,6 +104,15 @@ describe('AccountPage', () => {
     expect(await screen.findByText('Lidl')).toBeInTheDocument();
     expect(screen.getByText('Marché')).toBeInTheDocument();
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+
+  it('should leave for the sign-in once the session turns out to be closed', async () => {
+    await renderPage();
+
+    status.set('signed-out');
+    TestBed.tick();
+
+    expect(navigate).toHaveBeenCalledWith('/sign-in');
   });
 
   it.each([MEMBERS, STORE])('should offer to load again when %s does not answer', async (route) => {

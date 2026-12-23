@@ -41,6 +41,20 @@ export const withoutDependents = (queue: readonly PendingWrite[], write: Pending
   });
 };
 
+const REMEMBERED_MS = 29 * 86_400_000;
+
+const isWrite = (write: unknown): write is PendingWrite => {
+  const { kind, key, itemId } = (write ?? {}) as Partial<PendingWrite>;
+  return !!kind && typeof key === 'string' && typeof itemId === 'string';
+};
+
+export const restorable = (kept: unknown, now: number): readonly PendingWrite[] => {
+  const queue = Array.isArray(kept) ? kept.filter(isWrite) : [];
+  return queue
+    .filter((write) => write.kind === 'add' && now - Date.parse(write.at) > REMEMBERED_MS)
+    .reduce((left, old) => withoutDependents(left, old).filter(({ key }) => key !== old.key), queue);
+};
+
 const MOST = 99_999;
 const PACK_WORD = 'paquet';
 

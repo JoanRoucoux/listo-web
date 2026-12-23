@@ -88,4 +88,15 @@ describe('CatalogueStore', () => {
     expect(store.articles()).toEqual([]);
     expect(store.loaded()).toBe(false);
   });
+
+  it('should take the kept catalogue only until it has one of its own', async () => {
+    const store = create();
+
+    store.restore([BREAD as never]);
+    expect(store.articles()).toEqual([BREAD]);
+    await vi.waitFor(() => expect(store.articles()).toEqual([MILK]));
+    store.restore([BREAD as never]);
+
+    expect(store.articles()).toEqual([MILK]);
+  });
 });

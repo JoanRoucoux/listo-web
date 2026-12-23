@@ -12,6 +12,7 @@ import type { ListItem } from '@core/api-client/listoAPI.schemas';
 import { aisleName, aisleTone } from '@core/catalogue/aisle-tones';
 import { findByName, tidyName } from '@core/catalogue/article-search';
 import { formatQuantity } from '@core/catalogue/quantity-format';
+import { followSession } from '@core/session/follow-session';
 import type { AddRequest } from '@core/shopping-list/pending-writes';
 
 import { HeadingFocus } from '@shared/heading-focus/heading-focus';
@@ -75,6 +76,7 @@ export class ListAddPage {
   );
 
   constructor() {
+    followSession();
     this.#feedback.dismissRemoved();
     this.#store.reload();
     this.#focusField();

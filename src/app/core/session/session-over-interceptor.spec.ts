@@ -6,6 +6,8 @@ import { Router } from '@angular/router';
 
 import { vi } from 'vitest';
 
+import { DeviceOwner } from '@core/storage/device-owner';
+
 import { sessionOverInterceptor } from './session-over-interceptor';
 import { type SessionStatus, SessionStore } from './session-store';
 
@@ -50,6 +52,16 @@ describe('sessionOverInterceptor', () => {
     },
   );
 
+  it('should wipe what is kept on the device before it asks who is here', async () => {
+    const forget = vi.spyOn(TestBed.inject(DeviceOwner), 'forget');
+
+    fail('/api/passkeys');
+    await settle();
+
+    expect(forget).toHaveBeenCalledOnce();
+    expect(forget.mock.invocationCallOrder[0]!).toBeLessThan(refresh.mock.invocationCallOrder[0]!);
+  });
+
   it('should handle several refusals at once a single time', async () => {
     fail('/api/store');
     fail('/api/passkeys');
@@ -57,6 +69,16 @@ describe('sessionOverInterceptor', () => {
 
     expect(refresh).toHaveBeenCalledOnce();
     expect(navigateByUrl).toHaveBeenCalledOnce();
+  });
+
+  it('should handle a later refusal again after a refresh that failed', async () => {
+    refresh.mockRejectedValueOnce(new Error('lost'));
+    fail('/api/store');
+    await settle();
+    fail('/api/store');
+    await settle();
+
+    expect(refresh).toHaveBeenCalledTimes(2);
   });
 
   it('should handle a later refusal again', async () => {

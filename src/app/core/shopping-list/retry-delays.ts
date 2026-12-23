@@ -30,3 +30,22 @@ export class Pause {
     });
   }
 }
+
+export class Backoff {
+  #attempts = 0;
+  #timer: ReturnType<typeof setTimeout> | undefined;
+
+  later(retry: () => void): void {
+    this.#attempts += 1;
+    this.#timer = setTimeout(retry, delayOf(this.#attempts));
+  }
+
+  cancel(): void {
+    clearTimeout(this.#timer);
+  }
+
+  reset(): void {
+    this.cancel();
+    this.#attempts = 0;
+  }
+}

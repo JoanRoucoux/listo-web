@@ -11,6 +11,7 @@ import { UiListRow } from '@joanroucoux/listo-ui/list-row';
 import { type SegmentedValue, UiSegmented } from '@joanroucoux/listo-ui/segmented';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 
+import { followSession } from '@core/session/follow-session';
 import { type ThemePreference, ThemeStore } from '@core/theme/theme-store';
 
 import { ENROLMENT_PATHS } from '@features/enrolment/contract/enrolment-paths';
@@ -73,6 +74,10 @@ export class AccountPage {
     value,
     label: this.#translocoService.translate(`account.themes.${value}`),
   }));
+
+  constructor() {
+    followSession();
+  }
 
   protected storeAdded(): void {
     this.adding.set(false);
