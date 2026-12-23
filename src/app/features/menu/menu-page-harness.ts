@@ -1,5 +1,5 @@
 import { provideHttpClient } from '@angular/common/http';
-import { Component } from '@angular/core';
+import { Component, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { Router, RouterOutlet, provideRouter } from '@angular/router';
 
@@ -40,9 +40,14 @@ export const CURRY = recipe('curry', 'Curry', {
 export const SOUP = recipe('soup', 'Soupe', { minutes: 45 });
 
 export const scrolled = vi.fn();
+export const refresh = vi.fn();
+export const sessionStatus = signal('ready');
 
 @Component({ imports: [RouterOutlet], template: '<main id="main-content"><router-outlet /></main>' })
 class Shell {}
+
+@Component({ template: '' })
+class Away {}
 
 export type MenuSetup = {
   meals?: Meal[];
@@ -61,6 +66,8 @@ export const openMenu = async ({
   url = '/menu',
   before,
 }: MenuSetup = {}): Promise<MenuScreen> => {
+  sessionStatus.set('ready');
+  refresh.mockReset();
   const streams = fakeEventSource();
   const api = listApi([]);
   api.on('GET /api/recipes', { body: recipes });
@@ -76,9 +83,12 @@ export const openMenu = async ({
     imports: [getTranslocoTestingModule({ langs: { fr: global, 'menu/fr': french, 'cupboard/fr': cupboard } })],
     providers: [
       provideHttpClient(),
-      provideRouter([{ path: 'menu', component: MenuPage }]),
+      provideRouter([
+        { path: 'menu', component: MenuPage },
+        { path: 'away', component: Away },
+      ]),
       provideTranslocoScope('menu', 'cupboard'),
-      { provide: SessionStore, useValue: sessionStub() },
+      { provide: SessionStore, useValue: { ...sessionStub(sessionStatus), refresh } },
       { provide: DeviceStorage, useValue: storage },
       {
         provide: DeviceOwner,

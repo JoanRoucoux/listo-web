@@ -16,22 +16,21 @@ export const menuPortions = (meals: readonly Meal[], recipes: readonly Recipe[])
   });
 };
 
+const servingsOf = ({ recipe: { servings }, meals }: MenuPortion): number => Math.min(MOST_SERVINGS, servings * meals);
+
 export const menuRecipes = (portions: readonly MenuPortion[]): ListRecipeDraft[] =>
-  portions.map(({ recipe: { id, servings }, meals }) => ({
-    recipeId: id,
-    servings: Math.min(MOST_SERVINGS, servings * meals),
-  }));
+  portions.map((portion) => ({ recipeId: portion.recipe.id, servings: servingsOf(portion) }));
 
 export const menuLines = (
   portions: readonly MenuPortion[],
   usualOf: (articleId: string) => number | undefined,
 ): CupboardLine[] =>
   cupboardLines(
-    portions.map(({ recipe: { id, servings, ingredients }, meals }) => ({
-      recipeId: id,
-      from: servings,
-      to: servings * meals,
-      ingredients,
+    portions.map((portion) => ({
+      recipeId: portion.recipe.id,
+      from: portion.recipe.servings,
+      to: servingsOf(portion),
+      ingredients: portion.recipe.ingredients,
     })),
     usualOf,
   );

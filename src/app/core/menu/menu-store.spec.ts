@@ -288,15 +288,16 @@ describe('MenuStore', () => {
     expect(store.failure()?.reason).toBe('unreachable');
   });
 
-  it('should never let a late read overwrite the answer of a newer write', async () => {
-    const store = await ready([CURRY]);
+  it('should send a write only after the read that was running, so that it has the last word', async () => {
+    const store = await ready();
     const release = api.hold(read(WEEK));
-    api.on(REMOVE, { status: 204 });
-    api.on(read(WEEK), { body: menu(WEEK) });
-
     streams.last().open();
     await vi.waitFor(() => expect(count(read(WEEK))).toBe(2));
+    api.on(REMOVE, { status: 204 });
+
     const removed = store.remove(CURRY);
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(count(REMOVE)).toBe(0);
     release({ body: menu(WEEK, CURRY) });
     await removed;
 

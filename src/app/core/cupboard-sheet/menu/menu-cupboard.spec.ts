@@ -90,4 +90,14 @@ describe('MenuCupboard', () => {
     await screen.findByRole('dialog', { name: 'Sur la liste' });
     expect(api.calls.find(({ route }) => route === ADDITION)!.body).toMatchObject({ skipped: 1 });
   });
+
+  it('does not say it was added when the addition fails', async () => {
+    const { api, added } = await open();
+    api.on(ADDITION, 'offline');
+
+    await userEvent.click(screen.getByRole('button', { name: /^Ajouter 2/ }));
+
+    expect(await screen.findByRole('alert')).toBeInTheDocument();
+    expect(added).not.toHaveBeenCalled();
+  });
 });

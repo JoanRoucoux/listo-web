@@ -17,7 +17,7 @@ import { DeviceOwner } from '@core/storage/device-owner';
 import { DeviceStorage } from '@core/storage/device-storage';
 
 import { Today } from './today';
-import { mondayOf } from './week';
+import { addDays, coveredSlots, mondayOf } from './week';
 
 export type MenuFailure = 'offline' | 'unreachable' | 'slot' | 'meal' | 'recipe' | 'refused';
 
@@ -25,7 +25,12 @@ export type MealPlanning = Omit<MealDraft, 'mutationId'>;
 
 type Menus = Readonly<Record<string, readonly Meal[]>>;
 
-type Stretch = { timer: ReturnType<typeof setTimeout> | undefined; release: () => void };
+type Stretch = {
+  timer: ReturnType<typeof setTimeout> | undefined;
+  release: () => void;
+  answered: Promise<boolean>;
+  answer: (sent: boolean) => void;
+};
 
 const REQUEST = { timeout: 10_000 };
 const KEPT_WEEKS = 12;
@@ -39,8 +44,14 @@ const REFUSALS: Partial<Record<ErrorCode, MenuFailure>> = {
 
 export const slotKey = ({ day, slot }: Pick<Meal, 'day' | 'slot'>): string => `${day} ${slot}`;
 
-const contentKey = ({ day, slot, recipeId }: Pick<Meal, 'day' | 'slot' | 'recipeId'>): string =>
-  `${slotKey({ day, slot })} ${recipeId}`;
+const contentKey = ({ day, slot, recipeId, meals }: Pick<Meal, 'day' | 'slot' | 'recipeId' | 'meals'>): string =>
+  `${slotKey({ day, slot })} ${recipeId} ${meals}`;
+
+const pendingStretch = (release: () => void): Stretch => {
+  let answer!: Stretch['answer'];
+  const answered = new Promise<boolean>((resolve) => (answer = resolve));
+  return { timer: undefined, release, answered, answer };
+};
 
 @Injectable({ providedIn: 'root' })
 export class MenuStore {
@@ -58,9 +69,10 @@ export class MenuStore {
   readonly #failed = signal<ReadonlySet<string>>(new Set());
   readonly #busy = signal<ReadonlySet<string>>(new Set());
   readonly #wanted = signal<ReadonlyMap<string, number>>(new Map());
+  readonly #restoring = signal(false);
   readonly #failure = signal<{ key: string; reason: MenuFailure } | undefined>(undefined);
 
-  readonly #watched = new Set<string>();
+  #shown: string | undefined;
   readonly #queued = new Set<string>();
   readonly #stretches = new Map<string, Stretch>();
   readonly #attempts = new Map<string, string>();
@@ -76,8 +88,8 @@ export class MenuStore {
       const ready = this.#sessionStore.status() === 'ready';
       const member = this.#owner.id();
       const doubted = this.#owner.doubted();
-      const week = this.#current();
-      untracked(() => this.#follow(ready, member, doubted, week));
+      this.#current();
+      untracked(() => this.#follow(ready, member, doubted));
     });
 
     inject(ListEvents)
@@ -95,7 +107,8 @@ export class MenuStore {
   }
 
   failed(week: string): boolean {
-    return this.meals(week) === undefined && this.#failed().has(week);
+    const unread = this.meals(week) === undefined && !this.#restoring();
+    return unread && (this.#failed().has(week) || this.#owner.doubted());
   }
 
   busy(key: string): boolean {
@@ -115,8 +128,16 @@ export class MenuStore {
   }
 
   watch(week: string): void {
-    this.#watched.add(week);
+    this.#shown = week;
     void this.#load(week);
+  }
+
+  retry(week: string): void {
+    if (this.#owner.doubted()) {
+      void this.#sessionStore.refresh();
+    } else {
+      this.watch(week);
+    }
   }
 
   cook(meal: Meal): void {
@@ -128,7 +149,8 @@ export class MenuStore {
     const mutationId = this.#attempts.get(content) ?? crypto.randomUUID();
     const week = mondayOf(planning.day);
     this.#attempts.set(content, mutationId);
-    const failure = await this.#write(slotKey(planning), week, async () => {
+    const keys = coveredSlots(planning, planning.meals).map(slotKey);
+    const failure = await this.#write(keys, week, async () => {
       const menu = await firstValueFrom(this.#menuService.planMeal({ ...planning, mutationId }, REQUEST));
       this.#attempts.delete(content);
       return menu;
@@ -139,23 +161,22 @@ export class MenuStore {
     return !failure;
   }
 
-  stretch(meal: Meal, count: number, delay = DEBOUNCE_MS): void {
+  stretch(meal: Meal, count: number, delay = DEBOUNCE_MS): Promise<boolean> {
     const key = slotKey(meal);
-    const waiting = this.#stretches.get(key);
-    clearTimeout(waiting?.timer);
+    const stretch = this.#stretches.get(key) ?? pendingStretch(this.#updateHold.acquire());
+    clearTimeout(stretch.timer);
     this.#failure.set(undefined);
     this.#wanted.update((wanted) => new Map(wanted).set(key, count));
-    this.#stretches.set(key, {
-      release: waiting?.release ?? this.#updateHold.acquire(),
-      timer: setTimeout(() => void this.#sendStretch(meal), delay),
-    });
+    stretch.timer = setTimeout(() => void this.#sendStretch(meal), delay);
+    this.#stretches.set(key, stretch);
+    return stretch.answered;
   }
 
   async remove(meal: Meal): Promise<boolean> {
     const key = slotKey(meal);
     const week = mondayOf(meal.day);
     this.#settle(key);
-    const failure = await this.#write(key, week, async () => {
+    const failure = await this.#write([key], week, async () => {
       await firstValueFrom(this.#menuService.removeMeal(meal.id, REQUEST));
       this.#attempts.delete(contentKey(meal));
       return { week, meals: this.#menus()[week]!.filter(({ id }) => id !== meal.id) };
@@ -165,7 +186,7 @@ export class MenuStore {
 
   async copy(from: string, to: string): Promise<number | MenuFailure> {
     const before = this.#menus()[to]?.length ?? 0;
-    const failure = await this.#write('copy', to, () =>
+    const failure = await this.#write(['copy'], to, () =>
       firstValueFrom(this.#menuService.copyWeek({ from, to }, REQUEST)),
     );
     return failure ?? this.#menus()[to]!.length - before;
@@ -176,18 +197,20 @@ export class MenuStore {
     const week = mondayOf(meal.day);
     const count = this.wanted(meal);
     const current = this.#menus()[week]?.find(({ id }) => id === meal.id);
+    let sent = false;
     if (current && current.meals !== count) {
-      await this.#write(key, week, () =>
+      sent = !(await this.#write([key], week, () =>
         firstValueFrom(this.#menuService.changeMeal(meal.id, { meals: count }, REQUEST)),
-      );
+      ));
     }
-    this.#settle(key);
+    this.#settle(key, sent);
   }
 
-  #settle(key: string): void {
+  #settle(key: string, sent = false): void {
     const stretch = this.#stretches.get(key);
     clearTimeout(stretch?.timer);
     stretch?.release();
+    stretch?.answer(sent);
     this.#stretches.delete(key);
     this.#wanted.update((wanted) => {
       const rest = new Map(wanted);
@@ -196,16 +219,19 @@ export class MenuStore {
     });
   }
 
-  async #write(key: string, week: string, send: () => Promise<Menu>): Promise<MenuFailure | undefined> {
+  async #write(keys: string[], week: string, send: () => Promise<Menu>): Promise<MenuFailure | undefined> {
+    const key = keys[0]!;
     const generation = this.#generation;
     this.#failure.set(undefined);
     if (this.#owner.doubted()) {
       this.#failure.set({ key, reason: 'offline' });
       return 'offline';
     }
-    this.#busy.update((busy) => new Set(busy).add(key));
+    this.#busy.update((busy) => new Set([...busy, ...keys]));
     try {
-      const menu = await this.#updateHold.during(() => this.#inTurn(send));
+      const sendIfStillMine = (): Promise<Menu> =>
+        generation === this.#generation ? send() : Promise.reject(new Error('The session changed'));
+      const menu = await this.#updateHold.during(() => this.#inTurn(sendIfStillMine));
       if (generation === this.#generation) {
         this.#set(menu.week, menu.meals);
       }
@@ -224,7 +250,9 @@ export class MenuStore {
       if (generation === this.#generation) {
         this.#busy.update((busy) => {
           const rest = new Set(busy);
-          rest.delete(key);
+          for (const done of keys) {
+            rest.delete(done);
+          }
           return rest;
         });
       }
@@ -285,9 +313,11 @@ export class MenuStore {
     const entries = Object.entries(this.#menus()).filter(([other]) => other !== week);
     entries.push([week, meals]);
     const current = this.#current();
+    const near = this.#shown ? [-7, 0, 7].map((days) => addDays(this.#shown!, days)) : [];
+    const held = new Set([current, ...near]);
     while (entries.length > KEPT_WEEKS) {
       entries.splice(
-        entries.findIndex(([other]) => other !== current),
+        entries.findIndex(([other]) => !held.has(other)),
         1,
       );
     }
@@ -300,20 +330,25 @@ export class MenuStore {
   }
 
   #refresh(): void {
-    for (const week of new Set([this.#current(), ...this.#watched])) {
-      void this.#load(week);
+    void this.#load(this.#current());
+    if (this.#shown) {
+      void this.#load(this.#shown);
     }
   }
 
   async #restore(member: string): Promise<void> {
     const generation = this.#generation;
+    this.#restoring.set(true);
     const kept = await this.#storage.read(member, 'menu');
-    if (generation === this.#generation && typeof kept === 'object') {
-      this.#menus.update((menus) => ({ ...kept, ...menus }));
+    if (generation === this.#generation) {
+      this.#restoring.set(false);
+      if (typeof kept === 'object') {
+        this.#menus.update((menus) => ({ ...kept, ...menus }));
+      }
     }
   }
 
-  #follow(ready: boolean, member: string | undefined, doubted: boolean, week: string): void {
+  #follow(ready: boolean, member: string | undefined, doubted: boolean): void {
     if (!ready || (this.#member && this.#member !== member)) {
       this.#clear();
     }
@@ -325,7 +360,7 @@ export class MenuStore {
       void this.#restore(member);
     }
     if (!doubted) {
-      void this.#load(week);
+      this.#refresh();
     }
   }
 
@@ -333,7 +368,8 @@ export class MenuStore {
     this.#generation += 1;
     this.#member = undefined;
     this.#lane = Promise.resolve();
-    this.#watched.clear();
+    this.#shown = undefined;
+    this.#restoring.set(false);
     this.#queued.clear();
     this.#attempts.clear();
     for (const key of [...this.#stretches.keys()]) {

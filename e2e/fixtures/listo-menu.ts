@@ -15,6 +15,8 @@ export type Meal = {
 
 export type MenuState = { meals: Meal[]; recipes: Recipe[]; sequence: number };
 
+const TODAY = '2026-12-23';
+
 type Body = ReturnType<ReturnType<Route['request']>['postDataJSON']>;
 
 const shifted = (day: string, days: number): string =>
@@ -43,7 +45,7 @@ export const planned = (
 };
 
 const pastWeeks = (state: MenuState, route: Route): Promise<void> => {
-  const current = mondayOf('2026-12-23');
+  const current = mondayOf(TODAY);
   const weeks = [...new Set(state.meals.map(({ day }) => mondayOf(day)))]
     .filter((week) => week < current)
     .sort()
@@ -59,7 +61,9 @@ const copyWeek = (state: MenuState, route: Route, { from, to }: { from: string; 
     if (mealsOf(state, to).some((meal) => meal.recipeId === recipeId)) {
       continue;
     }
-    while (evening < 7 && mealsOf(state, to).some((m) => m.day === shifted(to, evening) && m.slot === 'evening')) {
+    const unfree = (day: string): boolean =>
+      day < TODAY || mealsOf(state, to).some((meal) => meal.day === day && meal.slot === 'evening');
+    while (evening < 7 && unfree(shifted(to, evening))) {
       evening += 1;
     }
     if (evening < 7) {

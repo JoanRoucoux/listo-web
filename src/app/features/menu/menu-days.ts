@@ -48,6 +48,7 @@ export type DayView = {
 export type MenuContext = {
   week: string;
   today: string;
+  afternoon: boolean;
   meals: readonly Meal[];
   recipes: readonly Recipe[];
   recipesLoaded: boolean;
@@ -136,14 +137,15 @@ const NO_MEAL = {
 };
 
 export const menuDays = (context: MenuContext): DayView[] => {
-  const { week, today, meals } = context;
+  const { week, today, afternoon, meals } = context;
   const slots = weekSlots(week, meals);
 
   return Array.from({ length: 7 }, (_, index) => {
     const day = addDays(week, index);
     const views = [slotView(context, slots, day, 'noon'), slotView(context, slots, day, 'evening')];
     if (day === today) {
-      const next = views.find((view) => view.meal && !view.offset && !view.cooked && !view.removed);
+      const waiting = views.filter((view) => view.meal && !view.offset && !view.cooked && !view.removed);
+      const next = (afternoon && waiting.find((view) => view.slot === 'evening')) || waiting[0];
       if (next) {
         next.next = true;
       }

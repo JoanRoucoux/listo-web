@@ -66,7 +66,8 @@
     "cooked": "Noté comme cuisiné : {{name}}, {{when}}.",
     "copiedOne": "1 recette reprise.",
     "copiedMany": "{{count}} recettes reprises.",
-    "copiedNone": "Aucune recette ajoutée : elles sont déjà prévues ou aucun soir n’est libre."
+    "copiedNone": "Aucune recette ajoutée : elles sont déjà prévues ou aucun soir à venir n’est libre.",
+    "shortened": "Restes retirés : {{name}}, {{when}}."
   },
   "pick": {
     "title": "Choisir une recette",
@@ -76,12 +77,16 @@
     "recipes": "Recettes",
     "meals": "Pour combien de repas ?",
     "taken": "Ce créneau vient d’être pris.",
-    "cancel": "Annuler"
+    "cancel": "Annuler",
+    "limit": {
+      "taken": "{{count}} repas au plus : un créneau suivant est déjà pris.",
+      "sunday": "{{count}} repas au plus : la semaine s’arrête dimanche soir."
+    }
   },
   "weeks": {
     "title": "Reprendre une semaine",
     "target": "Pour la {{week}}",
-    "hint": "Les recettes remplissent les soirs libres, dans l’ordre. Ce qui est déjà prévu reste en place.",
+    "hint": "Les recettes remplissent les soirs libres qui restent, dans l’ordre. Ce qui est déjà prévu reste en place.",
     "none": "Aucune semaine à reprendre pour l’instant.",
     "cancel": "Annuler"
   }

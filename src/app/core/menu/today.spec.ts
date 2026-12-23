@@ -48,4 +48,17 @@ describe.each(['Europe/Paris', 'Asia/Tokyo', 'America/New_York'])('Today in %s',
 
     expect(vi.getTimerCount()).toBe(0);
   });
+
+  it('should turn to the afternoon at three while the app stays open', () => {
+    vi.setSystemTime(new Date(2026, 11, 27, 14, 59, 0));
+    const today = TestBed.inject(Today);
+    expect(today.afternoon()).toBe(false);
+
+    vi.advanceTimersByTime(60_000);
+    expect(today.afternoon()).toBe(true);
+
+    vi.advanceTimersByTime(9 * 3_600_000);
+    expect(today.afternoon()).toBe(false);
+    expect(today.day()).toBe('2026-12-28');
+  });
 });

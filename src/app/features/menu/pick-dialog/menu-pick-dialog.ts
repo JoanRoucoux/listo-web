@@ -11,6 +11,7 @@ import { UiSheet, UiSheetActions } from '@joanroucoux/listo-ui/sheet';
 import { TranslocoPipe } from '@jsverse/transloco';
 
 import type { Aisle, Recipe } from '@core/api-client/listoAPI.schemas';
+import type { StretchRefusal } from '@core/menu/week';
 import { minutesLabel } from '@core/recipes/measure-format';
 import { matchesRecipe } from '@core/recipes/recipe-search';
 
@@ -44,6 +45,7 @@ export class MenuPickDialog {
   readonly aisles = input.required<readonly Aisle[]>();
   readonly slot = input.required<string>();
   readonly free = input.required<number>();
+  readonly limit = input<StretchRefusal>();
 
   readonly picked = output<Pick>();
   readonly closed = output<void>();

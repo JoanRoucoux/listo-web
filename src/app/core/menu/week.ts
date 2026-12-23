@@ -6,6 +6,7 @@ export type StretchRefusal = 'taken' | 'sunday';
 
 export const SLOTS_A_WEEK = 14;
 export const MOST_MEALS = 3;
+const AFTERNOON_HOUR = 15;
 
 const WEEK_PARAM = /^\d{4}-\d{2}-\d{2}$/;
 const FIRST_YEAR = 2000;
@@ -53,6 +54,21 @@ export const daysBetween = (from: string, to: string): number =>
 export const untilNextDay = (now: Date): number =>
   new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1).getTime() - now.getTime();
 
+export const untilNextTurn = (now: Date): number =>
+  isAfternoon(now)
+    ? untilNextDay(now)
+    : new Date(now.getFullYear(), now.getMonth(), now.getDate(), AFTERNOON_HOUR).getTime() - now.getTime();
+
+export const isAfternoon = (now: Date): boolean => now.getHours() >= AFTERNOON_HOUR;
+
+export const coveredSlots = (first: Pick<Meal, 'day' | 'slot'>, meals: number): Pick<Meal, 'day' | 'slot'>[] => {
+  const start = first.slot === 'evening' ? 1 : 0;
+  return Array.from({ length: meals }, (_, offset) => ({
+    day: addDays(first.day, Math.floor((start + offset) / 2)),
+    slot: (start + offset) % 2 ? 'evening' : 'noon',
+  }));
+};
+
 export const parseWeek = (asked: string | null, today: string): string => {
   const year = Number(asked?.slice(0, 4));
   const usable =
@@ -91,7 +107,7 @@ export const weekSlots = (week: string, meals: readonly Meal[]): Slot[] => {
   return slots;
 };
 
-export const freeFrom = (slots: readonly Slot[], index: number): number => {
+export const freeFrom = (slots: readonly unknown[], index: number): number => {
   let free = 0;
   while (free < MOST_MEALS && index + free < SLOTS_A_WEEK && !slots[index + free]) {
     free += 1;

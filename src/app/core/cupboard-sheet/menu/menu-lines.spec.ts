@@ -47,4 +47,15 @@ describe('menu lines', () => {
 
     expect(many).toEqual([{ recipeId: 'big', servings: 200 }]);
   });
+
+  it('buys for no more servings than it declares', () => {
+    const big = recipe('big', 'Big', {
+      servings: 20,
+      ingredients: [ingredient('Riz', { aisle: 'grocery', unit: 'weight', measure: 'weight', amount: 100 })],
+    });
+    const all = [{ recipe: big, meals: 14 }];
+
+    expect(menuRecipes(all)).toEqual([{ recipeId: 'big', servings: 200 }]);
+    expect(menuLines(all, () => undefined)[0]!.quantity).toBe(1000);
+  });
 });

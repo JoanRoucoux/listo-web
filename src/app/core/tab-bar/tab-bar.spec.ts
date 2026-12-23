@@ -1,6 +1,7 @@
 import { provideRouter } from '@angular/router';
 
 import { render, screen } from '@testing-library/angular';
+import { vi } from 'vitest';
 
 import { getTranslocoTestingModule } from '@shared/testing/transloco-testing';
 
@@ -23,5 +24,35 @@ describe('TabBar', () => {
     expect(screen.getAllByRole('link').map((link) => link.getAttribute('href'))).toEqual(['/', '/recipes', '/menu']);
     expect(screen.getByRole('link', { name: here })).toHaveAttribute('aria-current', 'page');
     expect(screen.getAllByRole('link', { current: 'page' })).toHaveLength(1);
+  });
+
+  it.each([
+    [true, 'opacity-100'],
+    [false, 'opacity-0'],
+  ])('should follow the scroll of the page: %s', async (follows, shown) => {
+    vi.stubGlobal('matchMedia', () => ({ matches: true, addEventListener: vi.fn(), removeEventListener: vi.fn() }));
+    const main = document.body.appendChild(document.createElement('main'));
+    main.id = 'main-content';
+    Object.defineProperties(main, {
+      scrollHeight: { value: 2000 },
+      clientHeight: { value: 800 },
+      scrollTop: { value: 0, writable: true },
+    });
+    const view = await render(TabBar, {
+      imports: [getTranslocoTestingModule({ langs: { fr: french } })],
+      providers: [provideRouter([])],
+      inputs: { current: 'menu', follows },
+    });
+
+    await view.fixture.whenStable();
+
+    main.scrollTop = 500;
+    main.dispatchEvent(new Event('scroll'));
+    await new Promise((resolve) => requestAnimationFrame(resolve));
+    await view.fixture.whenStable();
+
+    expect(view.container.querySelector('[data-tab-bar-round]')!.classList).toContain(shown);
+    main.remove();
+    vi.unstubAllGlobals();
   });
 });

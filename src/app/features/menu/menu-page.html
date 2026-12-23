@@ -66,7 +66,7 @@
       [lines]="lineCount()"
       [removed]="removedLeftOut()"
       [sendable]="!!sendable().length"
-      [sent]="sent() === views[0]!.day"
+      [sent]="sent()"
       [store]="storeName()"
       (asked)="sending.set(true)"
     />
@@ -86,6 +86,7 @@
   <app-menu-pick-dialog
     [aisles]="aisles()"
     [free]="free()"
+    [limit]="limit()"
     [recipes]="recipes()"
     [slot]="pickingSlot()"
     (closed)="closePick()"
@@ -96,5 +97,5 @@
   <app-menu-weeks-dialog [today]="today()" [week]="week()" (closed)="closeWeeks()" (picked)="copy($event)" />
 }
 @if (sending()) {
-  <app-menu-cupboard [meals]="toSend()" [recipes]="recipes()" (added)="sent.set(week())" (closed)="closeSending()" />
+  <app-menu-cupboard [meals]="toSend()" [recipes]="recipes()" (added)="sent.set(true)" (closed)="closeSending()" />
 }
