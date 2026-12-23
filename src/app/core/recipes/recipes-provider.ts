@@ -1,7 +1,7 @@
 import { type EnvironmentProviders, inject, provideEnvironmentInitializer } from '@angular/core';
 
-import { RecipesStore } from './recipes-store';
+import { CookingOutbox } from './cooking-outbox';
 
 export function provideRecipes(): EnvironmentProviders {
-  return provideEnvironmentInitializer(() => void inject(RecipesStore));
+  return provideEnvironmentInitializer(() => void inject(CookingOutbox));
 }

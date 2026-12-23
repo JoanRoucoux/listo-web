@@ -8,6 +8,7 @@ import type {
   ShoppingList,
   StoreOverview,
 } from '@core/api-client/listoAPI.schemas';
+import type { Cooking } from '@core/recipes/cooking-outbox';
 import type { PendingWrite } from '@core/shopping-list/pending-writes';
 
 import { IndexedDbStorage } from './indexed-db-storage';
@@ -30,6 +31,7 @@ export type Kept = {
   recipes: Recipe[];
   draft: KeptDraft | null;
   queue: readonly PendingWrite[];
+  cookings: readonly Cooking[];
 };
 
 export type DeviceStorage = {

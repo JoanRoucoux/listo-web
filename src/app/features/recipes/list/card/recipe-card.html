@@ -1,5 +1,10 @@
-<div padding="none" ui-card>
-  <a class="flex items-start gap-3 p-4 text-(--ink) no-underline" [routerLink]="path()" [state]="{ fromList: true }">
+<div class="flex items-stretch" padding="none" ui-card>
+  <a
+    class="flex min-w-0 flex-1 items-start gap-3 p-4 text-(--ink) no-underline"
+    [attr.data-recipe]="recipe().id"
+    [routerLink]="path()"
+    [state]="{ fromList: true }"
+  >
     <span class="flex min-w-0 flex-1 flex-col gap-2">
       <span class="type-section wrap-anywhere">{{ recipe().name }}</span>
       <span class="type-meta flex items-center gap-2 text-(--muted)">
@@ -35,4 +40,18 @@
       </span>
     }
   </a>
+  @if (left() === undefined) {
+    <span class="mr-3 flex flex-none items-center self-center">
+      <button
+        icon="plus"
+        type="button"
+        ui-icon-button
+        variant="accent"
+        [attr.aria-label]="'recipes.addToList' | transloco: { name: recipe().name }"
+        [attr.data-add]="recipe().id"
+        [label]="'recipes.addToList' | transloco: { name: recipe().name }"
+        (click)="added.emit()"
+      ></button>
+    </span>
+  }
 </div>

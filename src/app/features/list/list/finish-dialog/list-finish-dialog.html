@@ -51,6 +51,28 @@
         }
       </div>
     }
+    @if (recipes().length) {
+      <div class="mt-4 flex flex-wrap gap-2">
+        @for (recipe of recipes(); track recipe.recipeId) {
+          @if (recipe.missing; as missing) {
+            <ui-tag
+              class="h-auto! max-w-full rounded-(--radius-card)! px-4! py-2! leading-snug wrap-anywhere"
+              size="m"
+              [wrap]="true"
+              >{{ missing.key | transloco: missing.params }}</ui-tag
+            >
+          } @else {
+            <span
+              class="h-auto! min-h-(--control) max-w-full py-1 wrap-anywhere whitespace-normal!"
+              ui-recipe-pill
+              [left]="0"
+              [name]="recipe.name"
+              [total]="recipe.total"
+            ></span>
+          }
+        }
+      </div>
+    }
     @if (offline()) {
       <p class="type-small mt-3" role="status">{{ 'list.finish.offline' | transloco }}</p>
     } @else if (failed()) {

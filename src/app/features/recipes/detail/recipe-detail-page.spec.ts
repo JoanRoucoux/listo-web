@@ -66,7 +66,8 @@ describe('RecipeDetailPage', () => {
     expect(screen.getByRole('link', { name: 'Modifier' })).toHaveAttribute('href', '/recipes/curry/edit');
     expect(screen.getByRole('link', { name: 'Retour aux recettes' })).toHaveAttribute('href', '/recipes');
     expect(screen.queryByRole('navigation')).not.toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: /Cuisiner|Ajouter à la liste/ })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Ajouter à la liste/ })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Cuisiner' })).toBeInTheDocument();
   });
 
   it('should scale the quantities with the portions', async () => {

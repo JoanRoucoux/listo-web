@@ -3,6 +3,7 @@ import { RouterLink } from '@angular/router';
 
 import type { Aisle as AisleTone } from '@joanroucoux/listo-ui/aisle-tag';
 import { UiButton } from '@joanroucoux/listo-ui/button';
+import { UiChip } from '@joanroucoux/listo-ui/chip';
 import { UiField } from '@joanroucoux/listo-ui/field';
 import { UiInput } from '@joanroucoux/listo-ui/input';
 import { UiTag } from '@joanroucoux/listo-ui/tag';
@@ -14,6 +15,8 @@ import { newArticleName, tidyName } from '@core/catalogue/article-search';
 import { formatQuantity } from '@core/catalogue/quantity-format';
 import { followSession } from '@core/session/follow-session';
 import type { AddRequest } from '@core/shopping-list/pending-writes';
+
+import { RECIPES_PATHS } from '@features/recipes/contract/recipes-paths';
 
 import { HeadingFocus } from '@shared/heading-focus/heading-focus';
 
@@ -40,6 +43,7 @@ type Confirmation = { tone: AisleTone; aisle: string; label: string };
     RouterLink,
     TranslocoPipe,
     UiButton,
+    UiChip,
     UiField,
     UiInput,
     UiTag,
@@ -56,6 +60,7 @@ export class ListAddPage {
   #translocoService = inject(TranslocoService);
 
   protected readonly listPath = LIST_PATHS.home;
+  protected readonly recipesPath = RECIPES_PATHS.home;
   protected readonly loaded = this.#store.loaded;
   protected readonly catalogueFailed = this.#store.catalogueFailed;
   protected readonly items = computed(() => this.#store.list()?.items ?? []);

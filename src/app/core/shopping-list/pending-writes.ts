@@ -102,7 +102,15 @@ const added = (write: Addition, projection: Projection): ListItem[] => {
   merged.set(write.itemId, line.id);
   const { quantity } = write.request;
   const next = line.takenAt
-    ? { ...line, quantity, addedBy: member, addedAt: write.at, takenBy: undefined, takenAt: undefined }
+    ? {
+        ...line,
+        quantity,
+        addedBy: member,
+        addedAt: write.at,
+        takenBy: undefined,
+        takenAt: undefined,
+        recipeIds: undefined,
+      }
     : { ...line, quantity: Math.min(MOST, line.quantity + quantity) };
   return upsert(items, next);
 };

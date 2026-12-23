@@ -6,6 +6,7 @@ import { preloadScope } from '@core/i18n/preload-scope';
 import { sessionGuard } from '@core/session/session-guard';
 
 import { RECIPES_PATHS } from './contract/recipes-paths';
+import { RecipeCookPage } from './cook/recipe-cook-page';
 import { RecipeCreatePage } from './create/recipe-create-page';
 import { RecipeDetailPage } from './detail/recipe-detail-page';
 import { RecipeEditPage } from './edit/recipe-edit-page';
@@ -16,8 +17,8 @@ import { isRecipesOpen } from './recipes-access-guard';
 export const RECIPES_ROUTES: Routes = [
   {
     path: '',
-    providers: [provideTranslocoScope('recipes')],
-    resolve: { translations: preloadScope('recipes') },
+    providers: [provideTranslocoScope('recipes', 'cupboard')],
+    resolve: { translations: preloadScope('recipes'), cupboard: preloadScope('cupboard') },
     canMatch: [sessionGuard(isRecipesOpen)],
     children: [
       { path: '', pathMatch: 'full', component: RecipeListPage, title: 'pageTitle.recipes' },
@@ -28,6 +29,7 @@ export const RECIPES_ROUTES: Routes = [
         canDeactivate: [canLeaveEditor],
       },
       { path: ':recipeId', component: RecipeDetailPage, title: 'pageTitle.recipe' },
+      { path: `:recipeId/${RECIPES_PATHS.cookSegment}`, component: RecipeCookPage, title: 'pageTitle.cooking' },
       {
         path: `:recipeId/${RECIPES_PATHS.editSegment}`,
         component: RecipeEditPage,

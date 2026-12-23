@@ -205,7 +205,8 @@ describe('ShoppingListStore and the stream', () => {
     streams.last().open();
 
     await vi.waitFor(() => expect(store.pending()).toBe(0));
-    await vi.waitFor(() => expect(api.routes().at(-2)).toBe(LIST));
+    const written = (): string[] => api.routes().filter((route) => route !== 'GET /api/articles');
+    await vi.waitFor(() => expect(written().at(-2)).toBe(LIST));
   });
 
   it('should read the list when the stream is refused', async () => {

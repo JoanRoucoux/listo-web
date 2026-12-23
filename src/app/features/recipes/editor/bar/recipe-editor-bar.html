@@ -1,4 +1,4 @@
-<ui-action-bar [floating]="true">
+<ui-action-bar appPublishedHeight="--editor-bar" [floating]="true">
   <div class="mx-auto flex w-full max-w-(--column) flex-col gap-2">
     @if (outdated()) {
       <ui-alert>{{ 'recipes.editor.changed' | transloco }}</ui-alert>

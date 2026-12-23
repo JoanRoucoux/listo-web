@@ -1,15 +1,13 @@
 @if (store.removal(); as removal) {
   <ui-toast
     [actionLabel]="'list.feedback.undo' | transloco"
+    [appExpiringToast]="removal"
     [closable]="true"
     [floating]="floating()"
     [title]="'list.feedback.removed' | transloco: { name: removal.item.name }"
     (action)="undo()"
     (closed)="dismiss('Removed')"
-    (focusin)="focused.set(true)"
-    (focusout)="focusLeft($event)"
-    (pointerenter)="hovered.set(true)"
-    (pointerleave)="hovered.set(false)"
+    (expired)="store.dismissRemoved()"
   />
 } @else if (store.notice(); as notice) {
   <ui-toast

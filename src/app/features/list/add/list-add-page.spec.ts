@@ -65,6 +65,16 @@ describe('ListAddPage', () => {
 
   afterEach(() => vi.unstubAllGlobals());
 
+  it('should offer the recipes while the field is empty', async () => {
+    await renderPage();
+
+    expect(screen.getByRole('link', { name: 'Recette' })).toHaveAttribute('href', '/recipes');
+
+    await type('cr');
+
+    expect(screen.queryByRole('link', { name: 'Recette' })).not.toBeInTheDocument();
+  });
+
   it('should start in an empty field and lead back to the list', async () => {
     await renderPage();
 

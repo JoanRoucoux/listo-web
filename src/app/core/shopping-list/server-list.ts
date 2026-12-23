@@ -3,7 +3,7 @@ import { computed, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 
 import type { ListService } from '@core/api-client/list/list.service';
-import type { ListChange, ShoppingList } from '@core/api-client/listoAPI.schemas';
+import type { ListAddition, ListChange, ShoppingList } from '@core/api-client/listoAPI.schemas';
 import { problemStatus } from '@core/api-problem/problem-code';
 import type { UpdateHold } from '@core/pwa/update-hold';
 import type { KeptList } from '@core/storage/device-storage';
@@ -13,6 +13,8 @@ import { applyChange, judgeChange } from './list-rules';
 export const REQUEST = { timeout: 10_000 };
 
 const RETIRED_KEPT = 20;
+
+export const UNANSWERED: readonly (number | undefined)[] = [undefined, 0, 502, 503, 504];
 
 export const answerMayBeLost = (error: unknown): boolean => {
   const status = problemStatus(error);
@@ -80,6 +82,21 @@ export class ServerList {
   fetch(): Promise<ShoppingList> {
     const { listService, storeId } = this.#context;
     return firstValueFrom(listService.getList({ storeId }, REQUEST));
+  }
+
+  async addAll(addition: ListAddition): Promise<void> {
+    const { listService, storeId, updateHold } = this.#context;
+    this.adopt(await updateHold.during(() => firstValueFrom(listService.addToList(addition, { storeId }, REQUEST))));
+  }
+
+  async withdraw(recipeId: string): Promise<{ before: ShoppingList; after: ShoppingList }> {
+    const { listService, storeId, updateHold } = this.#context;
+    return updateHold.during(async () => {
+      const before = await this.fetch();
+      const after = await firstValueFrom(listService.withdrawRecipe(recipeId, { storeId }, REQUEST));
+      this.adopt(after);
+      return { before, after };
+    });
   }
 
   async finish(listId: string, forgottenItemIds: string[]): Promise<ShoppingList> {

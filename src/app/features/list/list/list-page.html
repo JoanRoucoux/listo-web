@@ -25,6 +25,8 @@
         <ui-empty class="mt-6" [title]="'list.empty' | transloco" />
       }
 
+      <app-list-recipes class="mt-4" [class.hidden]="picking()" [recipes]="recipes()" />
+
       <app-list-add-bar class="mt-1.5" />
 
       @if (picking()) {
@@ -33,6 +35,7 @@
         <app-list-sections
           [allTaken]="left() === 0"
           [memberId]="member()?.id"
+          [recipes]="current.recipes"
           [sections]="sections()"
           [shopping]="!!current.startedAt"
           (edited)="edit($event)"

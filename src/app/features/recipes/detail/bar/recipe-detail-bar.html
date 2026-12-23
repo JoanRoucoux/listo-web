@@ -1,0 +1,90 @@
+<ui-action-bar appPublishedHeight="--recipe-bar" [floating]="true">
+  <div class="mx-auto flex w-full max-w-(--column) flex-col gap-2">
+    @if (failure(); as reason) {
+      <ui-alert>{{ 'recipes.detail.failure.' + reason | transloco }}</ui-alert>
+    }
+    @if (listedServings() !== undefined) {
+      <div class="flex justify-end">
+        <button
+          data-withdraw
+          size="m"
+          type="button"
+          ui-button
+          variant="text"
+          [disabled]="pending() || offline()"
+          (click)="withdrawn.emit()"
+        >
+          {{ 'recipes.detail.withdraw' | transloco }}
+        </button>
+      </div>
+      @if (offline()) {
+        <p class="type-small text-center text-(--muted)">{{ 'recipes.detail.failure.offline' | transloco }}</p>
+      }
+    }
+    <div class="flex items-center gap-3">
+      @if (synced()) {
+        <p
+          class="slap type-button-s m-0 box-border flex min-h-(--control-l) min-w-0 flex-1 items-center gap-3 rounded-(--radius-pill) bg-(--mark) py-1 pr-4 pl-2 leading-tight text-(--mark-ink) shadow-(--lift)"
+        >
+          <ui-badge aria-hidden="true" size="m" tone="ink" [done]="true" />
+          <span>
+            {{ 'recipes.detail.onList' | transloco }}
+            <span class="type-small block">{{ 'recipes.detail.forServings' | transloco: { servings: listed() } }}</span>
+          </span>
+        </p>
+      } @else {
+        <div class="min-w-0 flex-1">
+          <button
+            class="px-3! leading-tight whitespace-normal!"
+            data-add
+            type="button"
+            ui-button
+            [block]="true"
+            (click)="added.emit()"
+          >
+            @if (listedServings() === undefined) {
+              {{ 'recipes.detail.add' | transloco }}
+              <ui-badge
+                class="ml-2"
+                [count]="count()"
+                [label]="
+                  (count() === 1 ? 'recipes.detail.addCountOne' : 'recipes.detail.addCount')
+                    | transloco: { count: count() }
+                "
+              />
+            } @else {
+              {{ 'recipes.detail.update' | transloco: { servings: asked() } }}
+            }
+          </button>
+        </div>
+      }
+      <div class="w-30 flex-none">
+        <a
+          data-cook
+          ui-button
+          variant="ink"
+          [block]="true"
+          [queryParams]="cookQuery()"
+          [routerLink]="cookPath()"
+          [state]="{ fromDetail: true }"
+        >
+          {{ 'recipes.detail.cook' | transloco }}
+        </a>
+      </div>
+    </div>
+  </div>
+</ui-action-bar>
+
+@if (undo(); as taken) {
+  <ui-toast
+    [actionLabel]="'recipes.detail.undo' | transloco"
+    [appExpiringToast]="taken"
+    [closable]="true"
+    [closeLabel]="'recipes.detail.close' | transloco"
+    [floating]="true"
+    [title]="'recipes.detail.withdrawn' | transloco"
+    (action)="restored.emit()"
+    (closed)="dismissed.emit()"
+    (expired)="dismissed.emit()"
+  />
+}

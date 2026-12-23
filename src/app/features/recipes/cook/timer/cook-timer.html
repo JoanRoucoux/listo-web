@@ -1,0 +1,51 @@
+@for (slot of slots(); track slot.slot) {
+  @if (slot.timer; as timer) {
+    <div
+      class="slap mt-6 flex w-fit items-center gap-3 rounded-(--radius-pill) bg-(--mark) py-1 pr-1 pl-4 text-(--mark-ink) shadow-(--lift)"
+    >
+      <ui-icon name="timer" />
+      <span class="type-button-s tabular-nums" role="timer">{{
+        timer.clock ?? ('recipes.cook.ended' | transloco)
+      }}</span>
+      <button
+        size="m"
+        type="button"
+        ui-button
+        variant="ink"
+        [attr.aria-label]="'recipes.cook.stopTimer' | transloco: { number: number() }"
+        [attr.data-stop]="slot.slot"
+        [attr.data-timer-id]="timer.id"
+        (click)="stopped.emit(timer.id)"
+      >
+        {{ 'recipes.cook.stop' | transloco }}
+      </button>
+    </div>
+  } @else {
+    <button class="mt-6 mr-3" data-timer icon="timer" type="button" ui-chip (click)="started.emit(slot.slot)">
+      {{ 'recipes.cook.timer' | transloco: { duration: slot.label } }}
+    </button>
+  }
+}
+@if (others().length) {
+  <ul class="mt-4 flex flex-col items-start gap-2">
+    @for (other of others(); track other.id) {
+      <li class="flex items-center gap-3">
+        <span class="type-button-s">
+          {{ 'recipes.cook.other' | transloco: { number: other.number } }} ·
+          <span class="tabular-nums" role="timer">{{ other.clock ?? ('recipes.cook.ended' | transloco) }}</span>
+        </span>
+        <button
+          size="m"
+          type="button"
+          ui-button
+          variant="secondary"
+          [attr.aria-label]="'recipes.cook.stopTimer' | transloco: { number: other.number }"
+          [attr.data-timer-id]="other.id"
+          (click)="stopped.emit(other.id)"
+        >
+          {{ 'recipes.cook.stop' | transloco }}
+        </button>
+      </li>
+    }
+  </ul>
+}

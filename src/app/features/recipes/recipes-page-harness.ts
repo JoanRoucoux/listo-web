@@ -17,6 +17,7 @@ import { type FakeApi } from '@shared/testing/fake-api';
 import { ALEX, article, listApi, sessionStub } from '@shared/testing/list-fixtures';
 import { getTranslocoTestingModule } from '@shared/testing/transloco-testing';
 
+import cupboard from '../../../../public/i18n/cupboard/fr.json';
 import french from '../../../../public/i18n/recipes/fr.json';
 
 export const RECIPES = 'GET /api/recipes';
@@ -63,11 +64,11 @@ export const renderScreen = async <Component>(
     await storage.write(ALEX.id, 'draft', draft as never);
   }
   const view = await render(component, {
-    imports: [getTranslocoTestingModule({ langs: { fr: {}, 'recipes/fr': french } })],
+    imports: [getTranslocoTestingModule({ langs: { fr: {}, 'recipes/fr': french, 'cupboard/fr': cupboard } })],
     providers: [
       provideHttpClient(),
       provideRouter([]),
-      provideTranslocoScope('recipes'),
+      provideTranslocoScope('recipes', 'cupboard'),
       { provide: SessionStore, useValue: sessionStub() },
       { provide: DeviceStorage, useValue: storage },
       {

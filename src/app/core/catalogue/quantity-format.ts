@@ -40,3 +40,13 @@ export const quantityRange = (unit: Unit, value: number): QuantityRange => {
 export const quantityPresets = (unit: Unit, screen: QuantityScreen): number[] => PRESETS[screen][unit];
 
 export const defaultQuantity = (unit: Unit): number => DEFAULTS[unit];
+
+export const boughtRange = (unit: Unit, value: number): Omit<QuantityRange, 'max'> => {
+  if (unit === 'weight') {
+    return { min: 10, step: value <= 100 ? 10 : value < 1000 ? 50 : 250 };
+  }
+  if (unit === 'volume') {
+    return { min: 5, step: value <= 100 ? 5 : 50 };
+  }
+  return { min: 1, step: 1 };
+};

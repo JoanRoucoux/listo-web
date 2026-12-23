@@ -58,6 +58,7 @@
             [left]="entry.left"
             [own]="entry.recipe.author.id === member()?.id"
             [recipe]="entry.recipe"
+            (added)="adding.set(entry.recipe.id)"
           />
         </li>
       }
@@ -68,3 +69,12 @@
 }
 
 <app-tab-bar current="recipes" />
+
+@if (addedRecipe(); as recipe) {
+  <app-recipe-cupboard
+    [recipe]="recipe"
+    [servings]="servings()"
+    (closed)="closeSheet()"
+    (servingsChange)="servings.set($event)"
+  />
+}

@@ -1,4 +1,4 @@
-import { defaultQuantity, formatQuantity, quantityPresets, quantityRange } from './quantity-format';
+import { boughtRange, defaultQuantity, formatQuantity, quantityPresets, quantityRange } from './quantity-format';
 
 describe('formatQuantity', () => {
   it.each([
@@ -44,5 +44,19 @@ describe('quantity suggestions', () => {
     expect(quantityPresets(unit, 'add')).toEqual(adding);
     expect(quantityPresets(unit, 'edit')).toEqual(editing);
     expect(defaultQuantity(unit)).toBe(usual);
+  });
+});
+
+describe('boughtRange', () => {
+  it.each([
+    ['weight', 90, { min: 10, step: 10 }],
+    ['weight', 500, { min: 10, step: 50 }],
+    ['weight', 2000, { min: 10, step: 250 }],
+    ['volume', 80, { min: 5, step: 5 }],
+    ['volume', 150, { min: 5, step: 50 }],
+    ['piece', 2, { min: 1, step: 1 }],
+    ['pack', 2, { min: 1, step: 1 }],
+  ] as const)('should step a %s of %i', (unit, value, range) => {
+    expect(boughtRange(unit, value)).toEqual(range);
   });
 });

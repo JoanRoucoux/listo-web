@@ -1,4 +1,13 @@
-import { Component, computed, inject, signal } from '@angular/core';
+import {
+  Component,
+  ElementRef,
+  Injector,
+  afterNextRender,
+  computed,
+  inject,
+  linkedSignal,
+  signal,
+} from '@angular/core';
 import { RouterLink } from '@angular/router';
 
 import { UiButton } from '@joanroucoux/listo-ui/button';
@@ -10,9 +19,11 @@ import { type SegmentedValue, UiSegmented } from '@joanroucoux/listo-ui/segmente
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 
 import type { Recipe } from '@core/api-client/listoAPI.schemas';
+import { RecipeCupboard } from '@core/cupboard-sheet/recipe/recipe-cupboard';
 import { RecipesStore } from '@core/recipes/recipes-store';
 import { followSession } from '@core/session/follow-session';
 import { SessionStore } from '@core/session/session-store';
+import { listedRecipes } from '@core/shopping-list/listed-recipes';
 import { ShoppingListStore } from '@core/shopping-list/shopping-list-store';
 import { TabBar } from '@core/tab-bar/tab-bar';
 
@@ -27,6 +38,7 @@ type Entry = { recipe: Recipe; left?: number };
   selector: 'app-recipe-list-page',
   imports: [
     RecipeCard,
+    RecipeCupboard,
     RecipesUnreachable,
     RouterLink,
     TabBar,
@@ -45,6 +57,8 @@ export class RecipeListPage {
   #recipes = inject(RecipesStore);
   #shoppingList = inject(ShoppingListStore);
   #translocoService = inject(TranslocoService);
+  #element = inject<ElementRef<HTMLElement>>(ElementRef);
+  #injector = inject(Injector);
 
   protected readonly createPath = RECIPES_PATHS.create;
   protected readonly member = inject(SessionStore).member;
@@ -62,9 +76,17 @@ export class RecipeListPage {
   );
   protected readonly shared = computed(() => this.recipes().some(({ author }) => author.id !== this.member()?.id));
 
+  protected readonly adding = signal<string | undefined>(undefined);
+  protected readonly addedRecipe = computed(() => this.#recipes.find(this.adding()!));
+  protected readonly servings = linkedSignal<string | undefined, number>({
+    source: this.adding,
+    computation: (recipeId) => this.#recipes.find(recipeId!)!.servings,
+  });
+
   readonly #entries = computed<Entry[]>(() => {
-    const list = this.#shoppingList.list();
-    const onList = new Set((list?.recipes ?? []).map(({ recipeId }) => recipeId));
+    const onList = new Map(
+      listedRecipes(this.#shoppingList.list()).map(({ recipeId, missing }) => [recipeId, missing.length]),
+    );
     const asked = {
       query: this.query(),
       filter: this.filter(),
@@ -74,9 +96,7 @@ export class RecipeListPage {
       .filter((recipe) => matchesRecipe(recipe, asked))
       .map((recipe) => ({
         recipe,
-        left: onList.has(recipe.id)
-          ? list!.items.filter(({ recipeIds, takenAt }) => !takenAt && recipeIds?.includes(recipe.id)).length
-          : undefined,
+        left: onList.get(recipe.id),
       }));
   });
 
@@ -99,6 +119,24 @@ export class RecipeListPage {
 
   protected pick(value: SegmentedValue | undefined): void {
     this.filter.set(value as RecipeFilter);
+  }
+
+  protected closeSheet(): void {
+    const recipeId = this.adding();
+    this.adding.set(undefined);
+    afterNextRender(
+      () => {
+        const host = this.#element.nativeElement;
+        const { activeElement, body } = host.ownerDocument;
+        if (activeElement === body) {
+          (
+            host.querySelector<HTMLElement>(`[data-add="${recipeId}"]`) ??
+            host.querySelector<HTMLElement>(`[data-recipe="${recipeId}"]`)
+          )?.focus();
+        }
+      },
+      { injector: this.#injector },
+    );
   }
 
   protected reload(): void {

@@ -70,6 +70,30 @@
   </div>
 
   <app-recipe-method class="mt-8" [source]="source()" [steps]="current.steps" />
+
+  <app-recipe-detail-bar
+    [cookPath]="cookPath"
+    [count]="count()"
+    [failure]="failure()"
+    [listedServings]="listed()?.servings"
+    [offline]="offline()"
+    [pending]="pending()"
+    [servings]="servings()"
+    [undo]="undo()"
+    (added)="adding.set(true)"
+    (dismissed)="dismiss()"
+    (restored)="restore()"
+    (withdrawn)="withdraw()"
+  />
+
+  @if (adding()) {
+    <app-recipe-cupboard
+      [recipe]="current"
+      [servings]="servings()"
+      (closed)="closeSheet()"
+      (servingsChange)="servings.set($event)"
+    />
+  }
 } @else if (failed()) {
   <app-recipes-unreachable (retried)="reload()" />
 } @else if (loaded()) {

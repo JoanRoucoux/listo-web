@@ -6,6 +6,7 @@ import { filter, fromEvent } from 'rxjs';
 
 import {
   ErrorCode,
+  type ListAddition,
   type ListChange,
   type ListEvent,
   type ListItem,
@@ -20,9 +21,19 @@ import { DeviceOwner } from '@core/storage/device-owner';
 import { CurrentStore } from './current-store';
 import { ListEvents, type StreamSignal } from './list-events';
 import { sectionsOf, trolleyOf } from './list-rules';
+import { type Restore, takenBack } from './listed-recipes';
 import { type AddRequest, LOCAL, project } from './pending-writes';
+import { answerMayBeLost } from './server-list';
 import { ServerLists } from './server-lists';
 import { WriteLane } from './write-lane';
+
+export type RecipeWriteFailure = 'offline' | 'unreachable' | 'gone' | 'article' | 'store' | 'refused';
+
+const FAILURES: Partial<Record<ErrorCode, RecipeWriteFailure>> = {
+  [ErrorCode['recipe-not-found']]: 'gone',
+  [ErrorCode['article-not-found']]: 'article',
+  [ErrorCode['store-not-found']]: 'store',
+};
 
 export type News = { type: 'item-added' | 'item-taken'; by: string; item: ListItem };
 
@@ -146,6 +157,34 @@ export class ShoppingListStore {
     }
   }
 
+  async addRecipes(storeId: string, addition: ListAddition): Promise<RecipeWriteFailure | undefined> {
+    if (!(await this.#lane.idle())) {
+      return 'offline';
+    }
+    if (storeId !== this.#current.id()) {
+      return 'store';
+    }
+    try {
+      await this.#lists.of(storeId).addAll(addition);
+      return undefined;
+    } catch (error) {
+      return this.#refused(error);
+    }
+  }
+
+  async withdraw(recipeId: string): Promise<{ restore?: Restore; failure?: RecipeWriteFailure }> {
+    const storeId = this.#current.id()!;
+    if (!(await this.#lane.idle())) {
+      return { failure: 'offline' };
+    }
+    try {
+      const { before, after } = await this.#lists.of(storeId).withdraw(recipeId);
+      return { restore: takenBack(storeId, before, after, recipeId) };
+    } catch (error) {
+      return { failure: this.#refused(error) };
+    }
+  }
+
   heed(error: unknown): void {
     if (problemCode(error) === ErrorCode['store-not-found']) {
       void this.load();
@@ -196,6 +235,19 @@ export class ShoppingListStore {
 
   dismissNotice(): void {
     this.#lists.dismissNotice();
+  }
+
+  #refused(error: unknown): RecipeWriteFailure {
+    if (answerMayBeLost(error)) {
+      void this.load();
+      return this.#document.defaultView!.navigator.onLine ? 'unreachable' : 'offline';
+    }
+    const code = problemCode(error)!;
+    if (code === ErrorCode['article-not-found']) {
+      this.#catalogue.reload();
+    }
+    this.heed(error);
+    return FAILURES[code] ?? 'refused';
   }
 
   #catchUp(): void {

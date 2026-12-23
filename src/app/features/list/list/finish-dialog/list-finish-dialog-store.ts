@@ -1,5 +1,6 @@
-import { Injectable, inject, signal } from '@angular/core';
+import { Injectable, computed, inject, signal } from '@angular/core';
 
+import { listedRecipes } from '@core/shopping-list/listed-recipes';
 import { ShoppingListStore } from '@core/shopping-list/shopping-list-store';
 
 @Injectable()
@@ -13,6 +14,7 @@ export class ListFinishDialogStore {
   readonly trolley = this.#shoppingList.trolley;
   readonly sections = this.#shoppingList.sections;
   readonly offline = this.#shoppingList.offline;
+  readonly recipes = computed(() => listedRecipes(this.list()));
 
   async finish(listId: string, forgottenItemIds: string[]): Promise<void> {
     this.pending.set(true);

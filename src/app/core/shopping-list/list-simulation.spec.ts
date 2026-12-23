@@ -21,8 +21,10 @@ describe('two members on the lists of two stores, switching at random, with late
     ['a bad network and finished lists', ROUGH, [1, 2, 3, 31, 80, 110]],
     ['more finished lists on a bad network', ROUGH, [4, 5, 6, 7, 8]],
     ['stores removed by the other member', REMOVING, [1, 2, 3, 4, 5, 6, 36]],
-    ['several lines changed at once and recipes changed', BATCHING, [1, 2, 3, 4, 5, 6]],
-    ['an app closed at any moment', RESTARTING, [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]],
+    ['several lines changed at once and recipes changed', BATCHING, [1, 2, 3, 4, 5, 6, 7, 8, 9]],
+    ['an app closed at any moment', RESTARTING, [1, 2, 3]],
+    ['an app closed at other moments', RESTARTING, [4, 5, 6]],
+    ['an app closed again and again', RESTARTING, [7, 8, 9, 10]],
   ])('should end with the screen of the server, each addition counted once: %s', async (_case, scenario, seeds) => {
     let removals = 0;
     let interrupted = 0;

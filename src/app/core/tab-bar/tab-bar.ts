@@ -1,4 +1,5 @@
-import { Component, input } from '@angular/core';
+import { DOCUMENT } from '@angular/common';
+import { Component, inject, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
 
 import { UiTab, UiTabBar } from '@joanroucoux/listo-ui/tab-bar';
@@ -16,6 +17,7 @@ import { RECIPES_PATHS } from '@features/recipes/contract/recipes-paths';
       ui-tab-bar
       [floating]="true"
       [label]="'tabs.label' | transloco"
+      [scroller]="scroller"
     >
       <a
         icon="list"
@@ -44,6 +46,7 @@ import { RECIPES_PATHS } from '@features/recipes/contract/recipes-paths';
 export class TabBar {
   readonly current = input.required<'list' | 'recipes'>();
 
+  protected readonly scroller = inject(DOCUMENT).getElementById('main-content');
   protected readonly listPath = LIST_PATHS.home;
   protected readonly recipesPath = RECIPES_PATHS.home;
 }

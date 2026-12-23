@@ -5,10 +5,11 @@ import { UiItemRow } from '@joanroucoux/listo-ui/item-row';
 import { type SwipeAction, UiSwipeRow } from '@joanroucoux/listo-ui/swipe-row';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 
-import type { ListItem } from '@core/api-client/listoAPI.schemas';
+import type { ListItem, ShoppingList } from '@core/api-client/listoAPI.schemas';
 import { aisleTone } from '@core/catalogue/aisle-tones';
 import { formatQuantity } from '@core/catalogue/quantity-format';
 import type { ListSection } from '@core/shopping-list/list-rules';
+import { recipeNames } from '@core/shopping-list/listed-recipes';
 
 import { ListHint } from '../hint/list-hint';
 import { SameRowClick } from '../same-row/same-row-click';
@@ -27,22 +28,25 @@ export class ListSections {
   readonly shopping = input(false);
   readonly allTaken = input(false);
   readonly memberId = input<string>();
+  readonly recipes = input<ShoppingList['recipes']>();
 
   readonly taken = output<ListItem>();
   readonly edited = output<ListItem>();
   readonly removed = output<ListItem>();
 
-  protected readonly rows = computed(() =>
-    this.sections().map(({ aisle, items }) => ({
+  protected readonly rows = computed(() => {
+    const names = recipeNames({ recipes: this.recipes() });
+    return this.sections().map(({ aisle, items }) => ({
       aisle,
       tone: aisleTone(aisle),
       items: items.map((item) => ({
         item,
         quantity: formatQuantity(item.quantity, item.unit, item.packWord),
         addedBy: item.addedBy.id === this.memberId() ? undefined : item.addedBy.firstName,
+        recipes: names(item.recipeIds),
       })),
-    })),
-  );
+    }));
+  });
 
   protected get actions(): SwipeAction[] {
     return [

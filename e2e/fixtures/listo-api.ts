@@ -26,6 +26,8 @@ export type ListoApi = ListState & {
   offline: boolean;
   losesCreation: boolean;
   creations: Record<string, string>;
+  additions: Set<string>;
+  shares: Map<string, number>;
   requests: string[];
   recipes: Recipe[];
   imports: Imported[];
@@ -48,6 +50,8 @@ export const listoApi = (overrides: Partial<ListoApi> = {}): ListoApi => ({
   offline: false,
   losesCreation: false,
   creations: {},
+  additions: new Set(),
+  shares: new Map(),
   requests: [],
   recipes: [],
   imports: [],
