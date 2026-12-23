@@ -70,7 +70,7 @@ export class ShoppingListStore {
       return undefined;
     }
     const writes = this.#lane.queue().filter((write) => write.storeId === storeId);
-    return project(list, writes, this.#sessionStore.member()!, this.#catalogue.articles());
+    return project(list, writes, this.#sessionStore.member()!, this.#catalogue.known());
   });
   readonly sections = computed(() => sectionsOf(this.list()?.items ?? [], this.store()?.aisles ?? []));
   readonly trolley = computed(() => trolleyOf(this.list()?.items ?? []));

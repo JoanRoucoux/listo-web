@@ -52,6 +52,7 @@
       [matches]="matches()"
       [newName]="newName()"
       [query]="query()"
+      (corrected)="correcting.set($event)"
       (created)="creating.set(true)"
       (edited)="editing.set($event)"
       (picked)="add($event)"
@@ -61,4 +62,12 @@
 
 @if (editing(); as item) {
   <app-list-edit-dialog [item]="item" (closed)="closeSheet()" (removed)="removed($event)" />
+}
+@if (correcting(); as article) {
+  <app-list-article-dialog
+    [article]="article"
+    (closed)="closeCorrection(article.id)"
+    (removed)="forgotten($event)"
+    (saved)="corrected($event)"
+  />
 }

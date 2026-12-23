@@ -6,6 +6,7 @@ import { preloadScope } from '@core/i18n/preload-scope';
 import { sessionGuard } from '@core/session/session-guard';
 
 import { ListAddPage } from './add/list-add-page';
+import { ListArticlesPage } from './articles/list-articles-page';
 import { LIST_PATHS } from './contract/list-paths';
 import { ListFeedbackStore } from './feedback/list-feedback-store';
 import { isListHomeOpen, isListOpen } from './list-access-guard';
@@ -30,6 +31,12 @@ export const LIST_ROUTES: Routes = [
         path: LIST_PATHS.addSegment,
         component: ListAddPage,
         title: 'pageTitle.add',
+        canMatch: [sessionGuard(isListOpen)],
+      },
+      {
+        path: LIST_PATHS.articlesSegment,
+        component: ListArticlesPage,
+        title: 'pageTitle.articles',
         canMatch: [sessionGuard(isListOpen)],
       },
       {

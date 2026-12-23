@@ -7,10 +7,11 @@
             class="m-0 flex min-h-(--control) min-w-0 flex-1 cursor-pointer flex-col justify-center gap-1 border-0 bg-transparent p-0 text-left"
             type="button"
             [attr.aria-expanded]="row.added ? null : row.open"
+            [attr.data-article]="row.article.id"
             [disabled]="!!row.added"
             (click)="toggle(row.article.id)"
           >
-            <app-article-match-name [match]="row" />
+            <app-article-match-name class="wrap-anywhere" [match]="row" />
             <span class="flex flex-wrap items-center gap-x-2">
               <ui-aisle-tag variant="dot" [aisle]="row.tone" />
               @if (row.onList) {
@@ -57,6 +58,11 @@
                 </button>
               </div>
             }
+            <div class="flex justify-center">
+              <button data-correct type="button" ui-button variant="text" (click)="corrected.emit(row.article)">
+                {{ 'list.add.correct' | transloco }}
+              </button>
+            </div>
           </div>
         }
       </div>

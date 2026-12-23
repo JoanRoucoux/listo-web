@@ -11,8 +11,8 @@ import { formatQuantity } from '@core/catalogue/quantity-format';
 import type { ListSection } from '@core/shopping-list/list-rules';
 import { recipeNames } from '@core/shopping-list/listed-recipes';
 
+import { SameRowClick } from '../../same-row/same-row-click';
 import { ListHint } from '../hint/list-hint';
-import { SameRowClick } from '../same-row/same-row-click';
 
 @Component({
   selector: 'app-list-sections',

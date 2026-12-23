@@ -7,7 +7,7 @@ import { TranslocoPipe } from '@jsverse/transloco';
 import type { ListItem } from '@core/api-client/listoAPI.schemas';
 import { aisleTone } from '@core/catalogue/aisle-tones';
 
-import { SameRowClick } from '../same-row/same-row-click';
+import { SameRowClick } from '../../same-row/same-row-click';
 
 @Component({
   selector: 'app-list-trolley',

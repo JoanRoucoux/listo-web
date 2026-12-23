@@ -4,7 +4,10 @@ import { TestBed } from '@angular/core/testing';
 
 import { vi } from 'vitest';
 
+import type { Article } from '@core/api-client/listoAPI.schemas';
 import { type SessionStatus, SessionStore } from '@core/session/session-store';
+import { DeviceOwner } from '@core/storage/device-owner';
+import { DeviceStorage } from '@core/storage/device-storage';
 
 import { type FakeApi, fakeApi } from '@shared/testing/fake-api';
 import { fakeEventSource } from '@shared/testing/fake-events';
@@ -146,5 +149,123 @@ describe('CatalogueStore', () => {
 
     expect(store.articles()).toEqual([MILK, BREAD]);
     expect(reads()).toBe(2);
+  });
+
+  it('should apply a correction at once, in memory and on the device', async () => {
+    const owner = TestBed.inject(DeviceOwner);
+    const write = vi.spyOn(TestBed.inject(DeviceStorage), 'write');
+    owner.id.set('m1');
+    const store = create();
+    await vi.waitFor(() => expect(store.loaded()).toBe(true));
+
+    store.put({ ...MILK, name: 'Lait entier' } as Article);
+
+    expect(store.find('a1')?.name).toBe('Lait entier');
+    expect(write).toHaveBeenLastCalledWith('m1', 'catalogue', [{ ...MILK, name: 'Lait entier' }]);
+  });
+
+  it('should forget a removed article, but still name it for what waits to be sent', async () => {
+    const store = create();
+    await vi.waitFor(() => expect(store.loaded()).toBe(true));
+
+    store.forget('a1');
+    store.forget('a1');
+
+    expect(store.articles()).toEqual([]);
+    expect(store.search('lai')).toEqual([]);
+    expect(store.known()).toEqual([MILK]);
+  });
+
+  it('should leave what it does not hold yet', () => {
+    api.hold(ARTICLES);
+    const store = create();
+
+    store.put(MILK as Article);
+    store.forget('a1');
+
+    expect(store.loaded()).toBe(false);
+    expect(store.known()).toEqual([]);
+  });
+
+  it('should not let an answer older than a correction undo it', async () => {
+    const store = create();
+    await vi.waitFor(() => expect(store.loaded()).toBe(true));
+    const answer = api.hold(ARTICLES);
+    store.reload();
+    TestBed.tick();
+    api.on(ARTICLES, { body: [{ ...MILK, name: 'Lait entier' }] });
+
+    store.put({ ...MILK, name: 'Lait entier' } as Article);
+    const seen: string[] = [];
+    answer({ body: [MILK] });
+
+    await vi.waitFor(() => {
+      seen.push(store.articles()[0]!.name);
+      expect(api.routes()).toHaveLength(3);
+    });
+    expect(seen).not.toContain('Lait');
+    expect(store.articles()[0]!.name).toBe('Lait entier');
+  });
+
+  it('should ask again when a correction overtakes the answer to a refresh', async () => {
+    const store = create();
+    await vi.waitFor(() => expect(store.loaded()).toBe(true));
+    const answer = api.hold(ARTICLES);
+
+    const refreshed = store.refresh();
+    store.forget('a1');
+    api.on(ARTICLES, { body: [BREAD] });
+    answer({ body: [MILK] });
+
+    await expect(refreshed).resolves.toEqual([BREAD]);
+    expect(store.articles()).toEqual([BREAD]);
+  });
+
+  it('should name no removed article once the session is over', async () => {
+    const store = create();
+    await vi.waitFor(() => expect(store.loaded()).toBe(true));
+    store.forget('a1');
+
+    status.set('signed-out');
+    TestBed.tick();
+
+    expect(store.known()).toEqual([]);
+  });
+
+  it('should still name an article that another member removed, once read again', async () => {
+    api.on(ARTICLES, { body: [MILK] }, { body: [BREAD] });
+    const store = create();
+    await vi.waitFor(() => expect(store.loaded()).toBe(true));
+
+    store.reload();
+    TestBed.tick();
+
+    await vi.waitFor(() => expect(store.articles()).toEqual([BREAD]));
+    expect(store.known()).toEqual([BREAD, MILK]);
+  });
+
+  it('should not let a late answer cover a newer read, and ask once more', async () => {
+    api.on(ARTICLES, { body: [MILK] }, { body: [{ ...MILK, name: 'Lait cru' }] });
+    const store = create();
+    await vi.waitFor(() => expect(store.loaded()).toBe(true));
+    const sentFrom = store.find('a1');
+    store.reload();
+    TestBed.tick();
+    await vi.waitFor(() => expect(store.find('a1')?.name).toBe('Lait cru'));
+
+    store.put({ ...MILK, name: 'Lait entier' } as Article, sentFrom);
+
+    expect(store.find('a1')?.name).toBe('Lait cru');
+    TestBed.tick();
+    await vi.waitFor(() => expect(api.routes()).toHaveLength(3));
+  });
+
+  it('should apply an answer over the article it was sent from', async () => {
+    const store = create();
+    await vi.waitFor(() => expect(store.loaded()).toBe(true));
+
+    store.put({ ...MILK, aisle: 'drinks' } as Article, store.find('a1'));
+
+    expect(store.find('a1')?.aisle).toBe('drinks');
   });
 });

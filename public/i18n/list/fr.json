@@ -103,7 +103,8 @@
     "confirm": "Ajouter à la liste",
     "back": "Retour aux suggestions",
     "done": "Ajouté au rayon {{aisle}}, et rangé là pour les prochaines fois.",
-    "again": "Ajouter un autre article"
+    "again": "Ajouter un autre article",
+    "correct": "Corriger le nom ou le rayon"
   },
   "aisles": {
     "backToList": "Retour à la liste",
@@ -159,5 +160,36 @@
     "note": "Pour : {{names}}",
     "missing": "{{name}} : il manque {{items}}",
     "missingCount": "{{name}} : il manque {{count}} ingrédients"
+  },
+  "articles": {
+    "title": "Vos articles",
+    "back": "Retour au compte",
+    "text": "Ceux que Listo vous propose quand vous ajoutez à la liste. Touchez-en un pour le corriger.",
+    "search": "Chercher un article",
+    "clear": "Effacer",
+    "loading": "Chargement de vos articles…",
+    "empty": "Aucun article pour l’instant.",
+    "emptyHint": "Ils arrivent ici la première fois que vous les ajoutez à la liste.",
+    "none": "Aucun article à ce nom.",
+    "noneHint": "Il rejoindra vos articles la première fois que vous l’ajouterez à la liste.",
+    "saved": "{{name}} est enregistré",
+    "forgotten": "{{name}} ne sera plus proposé"
+  },
+  "article": {
+    "title": "Modifier l’article",
+    "close": "Fermer",
+    "clear": "Effacer",
+    "name": "Nom de l’article",
+    "aisle": "Rayon",
+    "shared": "Le changement vaut aussi pour vos listes et vos recettes.",
+    "exists": "Un autre article porte déjà ce nom.",
+    "gone": "Cet article a été supprimé par un autre membre du foyer.",
+    "refused": "Le changement n’a pas pu être enregistré.",
+    "save": "Enregistrer",
+    "remove": "Supprimer l’article",
+    "removeTitle": "Supprimer « {{name}} » ?",
+    "removeText": "Listo ne le proposera plus, pour tout le foyer. Il reste là où il est déjà : sur vos listes et dans vos recettes.",
+    "confirm": "Supprimer",
+    "cancel": "Annuler"
   }
 }

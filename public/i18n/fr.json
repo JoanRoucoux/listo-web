@@ -20,7 +20,8 @@
     "recipe": "Recette",
     "newRecipe": "Nouvelle recette",
     "editRecipe": "Modifier la recette",
-    "cooking": "Cuisine"
+    "cooking": "Cuisine",
+    "articles": "Vos articles"
   },
   "notFound": {
     "title": "Page introuvable",

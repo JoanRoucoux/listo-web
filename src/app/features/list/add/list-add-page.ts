@@ -9,7 +9,7 @@ import { UiInput } from '@joanroucoux/listo-ui/input';
 import { UiTag } from '@joanroucoux/listo-ui/tag';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 
-import type { ListItem } from '@core/api-client/listoAPI.schemas';
+import type { Article, ListItem } from '@core/api-client/listoAPI.schemas';
 import { aisleName, aisleTone } from '@core/catalogue/aisle-tones';
 import { newArticleName, tidyName } from '@core/catalogue/article-search';
 import { formatQuantity } from '@core/catalogue/quantity-format';
@@ -20,6 +20,7 @@ import { RECIPES_PATHS } from '@features/recipes/contract/recipes-paths';
 
 import { HeadingFocus } from '@shared/heading-focus/heading-focus';
 
+import { ListArticleDialog } from '../article-dialog/list-article-dialog';
 import { LIST_PATHS } from '../contract/list-paths';
 import { ListEditDialog } from '../edit-dialog/list-edit-dialog';
 import { ListFeedback } from '../feedback/list-feedback';
@@ -35,6 +36,7 @@ type Confirmation = { tone: AisleTone; aisle: string; label: string };
   selector: 'app-list-add-page',
   imports: [
     HeadingFocus,
+    ListArticleDialog,
     ListEditDialog,
     ListFeedback,
     ListNewArticle,
@@ -72,6 +74,7 @@ export class ListAddPage {
   protected readonly added = signal<ReadonlyMap<string, number>>(new Map());
   protected readonly editing = signal<ListItem | undefined>(undefined);
   protected readonly announced = signal('');
+  protected readonly correcting = signal<Article | undefined>(undefined);
 
   protected readonly typed = computed(() => this.query().trim());
   protected readonly name = computed(() => tidyName(this.query()));
@@ -116,6 +119,31 @@ export class ListAddPage {
         const { activeElement, body } = this.#element.nativeElement.ownerDocument;
         if (activeElement === body) {
           this.#focusField();
+        }
+      },
+      { injector: this.#injector },
+    );
+  }
+
+  protected corrected({ id, name }: Article): void {
+    this.announced.set(this.#translocoService.translate('list.articles.saved', { name }));
+    if (!this.matches().some(({ article }) => article.id === id)) {
+      this.type(name);
+    }
+  }
+
+  protected forgotten({ name }: Article): void {
+    this.#feedback.articleForgotten(name);
+  }
+
+  protected closeCorrection(articleId: string): void {
+    this.correcting.set(undefined);
+    afterNextRender(
+      () => {
+        const host = this.#element.nativeElement;
+        const { activeElement, body } = host.ownerDocument;
+        if (activeElement === body) {
+          (host.querySelector<HTMLElement>(`[data-article="${articleId}"]`) ?? host.querySelector('input')!).focus();
         }
       },
       { injector: this.#injector },
