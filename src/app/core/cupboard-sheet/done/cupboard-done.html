@@ -2,10 +2,16 @@
   <span
     class="slap h-auto! min-h-(--control) max-w-full py-1 wrap-anywhere whitespace-normal!"
     ui-recipe-pill
+    [attr.aria-hidden]="articles() || null"
     [left]="count()"
     [name]="name()"
     [total]="count()"
   ></span>
+  @if (articles()) {
+    <span class="sr-only">{{
+      (count() === 1 ? 'cupboard.doneArticle' : 'cupboard.doneArticles') | transloco: { name: name(), count: count() }
+    }}</span>
+  }
   <p appHeadingFocus class="type-body mt-4">
     @for (part of parts(); track part.key) {
       {{ part.key | transloco: { count: part.count } }}{{ $last ? '.' : ',' }}

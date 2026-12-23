@@ -70,4 +70,20 @@ describe('FreshStickers', () => {
 
     expect(screen.queryByText('Nouvel autocollant')).not.toBeInTheDocument();
   });
+
+  it('should show every sticker of the same instant under one title, with one way to the notebook', async () => {
+    notebook.set({
+      streak: 0,
+      weekListDone: false,
+      weekMenuDone: false,
+      stickers: [sticker('first-list', AT), sticker('express', AT), sticker('together', AT)],
+    });
+
+    await open(AT);
+
+    expect(await screen.findAllByRole('listitem')).toHaveLength(3);
+    expect(screen.getAllByText('Nouveaux autocollants')).toHaveLength(1);
+    expect(screen.queryByText('Nouvel autocollant')).not.toBeInTheDocument();
+    expect(screen.getAllByRole('link', { name: 'Voir le carnet' })).toHaveLength(1);
+  });
 });

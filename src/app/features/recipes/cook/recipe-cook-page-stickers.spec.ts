@@ -47,4 +47,28 @@ describe('RecipeCookPage, the stickers', () => {
     expect(api.routes()).not.toContain(NOTEBOOK);
     expect(screen.queryByText('Nouvel autocollant')).not.toBeInTheDocument();
   });
+
+  it('should not take an earlier cooking for one still waiting for the network', async () => {
+    const before = '2026-12-01T10:00:00Z';
+    await open({ recipes: [{ ...CURRY, lastCookedAt: before }] });
+    api.on(COOK, 'offline');
+    api.on(NOTEBOOK, { body: BOOK });
+
+    await finish();
+    await vi.waitFor(() => expect(api.routes()).toContain(COOK));
+
+    expect(api.routes()).not.toContain(NOTEBOOK);
+    expect(screen.queryByText('Premier import')).not.toBeInTheDocument();
+  });
+
+  it('should read the notebook once for one cooking', async () => {
+    await open();
+    api.on(COOK, { body: { ...CURRY, cookedCount: 4, lastCookedAt: AT } });
+    api.on(NOTEBOOK, { body: BOOK });
+
+    await finish();
+    await screen.findByText('Nouvel autocollant');
+
+    expect(api.routes().filter((route) => route === NOTEBOOK)).toHaveLength(1);
+  });
 });

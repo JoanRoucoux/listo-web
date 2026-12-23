@@ -24,6 +24,7 @@ export const storeShelf = <Name extends 'past' | 'usual'>(
   const storage = inject(DeviceStorage);
   const values = signal<Record<string, Kept[Name][string]>>({});
   const failed = signal(false);
+  const applied = new Map<string, number>();
   let restored = false;
   let latest = 0;
 
@@ -46,7 +47,8 @@ export const storeShelf = <Name extends 'past' | 'usual'>(
     }
     try {
       const answered = await firstValueFrom(fetch(storeId));
-      if (turn === latest) {
+      if (turn > (applied.get(storeId) ?? 0)) {
+        applied.set(storeId, turn);
         values.update((known) => ({ ...known, [storeId]: answered }));
         if (member) {
           void storage.write(member, name, values() as Kept[Name]);

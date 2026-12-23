@@ -13,7 +13,7 @@ import {
   signal,
   untracked,
 } from '@angular/core';
-import { toSignal } from '@angular/core/rxjs-interop';
+import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 
 import { UiAlert } from '@joanroucoux/listo-ui/alert';
@@ -22,6 +22,7 @@ import { UiCard } from '@joanroucoux/listo-ui/card';
 import { UiEmpty } from '@joanroucoux/listo-ui/empty';
 import { UiTag } from '@joanroucoux/listo-ui/tag';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
+import { fromEvent, merge, take } from 'rxjs';
 
 import { CatalogueStore } from '@core/catalogue/catalogue-store';
 import { MenuCupboard } from '@core/cupboard-sheet/menu/menu-cupboard';
@@ -60,6 +61,9 @@ import { MenuSlot } from './slot/menu-slot';
 import { MenuStreak } from './streak/menu-streak';
 import { MenuWeekNav } from './week-nav/menu-week-nav';
 import { MenuWeeksDialog } from './weeks-dialog/menu-weeks-dialog';
+
+const NOTEBOOK_WAIT_MS = 300;
+const TOUCHES = ['pointerdown', 'touchstart', 'wheel', 'keydown'];
 
 @Component({
   selector: 'app-menu-page',
@@ -213,12 +217,21 @@ export class MenuPage {
   protected readonly said = signal('');
 
   protected readonly arrived = signal(false);
-  readonly #settled = computed(
-    () => this.meals() !== undefined && (this.#recipes.loaded() || this.#recipes.failed()) && this.#notebook.settled(),
-  );
+  readonly #loaded = computed(() => this.meals() !== undefined && (this.#recipes.loaded() || this.#recipes.failed()));
+  readonly #waited = signal(false);
+  readonly #settled = computed(() => this.#loaded() && (this.#notebook.settled() || this.#waited()));
 
   constructor() {
     followSession();
+    merge(...TOUCHES.map((type) => fromEvent(this.#document, type, { capture: true, passive: true })))
+      .pipe(take(1), takeUntilDestroyed())
+      .subscribe(() => this.arrived.set(true));
+    effect((onCleanup) => {
+      if (this.#loaded()) {
+        const timer = setTimeout(() => this.#waited.set(true), NOTEBOOK_WAIT_MS);
+        onCleanup(() => clearTimeout(timer));
+      }
+    });
     effect(() => {
       const week = this.week();
       untracked(() => {

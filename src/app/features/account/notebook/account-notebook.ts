@@ -28,7 +28,7 @@ export class AccountNotebook {
     const count = knownStickers(notebook.stickers).filter(({ earnedAt }) => earnedAt).length;
     const { streak } = notebook;
     return {
-      label: `account.notebook.${count === 1 ? 'oneSticker' : 'stickers'}`,
+      label: `account.notebook.${count < 2 ? 'oneSticker' : 'stickers'}`,
       hint: `account.notebook.${streak === 0 ? 'noStreak' : streak === 1 ? 'oneWeek' : 'weeks'}`,
       count,
       streak,

@@ -174,6 +174,9 @@ Before considering a change done, run the same pipeline as CI: `format:check`, `
 
 ## Gotchas
 
+- French punctuation in `public/i18n` takes a narrow no-break space before `: ; ! ?`. Testing Library does not fold it in an accessible name: match `\u202f` in `name`, and a plain space in `getByText`.
+- `ui-recipe-pill` says "ingrédients" to a screen reader whatever it counts: `cupboard-done` hides the pill and says its own words when the lines are not ingredients.
+- The menu brings today into view once, waits 300 ms at most for the notebook, whose streak sits above the week, and gives up as soon as the member touches, scrolls or types.
 - A class with both a constructor and a signal query gets a function in its compiled metadata that no test calls, which breaks the 100 % function coverage: the recipe pages reach their editor through `LeaveGate` instead of `viewChild`.
 - `foldName` (`core/catalogue/article-search.ts`) folds as `listo-api` does, and both decide whether two names are the same article: change them together.
 - `ui-item-row` flips its own `checked` model on a click: a row to take leaves the sections as soon as it is tapped, so it is never bound. A row that stays would have to bind `[checked]`, or refuse to be unchecked, as the usual articles do with `appListStaysChecked`.

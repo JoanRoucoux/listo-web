@@ -116,4 +116,13 @@ describe('NotebookPage', () => {
 
     expect(await screen.findByText(/le carnet s’affichera dès que le réseau reviendra/)).toBeInTheDocument();
   });
+
+  it('should count no earned sticker in the singular', async () => {
+    const first = EARNED['first-list'];
+    delete EARNED['first-list'];
+    await open((next) => next.on(NOTEBOOK, { body: book() }));
+    EARNED['first-list'] = first;
+
+    expect(await screen.findByText('0 autocollant sur 24')).toBeInTheDocument();
+  });
 });

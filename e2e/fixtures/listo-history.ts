@@ -75,6 +75,13 @@ export const answerHistory = (state: HistoryState, route: Route, key: string): P
   if (!listId) {
     return undefined;
   }
+  if (listId.length < 32 && !state.recaps[listId]) {
+    return route.fulfill({
+      status: 400,
+      contentType: 'application/problem+json',
+      body: JSON.stringify({ status: 400 }),
+    });
+  }
   const recap = state.recaps[listId];
   return recap
     ? route.fulfill({ json: recap })

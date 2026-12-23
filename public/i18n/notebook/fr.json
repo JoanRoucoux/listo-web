@@ -2,7 +2,7 @@
   "title": "Carnet du foyer",
   "back": "Retour au compte",
   "count": "{{earned}} autocollants sur {{total}}",
-  "countOne": "1 autocollant sur {{total}}",
+  "countOne": "{{earned}} autocollant sur {{total}}",
   "streakOne": "semaine bouclée",
   "streakMany": "semaines bouclées d’affilée",
   "streakNone": "Une liste terminée et un menu cuisiné la même semaine lancent votre série.",
@@ -11,7 +11,7 @@
   "locked": "{{name}} (à débloquer)",
   "close": "Fermer",
   "unreachable": "Listo ne répond pas. Réessayez dans un instant.",
-  "offline": "Hors connexion : le carnet s’affichera dès que le réseau reviendra.",
+  "offline": "Hors connexion : le carnet s’affichera dès que le réseau reviendra.",
   "retry": "Réessayer",
   "fresh": "Nouvel autocollant",
   "see": "Voir le carnet",
@@ -30,8 +30,8 @@
     },
     "nothing-forgotten": {
       "name": "Zéro oubli",
-      "done": "Une liste d’au moins 5 articles a été terminée sans aucun article reporté deux fois de suite.",
-      "todo": "Terminez une liste d’au moins 5 articles sans reporter deux fois de suite le même article.",
+      "done": "Une liste d’au moins 5 articles pris a été terminée sans aucun article reporté deux fois de suite.",
+      "todo": "Prenez au moins 5 articles et terminez sans reporter deux fois de suite le même article.",
       "note": "Sans report répété"
     },
     "ten-cooked": {
@@ -84,8 +84,8 @@
     },
     "clever-cupboard": {
       "name": "Placard malin",
-      "done": "Dix articles déjà au placard ont été décochés avant les courses.",
-      "todo": "Décochez dix articles que vous avez déjà en vérifiant le placard.",
+      "done": "Dix articles sont restés décochés en vérifiant le placard.",
+      "todo": "Laissez dix articles décochés en vérifiant le placard.",
       "note": "{{progress}} sur {{goal}} décochés"
     },
     "something-new": {
@@ -102,9 +102,9 @@
     },
     "express": {
       "name": "Express",
-      "done": "Des courses d’au moins 5 articles ont pris moins de 20 minutes.",
-      "todo": "Faites des courses d’au moins 5 articles en moins de 20 minutes.",
-      "note": "Moins de 20 min"
+      "done": "Des courses d’au moins 5 articles pris ont duré entre 5 et 20 minutes.",
+      "todo": "Prenez au moins 5 articles et terminez vos courses entre 5 et 20 minutes.",
+      "note": "Entre 5 et 20 min"
     },
     "ten-weeks": {
       "name": "10 semaines",
@@ -161,5 +161,6 @@
       "note": "{{progress}} sur {{goal}} à plusieurs"
     }
   },
-  "list": "Autocollants"
+  "list": "Autocollants",
+  "freshMany": "Nouveaux autocollants"
 }

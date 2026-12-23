@@ -1,4 +1,4 @@
-import { Component, ElementRef, Injector, afterNextRender, computed, inject, signal } from '@angular/core';
+import { Component, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 
 import { UiAlert } from '@joanroucoux/listo-ui/alert';
@@ -28,8 +28,6 @@ import { NotebookSheet } from './sheet/notebook-sheet';
 export class NotebookPage {
   #store = inject(NotebookStore);
   #translocoService = inject(TranslocoService);
-  #element = inject<ElementRef<HTMLElement>>(ElementRef);
-  #injector = inject(Injector);
   #today = inject(Today).day;
 
   protected readonly accountPath = ACCOUNT_PATHS.home;
@@ -63,7 +61,7 @@ export class NotebookPage {
     const stickers = this.stickers()!;
     const earned = stickers.filter((sticker) => sticker.earned).length;
     return {
-      key: earned === 1 ? 'notebook.countOne' : 'notebook.count',
+      key: earned < 2 ? 'notebook.countOne' : 'notebook.count',
       params: { earned, total: stickers.length },
     };
   });
@@ -77,14 +75,6 @@ export class NotebookPage {
 
   protected reload(): void {
     this.#store.load();
-  }
-
-  protected closeSheet(): void {
-    const code = this.chosen();
-    this.chosen.set(undefined);
-    afterNextRender(() => this.#element.nativeElement.querySelector<HTMLElement>(`[data-sticker="${code}"]`)!.focus(), {
-      injector: this.#injector,
-    });
   }
 
   #translate(key: string, params?: object): string {

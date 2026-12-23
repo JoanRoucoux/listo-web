@@ -63,11 +63,13 @@ export class NotebookStore {
   }
 
   #follow(ready: boolean, member: string | undefined, doubted: boolean): void {
-    if (!ready || (this.#member && this.#member !== member)) {
-      this.#clear();
-    }
     if (!ready) {
+      this.#wanted = false;
+      this.#clear();
       return;
+    }
+    if (this.#member && this.#member !== member) {
+      this.#clear();
     }
     if (!this.#member && member) {
       this.#member = member;
@@ -128,7 +130,6 @@ export class NotebookStore {
   #clear(): void {
     this.#generation += 1;
     this.#member = undefined;
-    this.#wanted = false;
     this.#running = false;
     this.#again = false;
     this.#notebook.set(undefined);

@@ -43,7 +43,7 @@ test('reaches the notebook from the account and explains a sticker', async ({ pa
   await sticker.tap();
 
   const sheet = page.getByRole('dialog', { name: 'Express (à débloquer)' });
-  await expect(sheet).toContainText('moins de 20 minutes');
+  await expect(sheet).toContainText('entre 5 et 20 minutes');
   await checkScreen(page);
   await sheet.getByRole('button', { name: 'Fermer' }).last().tap();
   await expect(sticker).toBeFocused();

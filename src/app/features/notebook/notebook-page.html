@@ -34,7 +34,6 @@
           type="button"
           ui-sticker-badge
           [aisle]="sticker.aisle"
-          [attr.data-sticker]="sticker.code"
           [caption]="sticker.caption"
           [earned]="sticker.earned"
           [shape]="sticker.shape"
@@ -55,5 +54,5 @@
 }
 
 @if (sheet(); as sticker) {
-  <app-notebook-sheet [sticker]="sticker" (closed)="closeSheet()" />
+  <app-notebook-sheet [sticker]="sticker" (closed)="chosen.set(undefined)" />
 }

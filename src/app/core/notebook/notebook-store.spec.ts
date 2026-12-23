@@ -12,7 +12,7 @@ import { DeviceOwner } from '@core/storage/device-owner';
 import { DeviceStorage } from '@core/storage/device-storage';
 import { type Disk, memoryDisk } from '@core/storage/memory-storage-harness';
 
-import { ALEX } from '@shared/testing/list-fixtures';
+import { ALEX, SAM } from '@shared/testing/list-fixtures';
 
 import { NotebookStore } from './notebook-store';
 
@@ -197,5 +197,36 @@ describe('NotebookStore', () => {
     expect(store.notebook()).toBeUndefined();
     await heard('menu-changed');
     expect(getNotebook).toHaveBeenCalledTimes(2);
+  });
+
+  it('should read the notebook of the member who takes over on an open page', async () => {
+    const store = await open();
+    store.load();
+    await settle();
+    const next = new Subject<Notebook>();
+    getNotebook.mockReturnValue(next);
+
+    TestBed.inject(DeviceOwner).id.set(SAM.id);
+    await settle();
+
+    expect(store.notebook()).toBeUndefined();
+    expect(getNotebook).toHaveBeenCalledTimes(2);
+    next.next(notebook(8));
+    next.complete();
+    await settle();
+    expect(store.notebook()?.streak).toBe(8);
+  });
+
+  it('should fail, and so offer to try again, when the member who takes over gets no answer', async () => {
+    const store = await open();
+    store.load();
+    await settle();
+    getNotebook.mockReturnValue(throwError(() => new Error('down')));
+
+    TestBed.inject(DeviceOwner).id.set(SAM.id);
+    await settle();
+
+    expect(store.notebook()).toBeUndefined();
+    expect(store.failed()).toBe(true);
   });
 });

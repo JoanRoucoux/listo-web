@@ -1,4 +1,5 @@
 import { TestBed } from '@angular/core/testing';
+import { Router } from '@angular/router';
 
 import { screen, within } from '@testing-library/angular';
 import userEvent from '@testing-library/user-event';
@@ -84,6 +85,17 @@ describe('ListPage, finishing and starting', () => {
 
       expect(within(archived).getByRole('link', { name: 'Voir le récap' })).toHaveAttribute('href', '/past-lists/l1');
       expect(within(archived).queryByRole('button', { name: /Annuler/ })).not.toBeInTheDocument();
+    });
+
+    it('should open the recap as that of a list just finished', async () => {
+      await open((next) => next.on('POST /api/list/completion', { body: shoppingList([], { id: 'l2', revision: 0 }) }));
+      await click('Terminer et archiver');
+      const archived = await screen.findByRole('dialog', { name: 'Liste archivée' });
+      const navigate = vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
+
+      await userEvent.click(within(archived).getByRole('link', { name: 'Voir le récap' }));
+
+      expect(navigate.mock.calls[0]![1]).toMatchObject({ state: { finished: true } });
     });
 
     it('should lead to the past lists and the menu while the list is prepared', async () => {

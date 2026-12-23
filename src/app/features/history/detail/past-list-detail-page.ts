@@ -11,6 +11,7 @@ import { TranslocoPipe } from '@jsverse/transloco';
 
 import { aisleTone, orderedAisles } from '@core/catalogue/aisle-tones';
 import { FreshStickers } from '@core/notebook/fresh-stickers/fresh-stickers';
+import { UpdateHoldDirective } from '@core/pwa/update-hold-directive';
 import { followSession } from '@core/session/follow-session';
 
 import { LIST_PATHS } from '@features/list/contract/list-paths';
@@ -21,11 +22,24 @@ import { HISTORY_PATHS } from '../contract/history-paths';
 import { timeLabel } from '../past-format';
 import { PastListDetailStore } from './past-list-detail-store';
 
+const ITEMS_FOR_A_RECORD = 5;
+
 type Visit = { [HISTORY_PATHS.finishedState]?: boolean; [HISTORY_PATHS.fromListsState]?: boolean } | null;
 
 @Component({
   selector: 'app-past-list-detail-page',
-  imports: [FreshStickers, HeadingFocus, RouterLink, TranslocoPipe, UiAlert, UiButton, UiCard, UiIconButton, UiTag],
+  imports: [
+    FreshStickers,
+    HeadingFocus,
+    RouterLink,
+    TranslocoPipe,
+    UiAlert,
+    UiButton,
+    UiCard,
+    UiIconButton,
+    UiTag,
+    UpdateHoldDirective,
+  ],
   providers: [PastListDetailStore],
   templateUrl: './past-list-detail-page.html',
   host: { class: 'mx-auto block max-w-(--column) pb-10' },
@@ -50,14 +64,14 @@ export class PastListDetailPage {
     }
     const { items, carried, completeRecipes, minutes, recordMinutes, finishedAt } = recap;
     const order = orderedAisles([]);
+    const eligible = items.length >= ITEMS_FOR_A_RECORD;
     const fact = (count: number, one: string, many: string): { count: number; key: string }[] =>
       count ? [{ count, key: `history.recap.${count === 1 ? one : many}` }] : [];
     return {
       finishedAt,
-      title: `history.recap.${carried === 0 && items.length ? 'allTaken' : 'done'}`,
       time: minutes === undefined ? undefined : timeLabel(minutes),
-      record: recordMinutes === undefined ? undefined : timeLabel(recordMinutes),
-      beaten: minutes !== undefined && minutes === recordMinutes,
+      record: eligible && recordMinutes !== undefined ? timeLabel(recordMinutes) : undefined,
+      beaten: minutes === recordMinutes,
       facts: [
         ...fact(items.length, 'oneArticle', 'articles'),
         ...fact(carried, 'oneCarried', 'carried'),
@@ -81,7 +95,9 @@ export class PastListDetailPage {
 
   constructor() {
     followSession();
-    if (this.finished) {
+    if (!this.finished) {
+      this.#store.loadNotebook();
+    } else {
       afterNextRender(() => {
         const visit = { ...(this.#location.getState() as object) } as Exclude<Visit, null>;
         delete visit[HISTORY_PATHS.finishedState];

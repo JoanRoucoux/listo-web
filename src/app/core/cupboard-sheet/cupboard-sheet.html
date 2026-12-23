@@ -5,7 +5,13 @@
   (closed)="closed.emit()"
 >
   @if (done()) {
-    <app-cupboard-done [count]="count()" [name]="title()" [parts]="summary()" [tail]="tail()" />
+    <app-cupboard-done
+      [articles]="!recipes().length"
+      [count]="count()"
+      [name]="title()"
+      [parts]="summary()"
+      [tail]="tail()"
+    />
   } @else {
     <div [attr.inert]="held() ? '' : null">
       <p class="type-meta text-(--muted)">{{ 'cupboard.eyebrow' | transloco }}</p>

@@ -166,4 +166,34 @@ describe('storeShelf', () => {
     expect(fetch).not.toHaveBeenCalled();
     expect(shelf.value()).toBeUndefined();
   });
+
+  it('should not let what was kept cover a newer answer', async () => {
+    await disk.open().storage.write(ALEX.id, 'usual', { s1: [EGGS] });
+    TestBed.inject(DeviceOwner).id.set(undefined);
+    const shelf = await open();
+    expect(shelf.value()).toEqual([MILK]);
+    fetch.mockReturnValue(new Subject<Article[]>());
+
+    TestBed.inject(DeviceOwner).id.set(ALEX.id);
+    await settle();
+
+    expect(shelf.value()).toEqual([MILK]);
+  });
+
+  it('should keep an earlier answer when the read started after it fails', async () => {
+    const first = new Subject<Article[]>();
+    const second = new Subject<Article[]>();
+    fetch.mockReturnValueOnce(first).mockReturnValueOnce(second);
+    const shelf = await open();
+    shelf.reload();
+    await settle();
+
+    first.next([MILK]);
+    first.complete();
+    await settle();
+    second.error(new Error('late'));
+    await settle();
+
+    expect(shelf.value()).toEqual([MILK]);
+  });
 });

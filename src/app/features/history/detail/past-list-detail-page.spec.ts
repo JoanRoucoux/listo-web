@@ -7,6 +7,8 @@ import userEvent from '@testing-library/user-event';
 import { vi } from 'vitest';
 
 import type { ListRecap, Notebook, Sticker } from '@core/api-client/listoAPI.schemas';
+import { UpdateHold } from '@core/pwa/update-hold';
+import { SessionStore } from '@core/session/session-store';
 import { DeviceOwner } from '@core/storage/device-owner';
 
 import { type HistoryScreen, openHistory } from '../history-page-harness';
@@ -64,9 +66,9 @@ describe('PastListDetailPage', () => {
   it('should tell the time, the record, the facts, the items and the streak, without naming anyone', async () => {
     await open(recap());
 
-    expect(await screen.findByRole('heading', { level: 1, name: 'Courses terminées !' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { level: 1, name: 'Courses terminées\u202f!' })).toBeInTheDocument();
     expect(screen.getByText('24 min')).toBeInTheDocument();
-    expect(screen.getByText('Record du foyer : 21 min')).toBeInTheDocument();
+    expect(screen.queryByText(/record/i)).not.toBeInTheDocument();
     const facts = within(screen.getByRole('list', { name: 'En bref' })).getAllByRole('listitem');
     expect(
       facts.map((fact) => [...fact.querySelectorAll('span')].map((part) => part.textContent!.trim()).join(' ')),
@@ -78,25 +80,46 @@ describe('PastListDetailPage', () => {
     expect(screen.queryByText(/Sam|Alex/)).not.toBeInTheDocument();
   });
 
-  it('should cheer for everything taken and show only the facts above zero', async () => {
+  it('should keep the same title with nothing carried and show only the facts above zero', async () => {
     await open(recap({ carried: 0, completeRecipes: 0, minutes: undefined, recordMinutes: undefined }), {
       book: notebook({ streak: 0, stickers: [] }),
     });
 
-    expect(await screen.findByRole('heading', { level: 1, name: 'Tout est pris !' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { level: 1, name: 'Courses terminées\u202f!' })).toBeInTheDocument();
     expect(screen.queryByText(/Courses faites en|Record du foyer|Série/)).not.toBeInTheDocument();
     expect(screen.queryByText(/report|recette/)).not.toBeInTheDocument();
   });
 
+  it.each([
+    [5, 24, 'Record du foyer : 21 min'],
+    [5, 19, 'Record du foyer : 21 min'],
+    [5, 21, 'C’est le record du foyer !'],
+  ])('should word the record of %i items taken in %i minutes', async (count, minutes, line) => {
+    const items = Array.from({ length: count }, (_, index) => ({ ...recap().items[0]!, articleId: `a${index}` }));
+    await open(recap({ items, minutes }));
+
+    expect(await screen.findByText(line)).toBeInTheDocument();
+    expect(screen.getAllByText(/record/i)).toHaveLength(1);
+  });
+
+  it.each([21, 7])('should say nothing of the record on a list of 4 items taken in %i minutes', async (minutes) => {
+    const items = Array.from({ length: 4 }, (_, index) => ({ ...recap().items[0]!, articleId: `a${index}` }));
+    await open(recap({ items, minutes }));
+
+    expect(await screen.findByText(`${minutes} min`)).toBeInTheDocument();
+    expect(screen.queryByText(/record/i)).not.toBeInTheDocument();
+  });
+
   it('should speak of one of each and of a record just set', async () => {
-    await open(recap({ carried: 1, completeRecipes: 1, minutes: 21, items: [recap().items[0]!] }), {
+    const items = Array.from({ length: 5 }, (_, index) => ({ ...recap().items[0]!, articleId: `a${index}` }));
+    await open(recap({ carried: 1, completeRecipes: 1, minutes: 21, items }), {
       book: notebook({ streak: 1, weekMenuDone: true }),
     });
 
     const facts = within(await screen.findByRole('list', { name: 'En bref' })).getAllByRole('listitem');
     expect(
       facts.map((fact) => [...fact.querySelectorAll('span')].map((part) => part.textContent!.trim()).join(' ')),
-    ).toEqual(['1 article', '1 reporté', '1 recette complète']);
+    ).toEqual(['5 articles', '1 reporté', '1 recette complète']);
     expect(screen.getByText('C’est le record du foyer !')).toBeInTheDocument();
     expect(await screen.findByText('Série : 1 semaine')).toBeInTheDocument();
     expect(screen.getByText('La semaine est bouclée.')).toBeInTheDocument();
@@ -117,14 +140,14 @@ describe('PastListDetailPage', () => {
   it('should show neither a title of items nor a sticker when nothing was taken', async () => {
     await open(recap({ items: [] }));
 
-    expect(await screen.findByRole('heading', { level: 1, name: 'Courses terminées !' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { level: 1, name: 'Courses terminées\u202f!' })).toBeInTheDocument();
     expect(screen.queryByRole('heading', { name: 'Ensemble' })).not.toBeInTheDocument();
   });
 
   it('should show no fact when there is none above zero', async () => {
     await open(recap({ items: [], carried: 0, completeRecipes: 0 }));
 
-    expect(await screen.findByRole('heading', { level: 1, name: 'Courses terminées !' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { level: 1, name: 'Courses terminées\u202f!' })).toBeInTheDocument();
     expect(screen.queryByRole('list', { name: 'En bref' })).not.toBeInTheDocument();
   });
 
@@ -137,7 +160,7 @@ describe('PastListDetailPage', () => {
     api.on(RECAP, { body: recap() });
 
     streams.last().open();
-    expect(await screen.findByRole('heading', { level: 1, name: 'Courses terminées !' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { level: 1, name: 'Courses terminées\u202f!' })).toBeInTheDocument();
     const reads = (): number => api.routes().filter((route) => route === RECAP).length;
     const before = reads();
     streams.last().open();
@@ -221,7 +244,7 @@ describe('PastListDetailPage', () => {
 
     await userEvent.click(screen.getByRole('button', { name: 'Réessayer' }));
 
-    expect(await screen.findByRole('heading', { level: 1, name: 'Courses terminées !' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { level: 1, name: 'Courses terminées\u202f!' })).toBeInTheDocument();
   });
 
   it.each([
@@ -240,5 +263,51 @@ describe('PastListDetailPage', () => {
     await userEvent.click(await screen.findByRole('button', { name: 'Fermer' }));
 
     await vi.waitFor(() => expect(router.url).toBe(path));
+  });
+
+  it('should read the notebook once for one finish', async () => {
+    const { api } = await open(recap(), { state: { finished: true } });
+    await screen.findByText('Nouvel autocollant');
+
+    expect(api.routes().filter((route) => route === NOTEBOOK)).toHaveLength(1);
+  });
+
+  it('should hold the update while the list just finished is on screen, and only then', async () => {
+    const { router } = await open(recap(), { state: { finished: true } });
+    await screen.findByText('Nouvel autocollant');
+    expect(TestBed.inject(UpdateHold).held()).toBe(true);
+
+    await router.navigateByUrl('/');
+    await router.navigateByUrl('/past-lists/p1');
+    await screen.findByText('Série : 5 semaines');
+
+    expect(TestBed.inject(UpdateHold).held()).toBe(false);
+  });
+
+  it('should treat a malformed link as a recap that does not exist', async () => {
+    await openHistory({
+      url: '/past-lists/p1',
+      before: (api) => api.on(RECAP, { status: 400, body: { status: 400 } }),
+    });
+
+    expect(await screen.findByRole('heading', { name: 'Ce récap n’existe pas.' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Réessayer' })).not.toBeInTheDocument();
+  });
+
+  it('should speak of the network on a start without it, and ask for the session again on retry', async () => {
+    online(false);
+    const { router } = await openHistory({ url: '/past-lists', before: (next) => next.on(RECAP, { body: recap() }) });
+    TestBed.inject(DeviceOwner).doubted.set(true);
+    await router.navigateByUrl('/past-lists/p1');
+    const session = TestBed.inject(SessionStore);
+    const again = vi.fn();
+    Object.assign(session, { reload: again });
+
+    expect(
+      await screen.findByText('Hors connexion : le récap s’affichera dès que le réseau reviendra.'),
+    ).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Réessayer' }));
+
+    expect(again).toHaveBeenCalled();
   });
 });

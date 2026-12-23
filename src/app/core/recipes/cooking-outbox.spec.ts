@@ -378,4 +378,17 @@ describe('CookingOutbox', () => {
     await vi.waitFor(() => expect(outbox.waiting('curry')).toBe(0));
     expect(outbox.covers('meal-1')).toBe(false);
   });
+
+  it('forgets what was answered once the session ends', async () => {
+    api.on(COOK, { body: { ...COOKED, lastCookedAt: '2026-12-23T18:00:00.5Z' } });
+    const { outbox } = await open();
+    await vi.waitFor(() => expect(TestBed.inject(RecipesStore).loaded()).toBe(true));
+    const mutationId = outbox.add('curry');
+    await vi.waitFor(() => expect(outbox.answeredAt(mutationId)).toBeDefined());
+
+    status.set('signed-out');
+    TestBed.tick();
+
+    expect(outbox.answeredAt(mutationId)).toBeUndefined();
+  });
 });

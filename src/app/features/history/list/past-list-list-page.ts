@@ -93,9 +93,13 @@ export class PastListListPage {
   protected closeSheet(): void {
     const { id } = this.redoing()!;
     this.redoing.set(undefined);
-    afterNextRender(() => this.#element.nativeElement.querySelector<HTMLElement>(`[data-redo="${id}"]`)!.focus(), {
-      injector: this.#injector,
-    });
+    afterNextRender(
+      () => {
+        const host = this.#element.nativeElement;
+        (host.querySelector<HTMLElement>(`[data-redo="${id}"]`) ?? host.querySelector('h1')!).focus();
+      },
+      { injector: this.#injector },
+    );
   }
 
   #translate(key: string, params: object): string {

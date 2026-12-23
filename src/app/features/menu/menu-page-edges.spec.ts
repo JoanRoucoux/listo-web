@@ -234,4 +234,60 @@ describe('MenuPage at its edges', () => {
     release({ body: menu(WEEK) });
     expect(await screen.findAllByRole('region')).toHaveLength(7);
   });
+
+  const holdTheWait = (): (() => void)[] => {
+    const held: (() => void)[] = [];
+    const real = globalThis.setTimeout;
+    vi.spyOn(globalThis, 'setTimeout').mockImplementation(((run: () => void, delay?: number) => {
+      if (delay !== 300) {
+        return real(run, delay);
+      }
+      held.push(run);
+      return 0;
+    }) as typeof setTimeout);
+    return held;
+  };
+
+  const BOOK = { streak: 2, weekListDone: true, weekMenuDone: true, stickers: [] };
+
+  it('waits a moment for the notebook before bringing today into view', async () => {
+    const held = holdTheWait();
+    let release!: (reply: { body: unknown }) => void;
+    await openMenu({ meals: [LUNCH], before: (api) => void (release = api.hold('GET /api/notebook')) });
+    await screen.findByRole('region', { name: 'mercredi 23 décembre' });
+    await waitFor(() => expect(held).not.toHaveLength(0));
+    expect(scrolled).not.toHaveBeenCalled();
+
+    release({ body: BOOK });
+
+    await waitFor(() => expect(scrolled).toHaveBeenCalledTimes(1));
+  });
+
+  it('brings today into view when the notebook is slower than that moment', async () => {
+    const held = holdTheWait();
+    await openMenu({ meals: [LUNCH], before: (api) => void api.hold('GET /api/notebook') });
+    await screen.findByRole('region', { name: 'mercredi 23 décembre' });
+    await waitFor(() => expect(held).not.toHaveLength(0));
+
+    held.forEach((run) => run());
+
+    await waitFor(() => expect(scrolled).toHaveBeenCalledTimes(1));
+  });
+
+  it.each(['pointerdown', 'touchstart', 'wheel', 'keydown'])(
+    'leaves the page where it is once the member has made a %s',
+    async (type) => {
+      const held = holdTheWait();
+      let release!: (reply: { body: unknown }) => void;
+      await openMenu({ meals: [LUNCH], before: (api) => void (release = api.hold('GET /api/notebook')) });
+      await screen.findByRole('region', { name: 'mercredi 23 décembre' });
+
+      document.getElementById('main-content')!.dispatchEvent(new Event(type, { bubbles: true }));
+      held.forEach((run) => run());
+      release({ body: BOOK });
+      await screen.findByText('bouclées d’affilée');
+
+      expect(scrolled).not.toHaveBeenCalled();
+    },
+  );
 });

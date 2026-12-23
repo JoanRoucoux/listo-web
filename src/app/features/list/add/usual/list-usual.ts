@@ -8,11 +8,12 @@ import type { Article } from '@core/api-client/listoAPI.schemas';
 import { aisleName, aisleTone } from '@core/catalogue/aisle-tones';
 import { formatQuantity } from '@core/catalogue/quantity-format';
 
+import { SameRowClick } from '../../same-row/same-row-click';
 import { ListStaysCheckedDirective } from './list-stays-checked-directive';
 
 @Component({
   selector: 'app-list-usual',
-  imports: [ListStaysCheckedDirective, TranslocoPipe, UiCard, UiItemRow],
+  imports: [ListStaysCheckedDirective, SameRowClick, TranslocoPipe, UiCard, UiItemRow],
   templateUrl: './list-usual.html',
   host: { class: 'block' },
 })

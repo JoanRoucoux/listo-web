@@ -4,7 +4,7 @@
     <span class="pointer-fine:hidden">{{ 'list.add.usualTouch' | transloco }}</span>
     <span class="hidden pointer-fine:inline">{{ 'list.add.usualPointer' | transloco }}</span>
   </p>
-  <div padding="none" ui-card>
+  <div appSameRowClick padding="none" ui-card>
     @for (row of rows(); track row.article.id) {
       <button
         appListStaysChecked
@@ -13,6 +13,7 @@
         ui-item-row
         [aisle]="row.tone"
         [aisleName]="row.aisle"
+        [attr.data-row]="row.article.id"
         [checked]="row.added"
         [name]="row.article.name"
         [quantity]="row.quantity"

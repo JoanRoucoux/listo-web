@@ -125,7 +125,7 @@ describe('PastListListPage', () => {
     });
     await vi.waitFor(() => expect(TestBed.inject(ShoppingListStore).list()).toBeDefined());
 
-    await userEvent.click(await screen.findByRole('button', { name: 'Refaire cette liste : Samedi 19 décembre' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Refaire cette liste\u202f: Samedi 19 décembre' }));
     const sheet = await screen.findByRole('dialog', { name: 'Liste du 19 décembre' });
     expect(within(sheet).getByText('Déjà ×1 sur la liste, total ×3')).toBeInTheDocument();
     await userEvent.click(within(sheet).getByRole('button', { name: 'Ajouter 2 articles' }));
@@ -144,12 +144,49 @@ describe('PastListListPage', () => {
 
   it('should come back to the list it was opened from when the sheet closes', async () => {
     await open([SMALL]);
-    const redo = await screen.findByRole('button', { name: 'Refaire cette liste : Samedi 12 décembre' });
+    const redo = await screen.findByRole('button', { name: 'Refaire cette liste\u202f: Samedi 12 décembre' });
     await userEvent.click(redo);
 
     await userEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Fermer' }));
 
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     await vi.waitFor(() => expect(redo).toHaveFocus());
+  });
+
+  it('should give the focus to the title when the list done again is gone once the sheet closes', async () => {
+    const { api, streams } = await open([SMALL]);
+    await userEvent.click(await screen.findByRole('button', { name: 'Refaire cette liste\u202f: Samedi 12 décembre' }));
+    const sheet = await screen.findByRole('dialog');
+    api.on(LISTS, { body: [BIG] });
+    streams.last().open();
+    await screen.findByRole('heading', { name: 'Samedi 19 décembre' });
+
+    await userEvent.click(within(sheet).getByRole('button', { name: 'Fermer' }));
+
+    await vi.waitFor(() => expect(screen.getByRole('heading', { level: 1 })).toHaveFocus());
+  });
+
+  it('should announce what was done again as articles, not as ingredients', async () => {
+    await open([SMALL]);
+    await userEvent.click(await screen.findByRole('button', { name: 'Refaire cette liste\u202f: Samedi 12 décembre' }));
+    const sheet = await screen.findByRole('dialog');
+
+    await userEvent.click(within(sheet).getByRole('button', { name: 'Ajouter 1 article' }));
+
+    expect(await within(sheet).findByText('Liste du 12 décembre, 1 article à prendre')).toBeInTheDocument();
+    expect(within(sheet).getByText('Liste du 12 décembre').closest('[ui-recipe-pill]')).toHaveAttribute(
+      'aria-hidden',
+      'true',
+    );
+  });
+
+  it('should count several articles done again', async () => {
+    await open([BIG]);
+    await userEvent.click(await screen.findByRole('button', { name: 'Refaire cette liste\u202f: Samedi 19 décembre' }));
+    const sheet = await screen.findByRole('dialog');
+
+    await userEvent.click(within(sheet).getByRole('button', { name: 'Ajouter 6 articles' }));
+
+    expect(await within(sheet).findByText('Liste du 19 décembre, 6 articles à prendre')).toBeInTheDocument();
   });
 });

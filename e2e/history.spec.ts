@@ -91,7 +91,7 @@ test('reaches the past lists from the list, reads one again and comes back', asy
   await checkScreen(page);
   await page.getByRole('link', { name: 'Samedi 19 décembre' }).tap();
 
-  await expect(page.getByRole('heading', { level: 1, name: 'Tout est pris !' })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: 'Courses terminées !' })).toBeVisible();
   await expect(page.getByText('Nouvel autocollant')).toHaveCount(0);
   await checkScreen(page);
   await page.getByRole('button', { name: 'Fermer' }).tap();
@@ -142,12 +142,19 @@ test('says there is nothing to look back on yet', async ({ page }) => {
 });
 
 test('leads from an unknown recap to the past lists', async ({ page }) => {
-  await open(page, '/past-lists/unknown');
+  await open(page, '/past-lists/00000000-0000-0000-0000-00000000dead');
 
   await expect(page.getByRole('heading', { level: 1, name: 'Ce récap n’existe pas.' })).toBeFocused();
   await checkScreen(page);
   await page.getByRole('link', { name: 'Voir les listes passées' }).tap();
   await expect(page.getByRole('heading', { level: 1, name: 'Listes passées' })).toBeVisible();
+});
+
+test('treats a malformed recap link as one that does not exist', async ({ page }) => {
+  await open(page, '/past-lists/abc');
+
+  await expect(page.getByRole('heading', { level: 1, name: 'Ce récap n’existe pas.' })).toBeFocused();
+  await expect(page.getByRole('button', { name: 'Réessayer' })).toHaveCount(0);
 });
 
 test('reads the past lists and the usual articles without network', async ({ page }) => {

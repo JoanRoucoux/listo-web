@@ -43,7 +43,7 @@ describe('AccountNotebook', () => {
   it.each([
     [5, ['first-list', 'together'], /2 autocollants/, '5 semaines d’affilée'],
     [1, ['first-list'], /1 autocollant/, '1 semaine bouclée'],
-    [0, [], /0 autocollants/, 'Une semaine bouclée lance la série'],
+    [0, [], /0 autocollant(?!s)/, 'Une semaine bouclée lance la série'],
   ])('should count the stickers with a streak of %i', async (streak, earned, label, hint) => {
     await open(streak, earned);
 

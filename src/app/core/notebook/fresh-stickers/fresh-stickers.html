@@ -1,25 +1,33 @@
-@for (sticker of stickers(); track sticker.code) {
-  <div class="flex items-center gap-4 text-left" ui-card>
-    <div
-      aria-hidden="true"
-      class="shrink-0"
-      size="m"
-      ui-sticker-badge
-      [aisle]="sticker.aisle"
-      [fresh]="true"
-      [shape]="sticker.shape"
-      [title]="'notebook.stickers.' + sticker.code + '.name' | transloco"
-      [tone]="sticker.tone"
-    ></div>
-    <div class="min-w-0">
-      <p class="type-label m-0 text-(--muted)">{{ 'notebook.fresh' | transloco }}</p>
-      <p class="type-item mt-1 mb-0">{{ 'notebook.stickers.' + sticker.code + '.name' | transloco }}</p>
-      <p class="type-small mt-1 mb-0">{{ 'notebook.stickers.' + sticker.code + '.done' | transloco }}</p>
-      <a
-        class="type-button-s inline-flex min-h-(--control) items-center text-(--ink) underline underline-offset-4"
-        [routerLink]="notebookPath"
-        >{{ 'notebook.see' | transloco }}</a
-      >
-    </div>
+@if (stickers().length) {
+  <div class="flex flex-col gap-4 text-left" ui-card>
+    <p class="type-label m-0 text-(--muted)">
+      {{ (stickers().length === 1 ? 'notebook.fresh' : 'notebook.freshMany') | transloco }}
+    </p>
+    <ul class="m-0 flex list-none flex-col gap-4 p-0">
+      @for (sticker of stickers(); track sticker.code) {
+        <li class="flex items-center gap-4">
+          <div
+            aria-hidden="true"
+            class="shrink-0"
+            size="m"
+            ui-sticker-badge
+            [aisle]="sticker.aisle"
+            [fresh]="true"
+            [shape]="sticker.shape"
+            [title]="'notebook.stickers.' + sticker.code + '.name' | transloco"
+            [tone]="sticker.tone"
+          ></div>
+          <div class="min-w-0">
+            <p class="type-item m-0">{{ 'notebook.stickers.' + sticker.code + '.name' | transloco }}</p>
+            <p class="type-small mt-1 mb-0">{{ 'notebook.stickers.' + sticker.code + '.done' | transloco }}</p>
+          </div>
+        </li>
+      }
+    </ul>
+    <a
+      class="type-button-s inline-flex min-h-(--control) items-center self-start text-(--ink) underline underline-offset-4"
+      [routerLink]="notebookPath"
+      >{{ 'notebook.see' | transloco }}</a
+    >
   </div>
 }

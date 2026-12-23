@@ -16,7 +16,7 @@
   "appearance": "Apparence",
   "notebook": {
     "title": "Carnet",
-    "oneSticker": "1 autocollant",
+    "oneSticker": "{{count}} autocollant",
     "stickers": "{{count}} autocollants",
     "open": "Les autocollants du foyer",
     "oneWeek": "1 semaine bouclée",

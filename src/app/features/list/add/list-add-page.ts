@@ -78,12 +78,14 @@ export class ListAddPage {
   protected readonly announced = signal('');
   protected readonly correcting = signal<Article | undefined>(undefined);
 
+  readonly #listed = computed(() => new Set(this.items().map(({ articleId }) => articleId)));
+
   protected readonly usual = computed(() => {
-    const listed = new Set(this.items().map(({ articleId }) => articleId));
-    return this.#store
-      .usual()
+    const listed = this.#listed();
+    const offered = this.#store.list() ? this.#store.usual() : [];
+    return offered
       .filter(({ id }) => this.added().has(id) || !listed.has(id))
-      .map((article) => ({ article, added: this.added().has(article.id) }));
+      .map((article) => ({ article, added: listed.has(article.id) }));
   });
 
   protected readonly typed = computed(() => this.query().trim());
@@ -166,7 +168,7 @@ export class ListAddPage {
   }
 
   protected addUsual(article: Article): void {
-    if (!this.added().has(article.id)) {
+    if (!this.#listed().has(article.id)) {
       this.#send({ article, quantity: article.usualQuantity });
     }
   }
