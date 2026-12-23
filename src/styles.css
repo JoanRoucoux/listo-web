@@ -5,7 +5,8 @@
 @source '../node_modules/@joanroucoux/listo-ui';
 
 :root {
-  --page-top: max(12px, calc(env(safe-area-inset-top, 0px) + 8px));
+  --top-edge: calc(env(safe-area-inset-top, 0px) + 12px);
+  --page-top: calc(var(--top-edge) + 6px);
   --safe-bottom: max(12px, env(safe-area-inset-bottom, 0px));
 }
 
