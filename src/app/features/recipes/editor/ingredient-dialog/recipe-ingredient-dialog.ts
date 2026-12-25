@@ -96,7 +96,7 @@ export class RecipeIngredientDialog {
     return amount === undefined ? 'taste' : measure;
   });
   protected readonly count = linkedSignal(() => this.chosen()!.amount!);
-  protected readonly text = linkedSignal(() => written(this.chosen()!.amount!));
+  protected readonly text = linkedSignal(() => (this.ingredient() ? written(this.chosen()!.amount!) : ''));
 
   protected readonly matches = computed(() =>
     this.#catalogue.search(this.query()).map((match) => ({ ...match, tone: aisleTone(match.article.aisle) })),
@@ -106,6 +106,7 @@ export class RecipeIngredientDialog {
   );
   protected readonly typed = computed(() => TYPED.includes(this.kind()));
   protected readonly amount = computed(() => (this.typed() ? parseAmount(this.text()) : this.count()));
+  protected readonly mistyped = computed(() => !!this.text().trim() && this.amount() === undefined);
   protected readonly ready = computed(() => !!this.aisle() && (this.kind() === 'taste' || this.amount() !== undefined));
   protected readonly measures = [...MEASURES, 'taste' as const].map((value) => ({
     value,
@@ -163,7 +164,7 @@ export class RecipeIngredientDialog {
     this.kind.set(kind);
     if (kind !== 'taste') {
       this.count.set(defaultAmount(kind));
-      this.text.set(written(defaultAmount(kind)));
+      this.text.set('');
     }
   }
 
@@ -206,8 +207,13 @@ export class RecipeIngredientDialog {
 
   #choose(ingredient: DraftIngredient): void {
     this.chosen.set(ingredient);
-    afterNextRender(() => this.#element.nativeElement.querySelector<HTMLElement>('[role="dialog"]')!.focus(), {
-      injector: this.#injector,
-    });
+    afterNextRender(
+      () => {
+        const { nativeElement: sheet } = this.#element;
+        const amount = sheet.querySelector<HTMLElement>('[inputmode="decimal"]');
+        (amount ?? sheet.querySelector<HTMLElement>('[role="dialog"]')!).focus();
+      },
+      { injector: this.#injector },
+    );
   }
 }

@@ -37,4 +37,12 @@ export class ListArticlesStore {
   add(request: AddRequest): void {
     this.#shoppingList.add(request);
   }
+
+  change(itemId: string, quantity: number): void {
+    this.#shoppingList.change(itemId, quantity);
+  }
+
+  takeOff(itemId: string): void {
+    this.#shoppingList.remove(itemId);
+  }
 }

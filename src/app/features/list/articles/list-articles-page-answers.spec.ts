@@ -16,13 +16,12 @@ import { ListFeedbackStore } from '../feedback/list-feedback-store';
 import {
   ARTICLES,
   BUTTER,
-  CORRECT,
   CREAM,
   UNREACHABLE,
   correct,
+  plus,
   reset,
   restore,
-  row,
   rows,
   shown,
 } from './list-articles-page-harness';
@@ -105,7 +104,7 @@ describe('ListArticlesPage and the answers of the server', () => {
     await closed();
     expect(screen.getByText('Crème est enregistré')).toBeInTheDocument();
     expect(rows()).toContain('Crème');
-    expect(screen.getByRole('button', { name: CORRECT })).toHaveFocus();
+    expect(screen.getByRole('button', { name: 'Modifier Crème' })).toHaveFocus();
   });
 
   it('should keep asking when the articles show a lost correction was not applied', async () => {
@@ -134,7 +133,7 @@ describe('ListArticlesPage and the answers of the server', () => {
     await closed();
     expect(screen.getByText(REMOVED)).toBeInTheDocument();
     expect(screen.queryByText(GONE)).not.toBeInTheDocument();
-    await vi.waitFor(() => expect(row('Beurre doux')).toHaveFocus());
+    await vi.waitFor(() => expect(plus('Beurre doux')).toHaveFocus());
   });
 
   it('should blame nobody while the own removal is being answered', async () => {
@@ -178,7 +177,7 @@ describe('ListArticlesPage and the answers of the server', () => {
 
     await closed();
     expect(field).toHaveValue('Mascarpone');
-    await vi.waitFor(() => expect(row('Mascarpone')).toHaveFocus());
+    await vi.waitFor(() => expect(screen.getByRole('button', { name: 'Modifier Mascarpone' })).toHaveFocus());
   });
 
   it('should say a name is taken without minding accents nor spaces', async () => {
@@ -301,13 +300,13 @@ describe('ListArticlesPage and the answers of the server', () => {
     expect(feedback.forgotten()).toBeUndefined();
   });
 
-  it('should not open the row that slid under the finger', async () => {
+  it('should not add the row that slid under the finger', async () => {
     ({ api } = await shown());
 
-    fireEvent.pointerDown(row('Beurre doux'));
-    fireEvent.click(row('Crème entière'), { detail: 1 });
+    fireEvent.pointerDown(plus('Beurre doux'));
+    fireEvent.click(plus('Crème entière'), { detail: 1 });
 
-    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(plus('Crème entière')).toBeInTheDocument();
   });
 
   it('should end as saved once a lost change of aisle shows in the articles', async () => {

@@ -225,8 +225,7 @@ export class RecipeEditor {
     this.closeIngredient();
   }
 
-  protected dropIngredient(): void {
-    const { key } = this.ingredient()!;
+  protected dropIngredient({ key }: DraftIngredient): void {
     this.edit({ ingredients: this.form().ingredients.filter((other) => other.key !== key) });
     this.closeIngredient();
     this.#focus('add-ingredient');

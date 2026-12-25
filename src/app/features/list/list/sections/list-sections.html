@@ -10,6 +10,7 @@
           [attr.data-row]="row.item.id"
           [name]="row.item.name"
           (action)="act($event, row.item)"
+          (openChange)="lesson.learn()"
         >
           <button
             type="button"

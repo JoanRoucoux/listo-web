@@ -7,12 +7,11 @@ import { type RenderResult, render, screen } from '@testing-library/angular';
 import userEvent from '@testing-library/user-event';
 import { vi } from 'vitest';
 
-import { CatalogueStore } from '@core/catalogue/catalogue-store';
 import { SessionStore } from '@core/session/session-store';
 import { ShoppingListStore } from '@core/shopping-list/shopping-list-store';
 
 import type { FakeApi, Reply } from '@shared/testing/fake-api';
-import { article, listApi, listItem, sessionStub, shoppingList } from '@shared/testing/list-fixtures';
+import { article, listApi, listItem, sessionStub } from '@shared/testing/list-fixtures';
 import { getTranslocoTestingModule } from '@shared/testing/transloco-testing';
 
 import french from '../../../../../public/i18n/list/fr.json';
@@ -54,29 +53,11 @@ describe('ListArticlesPage, messages and focus', () => {
 
   afterEach(() => vi.unstubAllGlobals());
 
-  it('should keep the chosen quantity when the catalogue answers', async () => {
-    await renderPage();
-    await type('oe');
-    await screen.findByRole('button', { name: 'Ajouter Œufs' });
-    const release = api.hold(ARTICLES);
-    const catalogue = TestBed.inject(CatalogueStore);
-    catalogue.reload();
-    TestBed.tick();
-    await click(/^Œufs/);
-    await pickUnit('×12');
-
-    release({ body: [{ ...EGGS, uses: 3 }] });
-    await vi.waitFor(() => expect(catalogue.articles()[0]).toMatchObject({ uses: 3 }));
-    TestBed.tick();
-
-    expect(screen.getByRole('button', { name: 'Ajouter ×12' })).toBeInTheDocument();
-  });
-
   it('should announce an addition', async () => {
     await renderPage((next) => next.on(ADD, added));
     await type('oe');
 
-    await click('Ajouter Œufs');
+    await click(/^Ajouter Œufs/);
 
     await vi.waitFor(() => expect(announced()).toHaveTextContent('Œufs. Ajouté ×6'));
     expect(announced()).toHaveAttribute('aria-live', 'polite');
@@ -109,31 +90,12 @@ describe('ListArticlesPage, messages and focus', () => {
     let release!: (reply: Reply) => void;
     const view = await renderPage((next) => (release = next.hold(ADD)));
     await type('oe');
-    await click('Ajouter Œufs');
+    await click(/^Ajouter Œufs/);
 
     view.fixture.destroy();
     release({ status: 400 });
 
     await vi.waitFor(() => expect(TestBed.inject(ShoppingListStore).notice()).toBe('failed'));
-  });
-
-  it('should give the focus back to the row after removing from the sheet, then after "Annuler"', async () => {
-    await renderPage((next) => {
-      next.on('GET /api/list?storeId=s1', {
-        body: shoppingList([listItem('i1', { articleId: 'eggs', name: 'Œufs' })]),
-      });
-      next.on('DELETE /api/list/items/i1', { body: { listId: 'l1', revision: 2 } });
-      next.on(ADD, added);
-    });
-    await type('oe');
-    await click(/^Œufs/);
-    await click('Modifier ou retirer de la liste');
-
-    await click('Retirer de la liste');
-    await vi.waitFor(() => expect(screen.getByRole('button', { name: /^Œufs/ })).toHaveFocus());
-    await click('Annuler');
-
-    await vi.waitFor(() => expect(screen.getByRole('button', { name: /^Œufs/ })).toHaveFocus());
   });
 
   it('should not bring the undo of the list along', async () => {

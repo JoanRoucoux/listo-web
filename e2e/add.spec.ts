@@ -20,7 +20,7 @@ test('adds a known article and a new one', async ({ page }) => {
   await expect(page.getByRole('button', { name: 'Ajouter Crème entière' })).toBeVisible();
   await checkScreen(page);
   await page.getByRole('button', { name: 'Ajouter Crème entière' }).tap();
-  await expect(page.locator('ui-tag', { hasText: '40 cl' })).toBeVisible();
+  await expect(page.getByRole('group', { name: 'Crème entière sur la liste' })).toHaveText('40 cl');
   await expect(field).toBeFocused();
 
   await field.fill('crémant d’Alsace');
@@ -39,25 +39,18 @@ test('adds a known article and a new one', async ({ page }) => {
   await expect(page.getByRole('button', { name: /^Crémant d’Alsace ×1/ })).toBeVisible();
 });
 
-test('edits from the suggestions and retries a lost addition once', async ({ page }) => {
+test('retries a lost addition once', async ({ page }) => {
   const api = member();
   api.list = shopping();
   await mockListoApi(page, api);
   await page.goto('/articles');
-  await page.getByRole('textbox', { name: 'Ajouter ou chercher un article' }).fill('lai');
-  await page.getByRole('button', { name: /^Lait/ }).tap();
-  await page.getByRole('button', { name: 'Modifier ou retirer de la liste' }).tap();
-  await expect(page.getByRole('dialog', { name: 'Lait' })).toBeVisible();
-  await checkScreen(page);
-  await page.getByRole('dialog').getByRole('button', { name: 'Fermer' }).tap();
-
   api.failing.add('POST /list/items');
-  await page.getByRole('button', { name: 'Ajouter, total 2,5 L' }).tap();
 
-  await expect(page.locator('ui-tag', { hasText: '2,5 L' })).toBeVisible();
-  await checkScreen(page);
+  await page.getByRole('button', { name: 'Ajouter Crème entière' }).tap();
+
+  await expect(page.getByRole('group', { name: 'Crème entière sur la liste' })).toHaveText('40 cl');
   await expect.poll(() => api.requests.filter((request) => request === 'POST /list/items')).toHaveLength(2);
-  await expect.poll(() => api.list.items.find(({ name }) => name === 'Lait')?.quantity).toBe(250);
+  await expect.poll(() => api.list.items.find(({ name }) => name === 'Crème entière')?.quantity).toBe(40);
 });
 
 test('corrects a suggested article without leaving the search', async ({ page }) => {
@@ -66,28 +59,28 @@ test('corrects a suggested article without leaving the search', async ({ page })
   await page.goto('/articles');
   const field = page.getByRole('textbox', { name: 'Ajouter ou chercher un article' });
   await field.fill('crè');
-  await page.getByRole('button', { name: /^Crème entière/ }).tap();
-  const link = page.getByRole('button', { name: 'Corriger le nom ou le rayon' });
+  const link = page.getByRole('button', { name: 'Modifier Crème entière' });
   await checkScreen(page);
-  await link.tap();
+  await link.press('Enter');
   const sheet = page.getByRole('dialog', { name: 'Modifier l’article' });
   await checkScreen(page);
   await page.keyboard.press('Escape');
   await expect(link).toBeFocused();
 
-  await link.tap();
+  await link.press('Enter');
   await sheet.getByRole('textbox', { name: 'Nom de l’article' }).fill('Crème liquide');
   await sheet.getByRole('button', { name: 'Enregistrer' }).tap();
 
   await expect(page.getByRole('button', { name: 'Ajouter Crème liquide' })).toBeVisible();
-  await expect(link).toBeFocused();
+  const renamed = page.getByRole('button', { name: 'Modifier Crème liquide' });
+  await expect(renamed).toBeFocused();
   await expect(page).toHaveURL('/articles');
 
-  await link.tap();
+  await renamed.press('Enter');
   await sheet.getByRole('button', { name: 'Supprimer l’article' }).tap();
   await page.getByRole('dialog').getByRole('button', { name: 'Supprimer' }).tap();
   await expect(page.getByText('Crème liquide ne sera plus proposé')).toBeVisible();
-  await expect(page.locator('[data-article]:focus')).toHaveCount(1);
+  await expect(page.locator('[data-add]:focus')).toHaveCount(1);
   await checkScreen(page);
 });
 
@@ -99,9 +92,10 @@ test('wraps a long unbroken name before the add button on a small phone', async 
   await page.setViewportSize({ width: 320, height: 568 });
   await page.goto('/articles');
   await page.getByRole('textbox', { name: 'Ajouter ou chercher un article' }).fill('anti');
+  await expect(page.locator('[data-row]')).toHaveCount(1);
 
   const name = (await page.locator('app-article-match-name span').last().boundingBox())!;
-  const button = (await page.getByRole('button', { name: `Ajouter ${long}` }).boundingBox())!;
+  const button = (await page.locator('[data-add] .press').boundingBox())!;
 
   expect(name.x + name.width).toBeLessThanOrEqual(button.x);
 });

@@ -23,26 +23,24 @@ import { UiListRow } from '@joanroucoux/listo-ui/list-row';
 import { UiTag } from '@joanroucoux/listo-ui/tag';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 
-import type { Article, ListItem } from '@core/api-client/listoAPI.schemas';
+import type { Article } from '@core/api-client/listoAPI.schemas';
 import { aisleName, aisleTone, orderedAisles } from '@core/catalogue/aisle-tones';
 import { type ArticleMatch, newArticleName, tidyName } from '@core/catalogue/article-search';
 import { formatQuantity } from '@core/catalogue/quantity-format';
 import { followSession } from '@core/session/follow-session';
 import { TabBar } from '@core/tab-bar/tab-bar';
 
-import { Fold } from '@shared/fold/fold';
 import { HeadingFocus } from '@shared/heading-focus/heading-focus';
 
 import { ListArticleDialog } from '../article-dialog/list-article-dialog';
 import { LIST_PATHS, type ListArticlesState } from '../contract/list-paths';
-import { ListEditDialog } from '../edit-dialog/list-edit-dialog';
 import { ListFeedback } from '../feedback/list-feedback';
-import { ListFeedbackStore, type Removal } from '../feedback/list-feedback-store';
+import { ListFeedbackStore } from '../feedback/list-feedback-store';
 import { SameRowClick } from '../same-row/same-row-click';
 import { ListUnreachable } from '../unreachable/list-unreachable';
 import { ListArticlesStore } from './list-articles-store';
 import { ListNewArticle, type NewArticle } from './new-article/list-new-article';
-import { type Addition, ListArticleRows, MOST, listedQuantity } from './rows/list-article-rows';
+import { type Addition, type Correction, ListArticleRows, type QuantityChange } from './rows/list-article-rows';
 
 type Confirmation = { tone: AisleTone; aisle: string; label: string };
 
@@ -53,11 +51,9 @@ const whole = (article: Article): ArticleMatch => ({ article, before: '', match:
 @Component({
   selector: 'app-list-articles-page',
   imports: [
-    Fold,
     HeadingFocus,
     ListArticleDialog,
     ListArticleRows,
-    ListEditDialog,
     ListFeedback,
     ListNewArticle,
     ListUnreachable,
@@ -95,14 +91,12 @@ export class ListArticlesPage {
   protected readonly query = signal('');
   protected readonly creating = signal(false);
   protected readonly confirmation = signal<Confirmation | undefined>(undefined);
-  protected readonly openKey = signal<string | undefined>(undefined);
   protected readonly sent = linkedSignal<string | undefined, ReadonlyMap<string, number>>({
     source: this.#store.storeId,
     computation: (_, previous) => (previous && !previous.source ? previous.value : new Map()),
   });
-  readonly #keptUsual = signal<ReadonlySet<string>>(new Set());
-  protected readonly editing = signal<ListItem | undefined>(undefined);
-  protected readonly correcting = signal<Article | undefined>(undefined);
+  readonly #settledUsual = signal<ReadonlyMap<string, boolean>>(new Map());
+  protected readonly correcting = signal<Correction | undefined>(undefined);
   protected readonly announced = signal('');
 
   protected readonly typed = computed(() => this.query().trim());
@@ -116,7 +110,7 @@ export class ListArticlesPage {
     return items
       ? this.#store
           .usual()
-          .filter(({ id }) => this.#keptUsual().has(id) || !listed.has(id))
+          .filter(({ id }) => this.#settledUsual().get(id) ?? !listed.has(id))
           .map(whole)
       : [];
   });
@@ -155,7 +149,6 @@ export class ListArticlesPage {
     this.query.set(query);
     this.creating.set(false);
     this.confirmation.set(undefined);
-    this.openKey.set(undefined);
   }
 
   protected reload(): void {
@@ -163,21 +156,29 @@ export class ListArticlesPage {
     this.#focus(() => (this.typed() || this.fromList ? this.#field() : this.#heading()));
   }
 
-  protected add({ key, article, quantity, listed }: Addition): void {
-    if (listedQuantity(this.items(), this.sent(), article.id) !== listed) {
+  protected add({ key, article, quantity }: Addition): void {
+    if (this.#isListed(article)) {
       return;
     }
-    if (this.usual().some((usual) => usual.article.id === article.id)) {
-      this.#keptUsual.update((kept) => new Set(kept).add(article.id));
-    }
+    this.#settleUsual(article);
     this.#store.add({ articleId: article.id, quantity });
-    this.sent.update((sent) => new Map(sent).set(article.id, Math.min(MOST, (listed ?? 0) + quantity)));
+    this.sent.update((sent) => new Map(sent).set(article.id, quantity));
     this.#place = [key];
-    this.openKey.set(undefined);
     this.#announce(article.name, 'list.add.added', {
       quantity: formatQuantity(quantity, article.unit, article.packWord),
     });
     this.#focus(() => (this.typed() ? this.#field() : this.#row(key)!));
+  }
+
+  protected change({ key, article, item, quantity }: QuantityChange): void {
+    if (quantity > 0) {
+      this.#store.change(item.id, quantity);
+      return;
+    }
+    this.#settleUsual(article);
+    this.#store.takeOff(item.id);
+    this.#announce(article.name, 'list.articles.takenOff');
+    this.#focus(() => this.#row(key)!);
   }
 
   protected create({ aisle, unit, quantity }: NewArticle): void {
@@ -206,23 +207,13 @@ export class ListArticlesPage {
     this.#focus(() => this.#field());
   }
 
-  protected removed(removal: Removal): void {
-    this.#feedback.itemRemoved(removal);
-  }
-
-  protected closeSheet(): void {
-    this.editing.set(undefined);
-    this.#place = [this.openKey()!];
-    this.refocus();
-  }
-
-  protected correct(article: Article): void {
-    const rows = [...this.#element.nativeElement.querySelectorAll<HTMLElement>('[data-article]')];
-    const keys = rows.map(({ dataset }) => dataset['article']!);
-    const at = keys.indexOf(this.openKey()!);
+  protected correct(correction: Correction): void {
+    const rows = [...this.#element.nativeElement.querySelectorAll<HTMLElement>('[data-row]')];
+    const keys = rows.map(({ dataset }) => dataset['row']!);
+    const at = keys.indexOf(correction.key);
     this.#place = [...keys.slice(at), ...keys.slice(0, at).reverse()];
     this.announced.set('');
-    this.correcting.set(article);
+    this.correcting.set(correction);
   }
 
   protected corrected({ id, name }: Article): void {
@@ -233,7 +224,6 @@ export class ListArticlesPage {
   }
 
   protected forgotten({ name }: Article): void {
-    this.openKey.set(undefined);
     this.#feedback.articleForgotten(name);
   }
 
@@ -255,7 +245,7 @@ export class ListArticlesPage {
     );
   }
 
-  #announce(name: string, key: string, params: object): void {
+  #announce(name: string, key: string, params: object = {}): void {
     this.announced.set(`${name}. ${this.#translocoService.translate(key, params)}`);
   }
 
@@ -268,7 +258,20 @@ export class ListArticlesPage {
   }
 
   #row(key: string): HTMLElement | null {
-    return this.#element.nativeElement.querySelector<HTMLElement>(`[data-article="${key}"]`);
+    const row = this.#element.nativeElement.querySelector(`[data-row="${key}"]`);
+    return (
+      row && (row.querySelector<HTMLElement>('[data-add], ui-stepper button:last-child') ?? row.querySelector('button'))
+    );
+  }
+
+  #isListed({ id }: Article): boolean {
+    const items = this.items();
+    return items ? items.some(({ articleId, takenAt }) => articleId === id && !takenAt) : this.sent().has(id);
+  }
+
+  #settleUsual({ id }: Article): void {
+    const shown = this.usual().some(({ article }) => article.id === id);
+    this.#settledUsual.update((settled) => (settled.has(id) ? settled : new Map(settled).set(id, shown)));
   }
 
   #focus(target: () => HTMLElement): void {
