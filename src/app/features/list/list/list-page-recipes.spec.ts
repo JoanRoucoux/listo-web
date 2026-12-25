@@ -91,15 +91,9 @@ describe('ListPage and recipes', () => {
     expect(await screen.findByText(/il manque 3 ingrédients/)).toBeInTheDocument();
   });
 
-  it('leads to the menu of the week while the list is prepared', async () => {
-    await harness.renderPage([MILK]);
-
-    expect(screen.getByRole('link', { name: 'Menu de la semaine' })).toHaveAttribute('href', '/menu');
-  });
-
-  it('hides the way to the menu during the shopping', async () => {
+  it('hides the past lists and the articles during the shopping', async () => {
     await harness.renderPage([MILK], { startedAt: '2026-12-22T09:00:00Z' });
 
-    expect(screen.getByRole('link', { name: 'Menu de la semaine' }).closest('app-list-links')).toHaveClass('hidden');
+    expect(screen.getByRole('link', { name: 'Vos articles' }).closest('app-list-links')).toHaveClass('hidden');
   });
 });

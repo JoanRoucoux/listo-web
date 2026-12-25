@@ -70,7 +70,6 @@ export class AccountPage {
   protected readonly adding = signal(false);
   protected readonly listPath = LIST_PATHS.home;
   protected readonly storePath = LIST_PATHS.store;
-  protected readonly articlesPath = LIST_PATHS.articles;
 
   protected readonly theme = this.#themeStore.preference;
   protected readonly themes = THEME_ORDER.map((value) => ({

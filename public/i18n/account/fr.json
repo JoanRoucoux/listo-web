@@ -70,8 +70,5 @@
       "current": "Ce téléphone, clé créée le {{date}}",
       "exists": "Ce téléphone a déjà une clé d’accès."
     }
-  },
-  "articles": "Articles",
-  "yourArticles": "Vos articles",
-  "articlesHint": "Noms et rayons que Listo propose"
+  }
 }

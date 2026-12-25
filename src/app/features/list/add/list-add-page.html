@@ -43,12 +43,17 @@
       (confirmed)="create($event)"
     />
   } @else if (!typed()) {
+    <div class="mb-6 flex flex-wrap gap-2">
+      <a icon="pencil" ui-chip [routerLink]="articlesPath" [state]="{ fromAdd: true }">{{
+        'list.yourArticles' | transloco
+      }}</a>
+      <a icon="plus" ui-chip [routerLink]="recipesPath">{{ 'list.recipes.add' | transloco }}</a>
+    </div>
     @if (usual().length) {
       <app-list-usual [articles]="usual()" (picked)="addUsual($event)" />
     } @else {
       <p class="type-body mx-1 text-(--muted)">{{ 'list.add.blank' | transloco }}</p>
     }
-    <a class="mt-4" icon="plus" ui-chip [routerLink]="recipesPath">{{ 'list.recipes.add' | transloco }}</a>
   } @else if (loaded()) {
     <app-list-suggestions
       [added]="added()"

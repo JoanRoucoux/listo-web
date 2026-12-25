@@ -23,7 +23,7 @@
     "pointer": "Cliquez sur une étiquette pour la remettre sur la liste."
   },
   "finishButton": "Terminer les courses",
-  "menu": "Menu de la semaine",
+  "yourArticles": "Vos articles",
   "pastLists": "Listes passées",
   "finishHint": "Ce qui reste à prendre peut passer sur la prochaine liste.",
   "starters": {
@@ -169,7 +169,8 @@
   },
   "articles": {
     "title": "Vos articles",
-    "back": "Retour au compte",
+    "back": "Retour à la liste",
+    "backToAdd": "Retour à l’ajout",
     "text": "Ceux que Listo vous propose quand vous ajoutez à la liste. Touchez-en un pour le corriger.",
     "search": "Chercher un article",
     "clear": "Effacer",

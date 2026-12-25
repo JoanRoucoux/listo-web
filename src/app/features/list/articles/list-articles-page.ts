@@ -1,3 +1,4 @@
+import { Location } from '@angular/common';
 import { Component, DestroyRef, ElementRef, Injector, afterNextRender, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 
@@ -14,11 +15,10 @@ import { aisleName, aisleTone, orderedAisles } from '@core/catalogue/aisle-tones
 import { foldName } from '@core/catalogue/article-search';
 import { followSession } from '@core/session/follow-session';
 
-import { ACCOUNT_PATHS } from '@features/account/contract/account-paths';
-
 import { HeadingFocus } from '@shared/heading-focus/heading-focus';
 
 import { ListArticleDialog } from '../article-dialog/list-article-dialog';
+import { LIST_PATHS } from '../contract/list-paths';
 import { ListFeedback } from '../feedback/list-feedback';
 import { ListFeedbackStore } from '../feedback/list-feedback-store';
 import { SameRowClick } from '../same-row/same-row-click';
@@ -55,7 +55,9 @@ export class ListArticlesPage {
   #element = inject<ElementRef<HTMLElement>>(ElementRef);
   #injector = inject(Injector);
 
-  protected readonly accountPath = ACCOUNT_PATHS.home;
+  protected readonly back = (inject(Location).getState() as { fromAdd?: boolean } | null)?.fromAdd
+    ? { path: LIST_PATHS.add, label: 'list.articles.backToAdd' }
+    : { path: LIST_PATHS.home, label: 'list.articles.back' };
   protected readonly loaded = this.#store.loaded;
   protected readonly failed = this.#store.failed;
   protected readonly any = computed(() => this.#store.articles().length > 0);

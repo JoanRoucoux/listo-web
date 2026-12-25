@@ -1,3 +1,5 @@
+import { SpyLocation } from '@angular/common/testing';
+
 import { fireEvent, screen } from '@testing-library/angular';
 import { vi } from 'vitest';
 
@@ -18,12 +20,19 @@ describe('ListArticlesPage', () => {
 
   afterEach(restore);
 
-  it('should lead back to the account under its title', async () => {
+  it('should lead back to the list under its title', async () => {
     await shown();
 
     expect(screen.getByRole('heading', { level: 1, name: 'Vos articles' })).toHaveFocus();
-    expect(screen.getByRole('link', { name: 'Retour au compte' })).toHaveAttribute('href', '/account');
+    expect(screen.getByRole('link', { name: 'Retour à la liste' })).toHaveAttribute('href', '/');
     expect(screen.getByText(/Ceux que Listo vous propose/)).toBeInTheDocument();
+  });
+
+  it('should lead back to the add page when it was opened from there', async () => {
+    vi.spyOn(SpyLocation.prototype, 'getState').mockReturnValue({ fromAdd: true });
+    await shown();
+
+    expect(screen.getByRole('link', { name: 'Retour à l’ajout' })).toHaveAttribute('href', '/add');
   });
 
   it('should group the articles by aisle in the order of the store, alphabetical in French', async () => {

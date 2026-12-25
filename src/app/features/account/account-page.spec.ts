@@ -99,15 +99,6 @@ describe('AccountPage', () => {
 
   afterEach(() => vi.unstubAllGlobals());
 
-  it('should lead to the articles Listo suggests', async () => {
-    await renderPage();
-
-    expect(screen.getByRole('link', { name: /Vos articles\s*Noms et rayons que Listo propose/ })).toHaveAttribute(
-      'href',
-      '/articles',
-    );
-  });
-
   it('should show the profile, the household and the store', async () => {
     await renderPage();
 

@@ -7,11 +7,11 @@ test.use({ serviceWorkers: 'block', contextOptions: { reducedMotion: 'reduce' } 
 
 const LONG = 'Anticonstitutionnellement'.repeat(4).slice(0, 80);
 
-test('corrects a name and an aisle from the account', async ({ page }) => {
+test('corrects a name and an aisle from the list', async ({ page }) => {
   const api = member();
   api.list = shopping();
   await mockListoApi(page, api);
-  await page.goto('/account');
+  await page.goto('/');
 
   await page.getByRole('link', { name: /Vos articles/ }).tap();
   await expect(page).toHaveURL('/articles');
@@ -42,8 +42,22 @@ test('corrects a name and an aisle from the account', async ({ page }) => {
   await expect(corrected).toBeFocused();
   expect(api.articles.find(({ id }) => id === 'cream')).toMatchObject({ name: 'Crème liquide', aisle: 'drinks' });
 
-  await page.getByRole('link', { name: 'Retour au compte' }).tap();
-  await expect(page).toHaveURL('/account');
+  await page.getByRole('link', { name: 'Retour à la liste' }).tap();
+  await expect(page).toHaveURL('/');
+});
+
+test('opens the articles from the add page and leads back to it', async ({ page }) => {
+  await mockListoApi(page, member());
+  await page.goto('/add');
+  await expect(page.getByRole('link', { name: 'Vos articles' })).toBeInViewport();
+  await checkScreen(page);
+
+  await page.getByRole('link', { name: 'Vos articles' }).tap();
+  await expect(page).toHaveURL('/articles');
+  await page.reload();
+  await page.getByRole('link', { name: 'Retour à l’ajout' }).tap();
+
+  await expect(page).toHaveURL('/add');
 });
 
 test('refuses a name already taken, before sending and from the server', async ({ page }) => {

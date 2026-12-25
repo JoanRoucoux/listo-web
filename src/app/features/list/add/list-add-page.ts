@@ -64,6 +64,7 @@ export class ListAddPage {
   #translocoService = inject(TranslocoService);
 
   protected readonly listPath = LIST_PATHS.home;
+  protected readonly articlesPath = LIST_PATHS.articles;
   protected readonly recipesPath = RECIPES_PATHS.home;
   protected readonly loaded = this.#store.loaded;
   protected readonly catalogueFailed = this.#store.catalogueFailed;

@@ -3,9 +3,9 @@
     icon="chevron-left"
     ui-icon-button
     variant="lift"
-    [attr.aria-label]="'list.articles.back' | transloco"
-    [label]="'list.articles.back' | transloco"
-    [routerLink]="accountPath"
+    [attr.aria-label]="back.label | transloco"
+    [label]="back.label | transloco"
+    [routerLink]="back.path"
   ></a>
   <h1 appHeadingFocus class="type-title min-w-0">{{ 'list.articles.title' | transloco }}</h1>
 </div>
