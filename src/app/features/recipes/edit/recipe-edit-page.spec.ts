@@ -115,14 +115,16 @@ describe('RecipeEditPage', () => {
     await userEvent.click(dialog.getByRole('button', { name: 'Enregistrer' }));
     expect(stepTexts()).toEqual(['Trancher.', 'Cuire.', 'Servir.', 'Saler.']);
 
+    await click('Déplacer l’étape 1 sur 4');
     await click('Descendre l’étape 1');
     expect(stepTexts()).toEqual(['Cuire.', 'Trancher.', 'Servir.', 'Saler.']);
-    expect(screen.getByRole('button', { name: 'Descendre l’étape 2' })).toHaveFocus();
+    await vi.waitFor(() => expect(screen.getByRole('button', { name: 'Descendre l’étape 2' })).toHaveFocus());
     await click('Monter l’étape 2');
-    expect(screen.getByRole('button', { name: 'Descendre l’étape 1' })).toHaveFocus();
+    await vi.waitFor(() => expect(screen.getByRole('button', { name: 'Descendre l’étape 1' })).toHaveFocus());
     expect(screen.getByRole('button', { name: 'Monter l’étape 1' })).toBeDisabled();
+    await click('Déplacer l’étape 4 sur 4');
     await click('Monter l’étape 4');
-    expect(screen.getByRole('button', { name: 'Monter l’étape 3' })).toHaveFocus();
+    await vi.waitFor(() => expect(screen.getByRole('button', { name: 'Monter l’étape 3' })).toHaveFocus());
 
     await click('Modifier l’étape 3');
     await click('Supprimer l’étape');

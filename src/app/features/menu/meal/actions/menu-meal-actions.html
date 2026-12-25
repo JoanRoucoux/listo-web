@@ -1,0 +1,26 @@
+@if (view().next) {
+  <a
+    size="m"
+    ui-button
+    variant="ink"
+    [attr.aria-label]="'menu.cookLabel' | transloco: { name: view().name, when: view().when }"
+    [block]="true"
+    [queryParams]="{ servings: view().servings, meal: view().meal!.id }"
+    [routerLink]="cookPath(view().meal!.recipeId)"
+    [state]="cookState"
+    >{{ 'menu.cook' | transloco }}</a
+  >
+}
+@if (view().missed) {
+  <button
+    size="m"
+    type="button"
+    ui-button
+    variant="secondary"
+    [attr.aria-label]="'menu.didCookLabel' | transloco: { name: view().name, when: view().when }"
+    [block]="true"
+    (click)="cooked.emit()"
+  >
+    {{ 'menu.didCook' | transloco }}
+  </button>
+}

@@ -1,5 +1,5 @@
 <div
-  class="flex flex-col gap-2 outline-offset-4"
+  class="relative flex flex-col gap-2 outline-offset-4"
   role="group"
   tabindex="-1"
   [attr.aria-busy]="busy() || null"
@@ -7,7 +7,12 @@
   [attr.data-slot]="view().key"
   [class.opacity-60]="busy()"
 >
-  <h3 class="type-label m-0 text-(--muted)">
+  <h3
+    class="type-label m-0 text-(--muted)"
+    [class]="
+      !view().meal && !past() ? 'pointer-events-none absolute top-0 left-4 flex h-(--control-l) items-center' : ''
+    "
+  >
     {{ (view().slot === 'noon' ? 'menu.noon' : 'menu.evening') | transloco }}
   </h3>
 
@@ -48,7 +53,7 @@
     <p class="type-small m-0 text-(--muted)">{{ 'menu.nothing' | transloco }}</p>
   } @else {
     <button
-      class="type-button-s box-border flex h-(--field) w-full cursor-pointer items-center justify-center gap-2 rounded-(--radius-tile) border-2 border-dashed border-(--ink) bg-transparent text-(--ink) disabled:cursor-default disabled:opacity-45"
+      class="type-button-s box-border flex min-h-(--control-l) w-full cursor-pointer items-center justify-end gap-2 rounded-(--radius-tile) border-2 border-dashed border-(--ink) bg-transparent px-4 text-(--ink) disabled:cursor-default disabled:opacity-45"
       data-choose
       type="button"
       [attr.aria-label]="'menu.chooseFor' | transloco: { when: view().when }"

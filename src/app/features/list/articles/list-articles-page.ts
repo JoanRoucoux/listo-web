@@ -27,6 +27,7 @@ import type { Article } from '@core/api-client/listoAPI.schemas';
 import { aisleName, aisleTone, orderedAisles } from '@core/catalogue/aisle-tones';
 import { type ArticleMatch, newArticleName, tidyName } from '@core/catalogue/article-search';
 import { formatQuantity } from '@core/catalogue/quantity-format';
+import { UsualArticles } from '@core/catalogue/usual-articles';
 import { followSession } from '@core/session/follow-session';
 import { TabBar } from '@core/tab-bar/tab-bar';
 
@@ -37,6 +38,7 @@ import { LIST_PATHS, type ListArticlesState } from '../contract/list-paths';
 import { ListFeedback } from '../feedback/list-feedback';
 import { ListFeedbackStore } from '../feedback/list-feedback-store';
 import { SameRowClick } from '../same-row/same-row-click';
+import { SwipeLesson } from '../swipe-lesson/swipe-lesson';
 import { ListUnreachable } from '../unreachable/list-unreachable';
 import { ListArticlesStore } from './list-articles-store';
 import { ListNewArticle, type NewArticle } from './new-article/list-new-article';
@@ -72,7 +74,7 @@ const whole = (article: Article): ArticleMatch => ({ article, before: '', match:
     UiListRow,
     UiTag,
   ],
-  providers: [ListArticlesStore],
+  providers: [ListArticlesStore, UsualArticles],
   templateUrl: './list-articles-page.html',
   host: { class: 'mx-auto block max-w-(--column) pb-(--tabbar-clearance)' },
 })
@@ -84,6 +86,7 @@ export class ListArticlesPage {
   #injector = inject(Injector);
 
   protected readonly listPath = LIST_PATHS.home;
+  protected readonly learnt = inject(SwipeLesson).learnt;
   protected readonly fromList = !!(inject(Location).getState() as Partial<ListArticlesState> | null)?.fromList;
   protected readonly loaded = this.#store.loaded;
   protected readonly failed = this.#store.failed;

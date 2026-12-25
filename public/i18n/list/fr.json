@@ -3,10 +3,9 @@
   "retry": "Réessayer",
   "account": "Mon compte",
   "title": "Courses",
-  "firstList": "Première liste",
   "oneTotal": "1 article au total",
   "total": "{{count}} articles au total",
-  "empty": "Rien à prendre pour l’instant.",
+  "empty": "Rien à prendre pour l’instant",
   "addField": "Ajouter un article",
   "hint": {
     "touch": "En magasin, touchez un article pour le prendre. Glissez-le vers la gauche, ou gardez le doigt dessus, pour le modifier ou le retirer.",
@@ -27,11 +26,14 @@
   "notebook": "Carnet",
   "finishHint": "Ce qui reste à prendre peut passer sur la prochaine liste.",
   "starters": {
-    "title": "Vos premiers articles",
+    "title": "Pour commencer",
     "touch": "Touchez ceux qu’il vous faut.",
     "pointer": "Cliquez sur ceux qu’il vous faut.",
-    "see": "Voir la liste",
-    "learn": "Listo apprend vos habitudes au fil des courses."
+    "learn": "Listo apprend vos habitudes au fil des courses.",
+    "recipe": "Ajouter une recette",
+    "recipeHint": "Ses ingrédients arrivent rangés par rayon.",
+    "menu": "Prévoir le menu de la semaine",
+    "menuHint": "Les repas choisis remplissent la liste."
   },
   "feedback": {
     "removed": "Vous avez retiré {{name}}",
@@ -103,7 +105,7 @@
   "aisles": {
     "backToList": "Retour à la liste",
     "title": "Ordre des rayons",
-    "text": "Rangez-les dans l’ordre de votre parcours en magasin. La liste suit le même ordre.",
+    "text": "Faites-les glisser par leur poignée, dans l’ordre de votre parcours. La liste suit le même ordre.",
     "drop": "Retirer {{name}} de ce magasin",
     "up": "Monter {{name}}",
     "down": "Descendre {{name}}",
@@ -111,14 +113,15 @@
     "addTouch": "Touchez un rayon pour l’ajouter à la fin du parcours.",
     "addPointer": "Cliquez sur un rayon pour l’ajouter à la fin du parcours.",
     "position": "{{name}}, position {{position}} sur {{count}}",
-    "failed": "L’ordre n’a pas été enregistré. Réessayez dans un instant."
+    "failed": "L’ordre n’a pas été enregistré. Réessayez dans un instant.",
+    "move": "Déplacer {{name}}, position {{position}} sur {{count}}"
   },
   "stores": {
     "title": "Vos magasins",
     "text": "Chaque magasin a sa propre liste, partagée avec le foyer.",
     "empty": "Rien à prendre",
     "left": "{{count}} à prendre",
-    "settings": "Réglages du magasin",
+    "settings": "Réglages",
     "settingsOf": "Réglages du magasin {{name}}",
     "add": "Ajouter un magasin",
     "new": "Nouveau magasin"
@@ -136,7 +139,8 @@
     "last": "C’est votre dernier magasin, il reste.",
     "cancel": "Annuler",
     "close": "Fermer",
-    "clear": "Effacer"
+    "clear": "Effacer",
+    "edit": "Changer le nom du magasin"
   },
   "news": {
     "taken": "{{name}} a pris {{item}}",
@@ -191,5 +195,10 @@
     "removeText": "Listo ne le proposera plus, pour tout le foyer. Il reste là où il est déjà : sur vos listes et dans vos recettes.",
     "confirm": "Supprimer",
     "cancel": "Annuler"
+  },
+  "emptyHint": "Ajoutez un premier article.",
+  "course": {
+    "since": "En course depuis {{time}}",
+    "by": "{{name}} est en course depuis {{time}}"
   }
 }

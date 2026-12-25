@@ -16,14 +16,15 @@ import { UiButton } from '@joanroucoux/listo-ui/button';
 import { UiCard } from '@joanroucoux/listo-ui/card';
 import { UiCheck } from '@joanroucoux/listo-ui/check';
 import { UiIconButton } from '@joanroucoux/listo-ui/icon-button';
-import { UiListRow } from '@joanroucoux/listo-ui/list-row';
+import { UiSortHandle } from '@joanroucoux/listo-ui/sort-handle';
 import { TranslocoPipe } from '@jsverse/transloco';
 
 import type { Aisle } from '@core/api-client/listoAPI.schemas';
-import { EVERY_AISLE, aisleName, aisleTone } from '@core/catalogue/aisle-tones';
+import { EVERY_AISLE, aisleName, namedAisle } from '@core/catalogue/aisle-tones';
 import { followSession } from '@core/session/follow-session';
 
 import { HeadingFocus } from '@shared/heading-focus/heading-focus';
+import { PickPill } from '@shared/pick-pill/pick-pill';
 
 import { LIST_PATHS } from '../contract/list-paths';
 import { ListUnreachable } from '../unreachable/list-unreachable';
@@ -38,6 +39,7 @@ import { ListRenameStoreDialog } from './rename-dialog/list-rename-store-dialog'
     ListDeleteStoreDialog,
     ListRenameStoreDialog,
     ListUnreachable,
+    PickPill,
     RouterLink,
     TranslocoPipe,
     UiAlert,
@@ -45,7 +47,7 @@ import { ListRenameStoreDialog } from './rename-dialog/list-rename-store-dialog'
     UiCard,
     UiCheck,
     UiIconButton,
-    UiListRow,
+    UiSortHandle,
   ],
   providers: [ListStoreStore],
   templateUrl: './list-store-page.html',
@@ -68,22 +70,10 @@ export class ListStorePage {
   protected readonly removing = signal(false);
   protected readonly moved = signal<{ name: string; position: number; count: number } | undefined>(undefined);
 
-  protected readonly rows = computed(() => {
-    const aisles = this.#store.aisles();
-    return aisles.map((id, index) => ({
-      id,
-      name: aisleName(id),
-      tone: aisleTone(id),
-      only: aisles.length === 1,
-      first: index === 0,
-      last: index === aisles.length - 1,
-    }));
-  });
+  protected readonly rows = computed(() => this.#store.aisles().map(namedAisle));
   protected readonly others = computed(() => {
     const aisles = this.#store.aisles();
-    return aisles.length
-      ? EVERY_AISLE.filter((id) => !aisles.includes(id)).map((id) => ({ id, name: aisleName(id) }))
-      : [];
+    return aisles.length ? EVERY_AISLE.filter((id) => !aisles.includes(id)).map(namedAisle) : [];
   });
 
   constructor() {
@@ -111,26 +101,22 @@ export class ListStorePage {
 
   protected add(aisle: Aisle): void {
     this.#store.order([...this.#store.aisles(), aisle]);
-    this.#focus(aisle, 'check');
+    this.#focus(aisle);
+    this.#arrive(aisle);
   }
 
   protected drop(aisle: Aisle): void {
     this.#store.order(this.#store.aisles().filter((other) => other !== aisle));
-    this.#focus(this.#store.aisles()[0]!, 'check');
+    this.#focus(this.#store.aisles()[0]!);
   }
 
-  protected move(aisle: Aisle, step: -1 | 1): void {
+  protected move(aisle: Aisle, by: number): void {
     const next = [...this.#store.aisles()];
     const from = next.indexOf(aisle);
     next.splice(from, 1);
-    next.splice(from + step, 0, aisle);
+    next.splice(from + by, 0, aisle);
     this.#store.order(next);
-
-    const position = from + step + 1;
-    const atEnd = position === (step < 0 ? 1 : next.length);
-    this.moved.set({ name: aisleName(aisle), position, count: next.length });
-    this.#focus(aisle, step < 0 === atEnd ? 'down' : 'up');
-    this.#arrive(aisle);
+    this.moved.set({ name: aisleName(aisle), position: next.indexOf(aisle) + 1, count: next.length });
   }
 
   protected settled(event: Event): void {
@@ -141,17 +127,15 @@ export class ListStorePage {
     afterNextRender(
       () => {
         const row = this.#element.nativeElement.querySelector<HTMLElement>(`[data-row="${aisle}"]`)!;
-        row.classList.remove('rise');
-        void row.offsetWidth;
         row.classList.add('rise');
       },
       { injector: this.#injector },
     );
   }
 
-  #focus(aisle: Aisle, control: 'check' | 'up' | 'down'): void {
+  #focus(aisle: Aisle): void {
     afterNextRender(
-      () => this.#element.nativeElement.querySelector<HTMLElement>(`[data-control="${aisle}:${control}"]`)?.focus(),
+      () => this.#element.nativeElement.querySelector<HTMLElement>(`[data-control="${aisle}:check"]`)?.focus(),
       { injector: this.#injector },
     );
   }

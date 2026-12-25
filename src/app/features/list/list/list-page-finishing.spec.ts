@@ -18,7 +18,6 @@ import {
   LIST,
   MILK,
   PENDING,
-  REFUSED,
   UNREACHABLE,
   YOGHURT,
   listPageHarness,
@@ -189,32 +188,58 @@ describe('ListPage, finishing and starting', () => {
         setup?.(next);
       });
     const picked = listItem('i0', { articleId: 's0', name: 'Article 0', quantity: 2 });
+    const USUAL = 'GET /api/articles/usual?storeId=s1';
+    const pills = (): (string | undefined)[] =>
+      screen.queryAllByRole('button', { name: /^Article \d+$/ }).map((pill) => pill.textContent?.trim());
 
-    it('should offer the ten most used and stay in place while the member picks', async () => {
-      await open((next) => {
-        next.on(ADD, change(2, picked));
-        next.on('DELETE /api/list/items/i0', change(3));
-      });
-      const chip = await screen.findByRole('button', { name: 'Article 0' });
+    it('should offer ten articles to start, until one is on the list', async () => {
+      await open((next) => next.on(ADD, change(2, picked)));
+      const pill = await screen.findByRole('button', { name: 'Article 0' });
 
-      expect(screen.getByText('Première liste')).toBeInTheDocument();
+      expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Rien à prendre pour l’instant');
+      expect(screen.getByRole('heading', { name: 'Pour commencer' })).toBeInTheDocument();
       expect(screen.getByText('Touchez ceux qu’il vous faut.')).toBeInTheDocument();
       expect(screen.getByText('Cliquez sur ceux qu’il vous faut.')).toBeInTheDocument();
       expect(screen.getByText('Listo apprend vos habitudes au fil des courses.')).toBeInTheDocument();
-      expect(screen.queryByRole('button', { name: 'Article 10' })).not.toBeInTheDocument();
-      expect(screen.queryByRole('button', { name: 'Voir la liste' })).not.toBeInTheDocument();
-      await userEvent.click(chip);
+      expect(screen.getByRole('link', { name: /^Ajouter une recette/ })).toHaveAttribute('href', '/recipes');
+      expect(screen.getByRole('link', { name: /^Prévoir le menu/ })).toHaveAttribute('href', '/menu');
+      expect(pills()).toHaveLength(10);
+      await userEvent.click(pill);
 
       expect(body(ADD)).toEqual({ articleId: 's0', quantity: 2, mutationId: expect.any(String) });
-      expect(await screen.findByRole('button', { name: 'Voir la liste' })).toBeInTheDocument();
-      expect(chip).toHaveAttribute('aria-pressed', 'true');
-      await userEvent.click(chip);
-
-      await vi.waitFor(() => expect(chip).toHaveAttribute('aria-pressed', 'false'));
-      expect(screen.getByText('Vos premiers articles')).toBeInTheDocument();
+      const row = await screen.findByRole('button', { name: /^Article 0\s*×2$/ });
+      await vi.waitFor(() => expect(row).toHaveFocus());
+      expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Courses');
+      expect(screen.queryByRole('heading', { name: 'Pour commencer' })).not.toBeInTheDocument();
+      expect(pills()).toEqual([]);
     });
 
-    it('should not move the chips when the catalogue is read again', async () => {
+    it('should let no second tap reach the list that takes the place of the pills', async () => {
+      await open((next) => next.on(ADD, change(2, picked)));
+      await click('Article 0');
+      const list = document.querySelector('app-list-sections')!;
+
+      expect(list).toHaveClass('pointer-events-none');
+      await vi.waitFor(() => expect(list).not.toHaveClass('pointer-events-none'));
+    });
+
+    it('should propose what the household takes most once it is known', async () => {
+      await open((next) => next.on(USUAL, { body: [10, 3, 7, 1, 5].map((index) => starters[index]) }));
+
+      expect(await screen.findByRole('heading', { name: 'Vos habituels' })).toBeInTheDocument();
+      expect(pills()).toEqual(['Article 10', 'Article 3', 'Article 7', 'Article 1', 'Article 5']);
+      expect(screen.queryByText(/Listo apprend vos habitudes/)).not.toBeInTheDocument();
+    });
+
+    it('should put the few usual ones first and complete them', async () => {
+      await open((next) => next.on(USUAL, { body: [starters[10]] }));
+
+      expect(await screen.findByRole('heading', { name: 'Pour commencer' })).toBeInTheDocument();
+      expect(pills().slice(0, 2)).toEqual(['Article 10', 'Article 0']);
+      expect(pills()).toHaveLength(10);
+    });
+
+    it('should not move the pills when the catalogue is read again', async () => {
       await open();
       await screen.findByRole('button', { name: 'Article 0' });
       harness.api().on('GET /api/articles', { body: [article('z', 'Autre', { uses: 9 })] });
@@ -227,36 +252,13 @@ describe('ListPage, finishing and starting', () => {
       expect(screen.queryByRole('button', { name: 'Autre' })).not.toBeInTheDocument();
     });
 
-    it('should show the list when asked', async () => {
-      await open((next) => next.on(ADD, change(2, picked)));
-      await click('Article 0');
-
-      await click('Voir la liste');
-
-      expect(screen.getByRole('button', { name: /^Article 0\s*×2$/ })).toBeInTheDocument();
-      expect(screen.queryByText('Vos premiers articles')).not.toBeInTheDocument();
-    });
-
     it('should keep a pick that waits for the network', async () => {
       await open((next) => next.on(ADD, 'offline'));
 
       await click('Article 0');
 
       expect(await screen.findByText(PENDING, {}, AFTER_TROUBLE)).toBeInTheDocument();
-      expect(screen.getByRole('button', { name: 'Voir la liste' })).toBeInTheDocument();
-    });
-
-    it('should say when an unpick is refused', async () => {
-      await open((next) => {
-        next.on(ADD, change(2, picked));
-        next.on('DELETE /api/list/items/i0', { status: 400 });
-      });
-      await click('Article 0');
-      await screen.findByRole('button', { name: 'Voir la liste' });
-
-      await click('Article 0');
-
-      expect(await screen.findByText(REFUSED)).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: /^Article 0\s*×2$/ })).toBeInTheDocument();
     });
   });
 });

@@ -1,32 +1,10 @@
 <h2 class="type-section">{{ 'recipes.editor.steps' | transloco }}</h2>
 <ol class="mt-4 flex list-none flex-col gap-3 p-0">
   @for (step of steps(); track step.key; let index = $index) {
-    <li class="rounded-(--radius-tile) bg-(--card) py-3 pr-3 pl-4 shadow-(--outline)">
+    <li class="rounded-(--radius-tile) bg-(--card) py-3 pr-3 pl-4 shadow-(--outline)" data-sort-row>
       <div class="flex items-center justify-between gap-2">
         <span aria-hidden="true" class="type-section">{{ index + 1 }}</span>
         <span class="flex gap-1">
-          <button
-            icon="chevron-up"
-            type="button"
-            ui-icon-button
-            variant="plain"
-            [attr.aria-label]="'recipes.editor.up' | transloco: { number: index + 1 }"
-            [attr.data-control]="step.key + ':up'"
-            [disabled]="$first"
-            [label]="'recipes.editor.up' | transloco: { number: index + 1 }"
-            (click)="moved.emit({ from: index, by: -1 })"
-          ></button>
-          <button
-            icon="chevron-down"
-            type="button"
-            ui-icon-button
-            variant="plain"
-            [attr.aria-label]="'recipes.editor.down' | transloco: { number: index + 1 }"
-            [attr.data-control]="step.key + ':down'"
-            [disabled]="$last"
-            [label]="'recipes.editor.down' | transloco: { number: index + 1 }"
-            (click)="moved.emit({ from: index, by: 1 })"
-          ></button>
           <button
             icon="pencil"
             type="button"
@@ -36,6 +14,14 @@
             [label]="'recipes.editor.editStep' | transloco: { number: index + 1 }"
             (click)="edited.emit(index)"
           ></button>
+          <ui-sort-handle
+            [downLabel]="'recipes.editor.down' | transloco: { number: index + 1 }"
+            [first]="$first"
+            [label]="'recipes.editor.moveStep' | transloco: { number: index + 1, count: $count }"
+            [last]="$last"
+            [upLabel]="'recipes.editor.up' | transloco: { number: index + 1 }"
+            (moved)="moved.emit({ from: index, by: $event })"
+          />
         </span>
       </div>
       <p class="type-body mt-1 wrap-anywhere whitespace-pre-line">{{ step.text }}</p>

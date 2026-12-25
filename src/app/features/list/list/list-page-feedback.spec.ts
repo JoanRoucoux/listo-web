@@ -18,9 +18,9 @@ const STARTED = { startedAt: '2026-12-22T09:00:00Z' };
 
 describe('ListPage, messages and focus', () => {
   const harness = listPageHarness();
-  const { renderPage, click, body, change } = harness;
+  const { renderPage, click, change } = harness;
 
-  const heading = (): HTMLElement => screen.getByRole('heading', { level: 1, name: 'Courses' });
+  const heading = (): HTMLElement => screen.getByRole('heading', { level: 1 });
   const newList = async (): Promise<void> => {
     harness.api().on(LIST, { body: shoppingList([], { id: 'l2', revision: 0 }) });
     await TestBed.inject(ShoppingListStore).load();
@@ -95,27 +95,6 @@ describe('ListPage, messages and focus', () => {
 
     await screen.findByRole('button', { name: /Remettre\s*Pommes/ });
     expect(screen.queryByText(REFUSED)).not.toBeInTheDocument();
-  });
-
-  it('should unpick a chip that waits for the network, and add once', async () => {
-    await renderPage([], { first: true }, (next) => {
-      next.on('GET /api/articles', { body: [article('a1', 'Lait')] });
-      next.on(ADD, 'offline');
-    });
-    await click('Lait');
-    const chip = screen.getByRole('button', { name: 'Lait' });
-    expect(chip).toHaveAttribute('aria-pressed', 'true');
-
-    await click('Lait');
-
-    expect(chip).toHaveAttribute('aria-pressed', 'false');
-    expect(
-      harness
-        .api()
-        .routes()
-        .filter((route) => route === ADD),
-    ).toHaveLength(1);
-    expect(body(ADD)).toBeDefined();
   });
 
   it('should offer to try again when the chips have no catalogue', async () => {
@@ -272,18 +251,6 @@ describe('ListPage, messages and focus', () => {
       await click('Voir la nouvelle liste');
 
       await vi.waitFor(() => expect(heading()).toHaveFocus());
-    });
-
-    it('should go to the first row when the list is asked for', async () => {
-      await renderPage([], { first: true }, (next) => {
-        next.on('GET /api/articles', { body: [article('a-milk', 'Lait')] });
-        next.on(ADD, change(2, MILK));
-      });
-      await click('Lait');
-
-      await click('Voir la liste');
-
-      await vi.waitFor(() => expect(screen.getByRole('button', { name: /^Lait\s*1,5 L$/ })).toHaveFocus());
     });
   });
 });

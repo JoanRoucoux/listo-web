@@ -2,32 +2,29 @@
   <a
     icon="chevron-left"
     ui-icon-button
+    variant="lift"
     [attr.aria-label]="'list.aisles.backToList' | transloco"
     [label]="'list.aisles.backToList' | transloco"
     [routerLink]="listPath"
   ></a>
   <h1 appHeadingFocus class="type-title min-w-0 wrap-anywhere">{{ name() ?? ('list.store.title' | transloco) }}</h1>
+  @if (name()) {
+    <button
+      icon="pencil"
+      type="button"
+      ui-icon-button
+      variant="plain"
+      [attr.aria-label]="'list.store.edit' | transloco"
+      [label]="'list.store.edit' | transloco"
+      (click)="renaming.set(true)"
+    ></button>
+  }
 </div>
 @if (unreachable()) {
   <app-list-unreachable (retried)="reload()" />
 }
-@if (name(); as current) {
-  <div class="mx-1 mt-6" padding="none" ui-card>
-    <button
-      icon="pencil"
-      type="button"
-      ui-list-row
-      [description]="current"
-      [label]="'list.store.name' | transloco"
-      [separator]="false"
-      (click)="renaming.set(true)"
-    >
-      <ng-container />
-    </button>
-  </div>
-}
-<h2 class="type-section mt-8">{{ 'list.aisles.title' | transloco }}</h2>
-<p class="type-body mt-3">{{ 'list.aisles.text' | transloco }}</p>
+<h2 class="type-section mt-6">{{ 'list.aisles.title' | transloco }}</h2>
+<p class="type-body mt-2">{{ 'list.aisles.text' | transloco }}</p>
 @if (failed()) {
   <ui-alert class="mt-4">{{ 'list.aisles.failed' | transloco }}</ui-alert>
 }
@@ -35,6 +32,7 @@
   @for (row of rows(); track row.id) {
     <li
       class="box-border flex min-h-(--row) items-center gap-2 rounded-(--radius-tile) pr-2 pl-3 text-(--r-ink) shadow-(--lift)"
+      data-sort-row
       [attr.data-row]="row.id"
       [style.--ink]="'var(--r-ink)'"
       [style.background]="'var(--' + row.tone + ')'"
@@ -47,31 +45,19 @@
         [attr.aria-label]="'list.aisles.drop' | transloco: { name: row.name }"
         [attr.data-control]="row.id + ':check'"
         [checked]="true"
-        [disabled]="row.only"
+        [disabled]="rows().length === 1"
         [label]="'list.aisles.drop' | transloco: { name: row.name }"
         (click)="drop(row.id)"
       ></button>
       <span class="type-item min-w-0 flex-1">{{ row.name }}</span>
-      <button
-        icon="chevron-up"
-        type="button"
-        ui-icon-button
-        [attr.aria-label]="'list.aisles.up' | transloco: { name: row.name }"
-        [attr.data-control]="row.id + ':up'"
-        [disabled]="row.first"
-        [label]="'list.aisles.up' | transloco: { name: row.name }"
-        (click)="move(row.id, -1)"
-      ></button>
-      <button
-        icon="chevron-down"
-        type="button"
-        ui-icon-button
-        [attr.aria-label]="'list.aisles.down' | transloco: { name: row.name }"
-        [attr.data-control]="row.id + ':down'"
-        [disabled]="row.last"
-        [label]="'list.aisles.down' | transloco: { name: row.name }"
-        (click)="move(row.id, 1)"
-      ></button>
+      <ui-sort-handle
+        [downLabel]="'list.aisles.down' | transloco: { name: row.name }"
+        [first]="$first"
+        [label]="'list.aisles.move' | transloco: { name: row.name, position: $index + 1, count: $count }"
+        [last]="$last"
+        [upLabel]="'list.aisles.up' | transloco: { name: row.name }"
+        (moved)="move(row.id, $event)"
+      />
     </li>
   }
 </ol>
@@ -81,24 +67,18 @@
   }
 </p>
 @if (others().length) {
-  <h2 class="type-section mt-8">{{ 'list.aisles.off' | transloco }}</h2>
-  <p class="type-small mt-2 text-(--muted)">
-    <span class="pointer-fine:hidden">{{ 'list.aisles.addTouch' | transloco }}</span>
-    <span class="hidden pointer-fine:inline">{{ 'list.aisles.addPointer' | transloco }}</span>
-  </p>
-  <div class="mx-1 mt-4" padding="none" ui-card>
-    @for (other of others(); track other.id) {
-      <button
-        icon="plus"
-        type="button"
-        ui-list-row
-        [attr.aria-label]="other.name"
-        [label]="other.name"
-        [separator]="!$first"
-        (click)="add(other.id)"
-      ></button>
-    }
-  </div>
+  <section class="mx-1 mt-8" ui-card>
+    <h2 class="type-section">{{ 'list.aisles.off' | transloco }}</h2>
+    <p class="type-small mt-2 text-(--muted)">
+      <span class="pointer-fine:hidden">{{ 'list.aisles.addTouch' | transloco }}</span>
+      <span class="hidden pointer-fine:inline">{{ 'list.aisles.addPointer' | transloco }}</span>
+    </p>
+    <div class="mt-3 flex flex-wrap gap-x-2 gap-y-3">
+      @for (other of others(); track other.id) {
+        <app-pick-pill [label]="other.name" [tone]="other.tone" (picked)="add(other.id)" />
+      }
+    </div>
+  </section>
 }
 @if (name() && !only()) {
   <div class="mx-1 mt-8">

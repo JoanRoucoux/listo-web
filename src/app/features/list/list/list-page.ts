@@ -8,15 +8,11 @@ import {
   computed,
   effect,
   inject,
-  linkedSignal,
   signal,
   untracked,
 } from '@angular/core';
 
-import { UiEmpty } from '@joanroucoux/listo-ui/empty';
-import { TranslocoPipe } from '@jsverse/transloco';
-
-import type { ListItem, ShoppingList } from '@core/api-client/listoAPI.schemas';
+import type { ListItem } from '@core/api-client/listoAPI.schemas';
 import { followSession } from '@core/session/follow-session';
 import { SessionStore } from '@core/session/session-store';
 import { listedRecipes } from '@core/shopping-list/listed-recipes';
@@ -29,7 +25,6 @@ import { ListFeedback } from '../feedback/list-feedback';
 import { ListFeedbackStore, type Removal } from '../feedback/list-feedback-store';
 import { ListUnreachable } from '../unreachable/list-unreachable';
 import { ListAddBar } from './add-bar/list-add-bar';
-import { ListCourseBanner } from './banner/list-course-banner';
 import { ListFinishDialog } from './finish-dialog/list-finish-dialog';
 import { ListHeader } from './header/list-header';
 import { ListLinks } from './links/list-links';
@@ -44,6 +39,7 @@ import { ListStoresSheet } from './stores-sheet/list-stores-sheet';
 import { ListTitle } from './title/list-title';
 import { ListTrolley } from './trolley/list-trolley';
 
+const SETTLED_MS = 350;
 const ROWS = 'button[ui-item-row]:not([data-leaving] *)';
 
 @Component({
@@ -57,7 +53,6 @@ const ROWS = 'button[ui-item-row]:not([data-leaving] *)';
     ListOffline,
     ListPresence,
     ListRecipes,
-    ListCourseBanner,
     ListEditDialog,
     ListFeedback,
     ListFinishDialog,
@@ -68,8 +63,6 @@ const ROWS = 'button[ui-item-row]:not([data-leaving] *)';
     ListSplash,
     ListUnreachable,
     ListTrolley,
-    TranslocoPipe,
-    UiEmpty,
   ],
   templateUrl: './list-page.html',
   host: { class: 'block h-full', '(focusin)': 'remember($event)' },
@@ -106,24 +99,16 @@ export class ListPage {
   protected readonly finishing = signal(false);
   protected readonly choosing = signal(false);
   protected readonly present = computed(() => (this.shownOffline() ? [] : this.trolley()));
-  protected readonly empty = computed(() => this.picking() || this.total() === 0);
+  protected readonly empty = computed(() => this.total() === 0);
   protected readonly unreachable = computed(() => this.failure() && !this.offline());
   protected readonly muted = computed(() => !!this.editing() || this.finishing() || this.choosing());
   protected readonly freshId = signal<string | undefined>(undefined);
-  protected readonly picking = linkedSignal<{ storeId?: string; list?: ShoppingList }, boolean | undefined>({
-    source: () => ({ storeId: this.#shoppingList.storeId(), list: this.list() }),
-    computation: ({ storeId, list }, previous) => {
-      const kept = previous && previous.source.storeId === storeId ? previous.value : undefined;
-      return kept ?? (list && list.first && list.items.length === 0);
-    },
-  });
+  protected readonly settling = signal(false);
   protected readonly shopper = computed(
     () => this.trolley().find(({ takenBy }) => takenBy && takenBy.id !== this.member()?.id)?.takenBy?.firstName,
   );
 
-  protected readonly count = computed(() =>
-    this.list() ? { total: this.total(), left: this.left(), first: !!this.picking() } : undefined,
-  );
+  protected readonly count = computed(() => (this.list() ? { total: this.total(), left: this.left() } : undefined));
 
   constructor() {
     followSession();
@@ -172,8 +157,9 @@ export class ListPage {
     this.refocus(0);
   }
 
-  protected showList(): void {
-    this.picking.set(false);
+  protected started(): void {
+    this.settling.set(true);
+    setTimeout(() => this.settling.set(false), SETTLED_MS);
     this.refocus(0);
   }
 

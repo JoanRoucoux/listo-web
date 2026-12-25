@@ -78,7 +78,7 @@ test('shows what someone else takes, adds, removes, reorders and finishes', asyn
   api.list = emptyList({ id: 'list-9', first: false });
   await emit(page, { type: 'list-finished', storeId: api.store.id, listId: archived, revision: 99, author: SAM });
   await expect(page.getByText('Les courses ont été terminées sur un autre appareil.')).toBeVisible();
-  await expect(page.getByRole('heading', { name: 'Rien à prendre pour l’instant.' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Rien à prendre pour l’instant' })).toBeVisible();
   await checkScreen(page);
 });
 

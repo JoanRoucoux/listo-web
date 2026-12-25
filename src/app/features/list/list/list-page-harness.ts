@@ -59,7 +59,7 @@ export const listPageHarness = (): ListPageHarness => {
         ],
       });
       TestBed.tick();
-      await screen.findByText(/au total|Première liste/);
+      await screen.findAllByText(/au total|n course depuis|^Rien à prendre pour l’instant$/);
       return () => view.fixture.destroy();
     },
     click: async (name) => userEvent.click(await screen.findByRole('button', { name })),

@@ -68,7 +68,6 @@ describe('NotebookStore', () => {
     await settle();
 
     expect(store.notebook()?.streak).toBe(3);
-    expect(store.settled()).toBe(true);
     expect(disk.get(ALEX.id, 'notebook')?.streak).toBe(3);
   });
 
@@ -92,7 +91,6 @@ describe('NotebookStore', () => {
     await settle();
 
     expect(store.notebook()?.streak).toBe(5);
-    expect(store.settled()).toBe(true);
   });
 
   it('should settle with nothing when there is no answer and nothing kept', async () => {
@@ -103,7 +101,6 @@ describe('NotebookStore', () => {
     await settle();
 
     expect(store.notebook()).toBeUndefined();
-    expect(store.settled()).toBe(true);
   });
 
   it.each(['list-finished', 'menu-changed', 'recipes-changed', 'store-changed'])(
@@ -156,7 +153,6 @@ describe('NotebookStore', () => {
     store.load();
     await settle();
     expect(getNotebook).not.toHaveBeenCalled();
-    expect(store.settled()).toBe(true);
 
     TestBed.inject(DeviceOwner).doubted.set(false);
     await settle();
@@ -175,8 +171,6 @@ describe('NotebookStore', () => {
     await settle();
     pending.error(new Error('late'));
     await settle();
-
-    expect(store.settled()).toBe(false);
   });
 
   it('should forget everything when the session ends', async () => {

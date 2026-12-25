@@ -157,7 +157,7 @@ test('switches, adds and renames a store with the keyboard alone', async ({ page
   await page.keyboard.press('Enter');
   await expect(page.getByRole('heading', { level: 1, name: 'Monoprix' })).toBeFocused();
   await expectNoAccessibilityViolations(page);
-  await tabTo(page, page.getByRole('button', { name: /^Nom du magasin\s*Monoprix$/ }));
+  await tabTo(page, page.getByRole('button', { name: 'Changer le nom du magasin' }));
   await page.keyboard.press('Enter');
   await tabTo(page, page.getByRole('textbox', { name: 'Nom du magasin' }));
   await page.keyboard.press('ControlOrMeta+a');
@@ -165,7 +165,7 @@ test('switches, adds and renames a store with the keyboard alone', async ({ page
   await expect(page.getByRole('button', { name: 'Enregistrer' })).toBeEnabled();
   await page.keyboard.press('Enter');
   await expect(page.getByRole('heading', { level: 1, name: 'Carrefour' })).toBeVisible();
-  await expect(page.getByRole('button', { name: /^Nom du magasin\s*Carrefour$/ })).toBeFocused();
+  await expect(page.getByRole('button', { name: 'Changer le nom du magasin' })).toBeFocused();
 });
 
 test('keeps the recipes in the reading column and writes one with the keyboard alone', async ({ page }) => {

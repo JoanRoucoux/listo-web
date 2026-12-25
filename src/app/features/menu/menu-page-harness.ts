@@ -39,7 +39,6 @@ export const CURRY = recipe('curry', 'Curry', {
 });
 export const SOUP = recipe('soup', 'Soupe', { minutes: 45 });
 
-export const scrolled = vi.fn();
 export const refresh = vi.fn();
 export const sessionStatus = signal('ready');
 
@@ -78,7 +77,6 @@ export const openMenu = async ({
   const disk = memoryDisk();
   const { storage } = disk.open();
   await storage.claim({ member: ALEX });
-  Element.prototype.scrollIntoView = scrolled;
   await render(Shell, {
     imports: [getTranslocoTestingModule({ langs: { fr: global, 'menu/fr': french, 'cupboard/fr': cupboard } })],
     providers: [

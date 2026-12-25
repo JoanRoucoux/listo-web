@@ -35,10 +35,7 @@ describe('TabBar', () => {
     },
   );
 
-  it.each([
-    [true, 'opacity-100'],
-    [false, 'opacity-0'],
-  ])('should follow the scroll of the page: %s', async (follows, shown) => {
+  it('should follow the scroll of the page', async () => {
     vi.stubGlobal('matchMedia', () => ({ matches: true, addEventListener: vi.fn(), removeEventListener: vi.fn() }));
     const main = document.body.appendChild(document.createElement('main'));
     main.id = 'main-content';
@@ -50,7 +47,7 @@ describe('TabBar', () => {
     const view = await render(TabBar, {
       imports: [getTranslocoTestingModule({ langs: { fr: french } })],
       providers: [provideRouter([])],
-      inputs: { current: 'menu', follows },
+      inputs: { current: 'menu' },
     });
 
     await view.fixture.whenStable();
@@ -60,7 +57,7 @@ describe('TabBar', () => {
     await new Promise((resolve) => requestAnimationFrame(resolve));
     await view.fixture.whenStable();
 
-    expect(view.container.querySelector('[data-tab-bar-round]')!.classList).toContain(shown);
+    expect(view.container.querySelector('[data-tab-bar-round]')!.classList).toContain('opacity-100');
     main.remove();
     vi.unstubAllGlobals();
   });

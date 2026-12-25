@@ -11,7 +11,6 @@ import {
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
 
-import { UiButton } from '@joanroucoux/listo-ui/button';
 import { UiIconButton } from '@joanroucoux/listo-ui/icon-button';
 import { UiStepper } from '@joanroucoux/listo-ui/stepper';
 import { UiTag } from '@joanroucoux/listo-ui/tag';
@@ -22,12 +21,13 @@ import type { StretchRefusal } from '@core/menu/week';
 import { RECIPES_PATHS } from '@features/recipes/contract/recipes-paths';
 
 import type { SlotView } from '../menu-days';
+import { MenuMealActions } from './actions/menu-meal-actions';
 
 @Component({
   selector: 'app-menu-meal',
-  imports: [RouterLink, TranslocoPipe, UiButton, UiIconButton, UiStepper, UiTag],
+  imports: [MenuMealActions, RouterLink, TranslocoPipe, UiIconButton, UiStepper, UiTag],
   templateUrl: './menu-meal.html',
-  host: { class: 'block' },
+  host: { class: 'flex flex-col gap-2' },
 })
 export class MenuMeal {
   #element = inject<ElementRef<HTMLElement>>(ElementRef);
@@ -44,8 +44,6 @@ export class MenuMeal {
 
   protected readonly meal = computed(() => this.view().meal!);
   protected readonly recipePath = RECIPES_PATHS.detail;
-  protected readonly cookPath = RECIPES_PATHS.cook;
-  protected readonly cookState = { fromMenu: true };
   protected readonly blocked = linkedSignal<string, StretchRefusal | undefined>({
     source: () => `${this.meal().id} ${this.view().most}`,
     computation: () => undefined,

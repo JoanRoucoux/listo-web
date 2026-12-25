@@ -74,9 +74,15 @@ describe('ListPage, the courses', () => {
     it('should say that a later empty list has nothing', async () => {
       await renderPage([]);
 
-      expect(screen.getByRole('heading', { name: 'Rien à prendre pour l’instant.' })).toBeInTheDocument();
-      expect(screen.queryByText('Vos premiers articles')).not.toBeInTheDocument();
+      expect(screen.getByRole('heading', { name: 'Rien à prendre pour l’instant' })).toBeInTheDocument();
       expect(screen.queryByText(/pour le prendre/)).not.toBeInTheDocument();
+    });
+
+    it('should still say who is shopping once nothing is left on the list', async () => {
+      await renderPage([], { startedAt: '2026-12-22T09:00:00Z' });
+
+      expect(screen.getByRole('heading', { name: 'Rien à prendre pour l’instant' })).toBeInTheDocument();
+      expect(screen.getByText(/^En course depuis/)).toBeInTheDocument();
     });
   });
 
@@ -130,7 +136,7 @@ describe('ListPage, the courses', () => {
       );
 
       expect(screen.getByRole('button', { name: /Remettre\s*Lait.*Pris par Sam/ })).toBeInTheDocument();
-      expect(screen.getByRole('img', { name: 'Sam est au magasin' })).toBeInTheDocument();
+      expect(screen.getByText(/^Sam est en course depuis/)).toBeInTheDocument();
       await click(/Remettre\s*Lait/);
 
       expect(body('PUT /api/list/items/milk/taken')).toEqual({ taken: false });
@@ -143,7 +149,7 @@ describe('ListPage, the courses', () => {
       );
 
       expect(screen.getByText('Tout est dans le caddie.')).toBeInTheDocument();
-      expect(screen.queryByRole('img', { name: /est au magasin/ })).not.toBeInTheDocument();
+      expect(screen.getByText(/^En course depuis/)).toBeInTheDocument();
       await click(/Remettre\s*Lait/);
 
       expect(await screen.findByText(PENDING, {}, AFTER_TROUBLE)).toBeInTheDocument();

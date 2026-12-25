@@ -1,11 +1,9 @@
-import { DOCUMENT } from '@angular/common';
 import {
   Component,
   DestroyRef,
   ElementRef,
   Injector,
   afterNextRender,
-  afterRenderEffect,
   computed,
   effect,
   inject,
@@ -13,7 +11,7 @@ import {
   signal,
   untracked,
 } from '@angular/core';
-import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
+import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 
 import { UiAlert } from '@joanroucoux/listo-ui/alert';
@@ -22,7 +20,6 @@ import { UiCard } from '@joanroucoux/listo-ui/card';
 import { UiEmpty } from '@joanroucoux/listo-ui/empty';
 import { UiTag } from '@joanroucoux/listo-ui/tag';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
-import { fromEvent, merge, take } from 'rxjs';
 
 import { CatalogueStore } from '@core/catalogue/catalogue-store';
 import { MenuCupboard } from '@core/cupboard-sheet/menu/menu-cupboard';
@@ -41,7 +38,6 @@ import {
   weekLabel,
   weekSlots,
 } from '@core/menu/week';
-import { NotebookStore } from '@core/notebook/notebook-store';
 import { ofStore } from '@core/recipes/ingredient-groups';
 import { RecipesStore } from '@core/recipes/recipes-store';
 import { followSession } from '@core/session/follow-session';
@@ -51,6 +47,7 @@ import { TabBar } from '@core/tab-bar/tab-bar';
 import { RECIPES_PATHS } from '@features/recipes/contract/recipes-paths';
 
 import { MENU_PATHS } from './contract/menu-paths';
+import { MenuGone } from './gone/menu-gone';
 import { type SlotView, menuDays } from './menu-days';
 import { MenuPickDialog, type Pick } from './pick-dialog/menu-pick-dialog';
 import { MenuRedo } from './redo/menu-redo';
@@ -62,13 +59,11 @@ import { MenuStreak } from './streak/menu-streak';
 import { MenuWeekNav } from './week-nav/menu-week-nav';
 import { MenuWeeksDialog } from './weeks-dialog/menu-weeks-dialog';
 
-const NOTEBOOK_WAIT_MS = 300;
-const TOUCHES = ['pointerdown', 'touchstart', 'wheel', 'keydown'];
-
 @Component({
   selector: 'app-menu-page',
   imports: [
     MenuCupboard,
+    MenuGone,
     MenuPickDialog,
     MenuRedo,
     MenuReuse,
@@ -91,7 +86,6 @@ const TOUCHES = ['pointerdown', 'touchstart', 'wheel', 'keydown'];
 })
 export class MenuPage {
   #menus = inject(MenuStore);
-  #notebook = inject(NotebookStore);
   #recipes = inject(RecipesStore);
   #shoppingList = inject(ShoppingListStore);
   #catalogue = inject(CatalogueStore);
@@ -99,7 +93,6 @@ export class MenuPage {
   #router = inject(Router);
   #element = inject<ElementRef<HTMLElement>>(ElementRef);
   #injector = inject(Injector);
-  #document = inject(DOCUMENT);
   #destroyRef = inject(DestroyRef);
   #today = inject(Today);
   readonly #placing = new Set<string>();
@@ -133,6 +126,7 @@ export class MenuPage {
   );
 
   protected readonly reusable = computed(() => !this.past() && !this.empty());
+  protected readonly blank = computed(() => this.reusable() && this.meals()?.length === 0);
   protected readonly unavailable = computed(() => (this.offline() ? 'menu.notKept' : 'menu.unreachable'));
 
   protected readonly days = computed(() => {
@@ -152,6 +146,15 @@ export class MenuPage {
       })
     );
   });
+  protected readonly settled = computed(() => !!this.days() || this.empty() || this.failed());
+
+  protected readonly gone = computed(() =>
+    this.week() === this.#current() ? (this.days() ?? []).filter(({ day }) => day < this.today()) : [],
+  );
+  protected readonly showGone = linkedSignal({ source: this.week, computation: () => false });
+  protected readonly shownDays = computed(() =>
+    this.showGone() ? this.days()! : this.days()!.filter((view) => !this.gone().includes(view)),
+  );
 
   readonly #slots = computed<readonly unknown[]>(() => {
     const week = this.week();
@@ -178,6 +181,8 @@ export class MenuPage {
   protected readonly toSend = computed(() =>
     this.#meals().filter((meal) => meal.day >= this.today() && !this.#menus.cooked(meal)),
   );
+  protected readonly planned = computed(() => !this.past() && this.#meals().length > 0);
+  protected readonly repeatable = computed(() => this.reusable() && !this.blank());
   protected readonly sent = linkedSignal({
     source: () =>
       this.#meals()
@@ -216,22 +221,8 @@ export class MenuPage {
   protected readonly copying = computed(() => this.#menus.busy('copy'));
   protected readonly said = signal('');
 
-  protected readonly arrived = signal(false);
-  readonly #loaded = computed(() => this.meals() !== undefined && (this.#recipes.loaded() || this.#recipes.failed()));
-  readonly #waited = signal(false);
-  readonly #settled = computed(() => this.#loaded() && (this.#notebook.settled() || this.#waited()));
-
   constructor() {
     followSession();
-    merge(...TOUCHES.map((type) => fromEvent(this.#document, type, { capture: true, passive: true })))
-      .pipe(take(1), takeUntilDestroyed())
-      .subscribe(() => this.arrived.set(true));
-    effect((onCleanup) => {
-      if (this.#loaded()) {
-        const timer = setTimeout(() => this.#waited.set(true), NOTEBOOK_WAIT_MS);
-        onCleanup(() => clearTimeout(timer));
-      }
-    });
     effect(() => {
       const week = this.week();
       untracked(() => {
@@ -242,17 +233,6 @@ export class MenuPage {
         this.sending.set(false);
         this.#menus.watch(week);
       });
-    });
-    afterRenderEffect(() => {
-      if (this.arrived()) {
-        return;
-      }
-      if (this.week() !== this.#current()) {
-        this.arrived.set(true);
-      } else if (this.#settled()) {
-        this.#showToday();
-        this.arrived.set(true);
-      }
     });
   }
 
@@ -325,6 +305,7 @@ export class MenuPage {
   }
 
   protected async copy(from: string): Promise<void> {
+    const target = this.blank() ? '[data-send]' : '[data-reuse]';
     this.closeWeeks();
     this.said.set('');
     const added = await this.#menus.copy(from, this.week());
@@ -332,7 +313,7 @@ export class MenuPage {
       const key = added > 1 ? 'copiedMany' : added ? 'copiedOne' : 'copiedNone';
       this.said.set(this.#translocoService.translate(`menu.said.${key}`, { count: added }));
     }
-    this.#focus('[data-reuse]');
+    this.#focus(target, '[data-reuse]');
   }
 
   protected closeWeeks(): void {
@@ -357,15 +338,6 @@ export class MenuPage {
 
   #say(key: string, name: string, when: string): void {
     this.said.set(this.#translocoService.translate(key, { name, when }));
-  }
-
-  #showToday(): void {
-    const today = this.#element.nativeElement.querySelector<HTMLElement>('[data-today]');
-    if (today && this.today() !== this.week()) {
-      today.scrollIntoView({ block: 'start' });
-    } else {
-      this.#document.getElementById('main-content')!.scrollTop = 0;
-    }
   }
 
   #focus(...selectors: string[]): void {

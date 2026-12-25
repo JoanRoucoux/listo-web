@@ -5,7 +5,6 @@ import {
   type Slot,
   type StretchRefusal,
   addDays,
-  dayLabel,
   slotIndex,
   stretchRefusal,
   weekSlots,
@@ -38,9 +37,7 @@ export type SlotView = {
 
 export type DayView = {
   day: string;
-  label: string;
-  short: string;
-  number: number;
+  title: string;
   today: boolean;
   slots: SlotView[];
 };
@@ -153,9 +150,7 @@ export const menuDays = (context: MenuContext): DayView[] => {
     const name = weekdayName(day);
     return {
       day,
-      label: `${name} ${dayLabel(day)}`,
-      short: `${name.charAt(0).toUpperCase()}${name.slice(1, 3)}`,
-      number: Number(day.slice(8)),
+      title: `${name.charAt(0).toUpperCase()}${name.slice(1)} ${Number(day.slice(8))}`,
       today: day === today,
       slots: views,
     };

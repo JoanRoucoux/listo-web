@@ -19,20 +19,19 @@
   </div>
 }
 
-<div class="mx-1 mt-6" padding="none" ui-card>
-  <div class="flex items-center gap-4 bg-(--r-hyg) p-4 text-(--r-ink)">
-    <span size="l" tone="self" ui-avatar [name]="member()?.firstName"></span>
-    <div class="min-w-0 flex-1">
-      <div class="type-section wrap-anywhere">{{ member()?.firstName }}</div>
-      <div class="type-small mt-1">
-        {{ 'account.householdName' | transloco: { name: household()?.name } }}
-      </div>
+<div class="mx-1 mt-6 flex items-center gap-4">
+  <span size="l" tone="self" ui-avatar [name]="member()?.firstName"></span>
+  <div class="min-w-0 flex-1">
+    <div class="type-section wrap-anywhere">{{ member()?.firstName }}</div>
+    <div class="type-small mt-1">
+      {{ 'account.householdName' | transloco: { name: household()?.name } }}
     </div>
   </div>
 </div>
 
 <section class="mt-8">
-  <ui-aisle-band aisle="r-frais" class="mx-1" [aisleName]="'account.household' | transloco">
+  <h2 class="type-section">{{ 'account.household' | transloco }}</h2>
+  <div class="mx-1 mt-3" padding="none" ui-card>
     @for (other of members(); track other.id) {
       <div
         ui-list-row
@@ -51,11 +50,12 @@
       [label]="'account.invite' | transloco"
       (click)="inviting.set(true)"
     ></button>
-  </ui-aisle-band>
+  </div>
 </section>
 
 <section class="mt-8">
-  <ui-aisle-band aisle="r-boul" class="mx-1" [aisleName]="'account.appearance' | transloco">
+  <h2 class="type-section">{{ 'account.appearance' | transloco }}</h2>
+  <div class="mx-1 mt-3" padding="none" ui-card>
     <div class="p-4">
       <ui-segmented
         [label]="'account.appearance' | transloco"
@@ -64,7 +64,7 @@
         (valueChange)="pickTheme($event)"
       />
     </div>
-  </ui-aisle-band>
+  </div>
 </section>
 
 <app-account-passkeys />

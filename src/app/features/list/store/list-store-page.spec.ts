@@ -84,6 +84,12 @@ describe('ListStorePage', () => {
     next.on(PUT, ...orders.map(saved));
   };
 
+  const move = async (way: 'Monter' | 'Descendre', name: string): Promise<void> => {
+    if (!screen.queryByRole('button', { name: `${way} ${name}` })) {
+      await userEvent.click(await screen.findByRole('button', { name: new RegExp(`^Déplacer ${name}, position`) }));
+    }
+    await click(`${way} ${name}`);
+  };
   const click = async (name: string | RegExp): Promise<void> =>
     userEvent.click(await screen.findByRole('button', { name }));
   const order = (): (string | null)[] => screen.getAllByRole('listitem').map((row) => row.textContent?.trim() ?? null);
@@ -106,13 +112,12 @@ describe('ListStorePage', () => {
 
     expect(heading()).toHaveTextContent('Lidl');
     expect(heading()).toHaveFocus();
-    expect(screen.getByRole('button', { name: /^Nom du magasin\s*Lidl$/ })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Changer le nom du magasin' })).toBeInTheDocument();
     expect(screen.getByRole('heading', { level: 2, name: 'Ordre des rayons' })).toBeInTheDocument();
     expect(order()).toEqual(['Fruits et légumes', 'Frais', 'Épicerie']);
     expect(screen.getByRole('heading', { name: 'Pas dans ce magasin' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Surgelés' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Monter Fruits et légumes' })).toBeDisabled();
-    expect(screen.getByRole('button', { name: 'Descendre Épicerie' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Déplacer Frais, position 2 sur 3' })).toBeInTheDocument();
     expect(screen.getByText('Cliquez sur un rayon pour l’ajouter à la fin du parcours.')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Supprimer ce magasin' })).not.toBeInTheDocument();
   });
@@ -122,32 +127,28 @@ describe('ListStorePage', () => {
       saves(next, ['fresh', 'fruits-vegetables', 'grocery'], ['fruits-vegetables', 'fresh', 'grocery']),
     );
 
-    await click('Monter Frais');
+    await move('Monter', 'Frais');
 
     await vi.waitFor(() => expect(order()).toEqual(['Frais', 'Fruits et légumes', 'Épicerie']));
     await vi.waitFor(() => expect(screen.getByRole('button', { name: 'Descendre Frais' })).toHaveFocus());
     expect(screen.getByText('Frais, position 1 sur 3')).toBeInTheDocument();
     await vi.waitFor(() => expect(sent()).toEqual([{ aisles: ['fresh', 'fruits-vegetables', 'grocery'] }]));
-    await click('Descendre Frais');
+    await move('Descendre', 'Frais');
     await vi.waitFor(() => expect(screen.getByRole('button', { name: 'Descendre Frais' })).toHaveFocus());
   });
 
-  it('should play the arrival of the aisle that moved, each time', async () => {
+  it('should play the arrival of an aisle that is added, not of one that moves', async () => {
     await shown((next) => void next.hold(PUT));
-    const row = (): HTMLElement => screen.getByRole('button', { name: 'Monter Frais' }).closest('li')!;
-    const removed = vi.spyOn(DOMTokenList.prototype, 'remove');
+    const row = (name: string): HTMLElement =>
+      screen.getByRole('checkbox', { name: `Retirer ${name} de ce magasin` }).closest('li')!;
 
-    expect(row()).not.toHaveClass('rise');
-    await click('Monter Frais');
-    await vi.waitFor(() => expect(row()).toHaveClass('rise'));
-    removed.mockClear();
-    await click('Descendre Frais');
+    await move('Monter', 'Frais');
+    expect(row('Frais')).not.toHaveClass('rise');
+    await click('Surgelés');
+    await vi.waitFor(() => expect(row('Surgelés')).toHaveClass('rise'));
+    fireEvent.animationEnd(row('Surgelés'));
 
-    await vi.waitFor(() => expect(removed).toHaveBeenCalledWith('rise'));
-    expect(row()).toHaveClass('rise');
-    fireEvent.animationEnd(row());
-    expect(row()).not.toHaveClass('rise');
-    removed.mockRestore();
+    expect(row('Surgelés')).not.toHaveClass('rise');
   });
 
   it('should send together the moves made during a save', async () => {
@@ -158,9 +159,9 @@ describe('ListStorePage', () => {
       release = () => held(saved(['fresh', 'fruits-vegetables', 'grocery']));
     });
 
-    await click('Monter Frais');
-    await click('Monter Épicerie');
-    await click('Monter Épicerie');
+    await move('Monter', 'Frais');
+    await move('Monter', 'Épicerie');
+    await move('Monter', 'Épicerie');
     expect(sent()).toHaveLength(1);
     release();
 
@@ -172,7 +173,7 @@ describe('ListStorePage', () => {
   it('should return to the saved order and say so when a save fails', async () => {
     await shown((next) => next.on(PUT, 'offline'));
 
-    await click('Monter Frais');
+    await move('Monter', 'Frais');
 
     expect(await screen.findByRole('alert')).toHaveTextContent(FAILED);
     await vi.waitFor(() => expect(order()).toEqual(['Fruits et légumes', 'Frais', 'Épicerie']));
@@ -220,7 +221,7 @@ describe('ListStorePage', () => {
         next.on(STORES, stores(lidl(['fresh'])));
         setup?.(next);
       });
-      await click(/^Nom du magasin\s*Lidl$/);
+      await click('Changer le nom du magasin');
       return screen.getByRole('textbox', { name: 'Nom du magasin' });
     };
 

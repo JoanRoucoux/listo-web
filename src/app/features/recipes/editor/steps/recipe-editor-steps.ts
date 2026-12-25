@@ -2,15 +2,16 @@ import { Component, input, output } from '@angular/core';
 
 import { UiButton } from '@joanroucoux/listo-ui/button';
 import { UiIconButton } from '@joanroucoux/listo-ui/icon-button';
+import { UiSortHandle } from '@joanroucoux/listo-ui/sort-handle';
 import { TranslocoPipe } from '@jsverse/transloco';
 
 import { type DraftStep, MAX_STEPS } from '../../recipe-draft';
 
-export type Move = { from: number; by: -1 | 1 };
+export type Move = { from: number; by: number };
 
 @Component({
   selector: 'app-recipe-editor-steps',
-  imports: [TranslocoPipe, UiButton, UiIconButton],
+  imports: [TranslocoPipe, UiButton, UiIconButton, UiSortHandle],
   templateUrl: './recipe-editor-steps.html',
   host: { class: 'block' },
 })

@@ -3,9 +3,8 @@ import { RouterLink } from '@angular/router';
 
 import { UiButton } from '@joanroucoux/listo-ui/button';
 import { UiCheck } from '@joanroucoux/listo-ui/check';
-import { UiListRow } from '@joanroucoux/listo-ui/list-row';
+import { UiChip } from '@joanroucoux/listo-ui/chip';
 import { UiSheet } from '@joanroucoux/listo-ui/sheet';
-import { UiTag } from '@joanroucoux/listo-ui/tag';
 import { TranslocoPipe } from '@jsverse/transloco';
 
 import { UpdateHoldDirective } from '@core/pwa/update-hold-directive';
@@ -18,18 +17,7 @@ import { LIST_PATHS } from '../../contract/list-paths';
 
 @Component({
   selector: 'app-list-stores-sheet',
-  imports: [
-    Fold,
-    RouterLink,
-    StoreForm,
-    TranslocoPipe,
-    UiButton,
-    UiCheck,
-    UiListRow,
-    UiSheet,
-    UiTag,
-    UpdateHoldDirective,
-  ],
+  imports: [Fold, RouterLink, StoreForm, TranslocoPipe, UiButton, UiCheck, UiChip, UiSheet, UpdateHoldDirective],
   templateUrl: './list-stores-sheet.html',
   host: { class: 'contents' },
 })

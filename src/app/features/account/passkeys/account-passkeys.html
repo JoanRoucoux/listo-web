@@ -7,7 +7,8 @@
   </div>
 }
 
-<ui-aisle-band aisle="r-fl" class="mx-1" [aisleName]="'account.passkeys.title' | transloco">
+<h2 class="type-section">{{ 'account.passkeys.title' | transloco }}</h2>
+<div class="mx-1 mt-3" padding="none" ui-card>
   <p class="type-body border-b-2 border-dashed border-(--rule) px-4 py-3">{{ 'account.passkeys.text' | transloco }}</p>
   @for (row of rows(); track row.passkey.id) {
     <div class="flex items-center pr-2">
@@ -62,7 +63,7 @@
       <p class="type-body mt-4">{{ 'account.code.warning' | transloco }}</p>
     </div>
   }
-</ui-aisle-band>
+</div>
 
 @if (doomed(); as passkey) {
   <app-account-delete-dialog [passkey]="passkey" (closed)="doomed.set(undefined)" (deleted)="deleted()" />

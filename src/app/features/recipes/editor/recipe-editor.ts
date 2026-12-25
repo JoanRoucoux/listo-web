@@ -255,14 +255,11 @@ export class RecipeEditor {
     this.#focus('add-step');
   }
 
-  protected move(from: number, by: -1 | 1): void {
+  protected move(from: number, by: number): void {
     const steps = [...this.form().steps];
     const [step] = steps.splice(from, 1);
-    const to = from + by;
-    steps.splice(to, 0, step!);
+    steps.splice(from + by, 0, step!);
     this.edit({ steps });
-    const atEnd = to === (by < 0 ? 0 : steps.length - 1);
-    this.#focus(`${step!.key}:${by < 0 === atEnd ? 'down' : 'up'}`);
   }
 
   protected async save(): Promise<void> {
