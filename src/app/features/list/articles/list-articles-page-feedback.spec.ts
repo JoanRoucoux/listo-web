@@ -17,21 +17,21 @@ import { getTranslocoTestingModule } from '@shared/testing/transloco-testing';
 
 import french from '../../../../../public/i18n/list/fr.json';
 import { ListFeedbackStore } from '../feedback/list-feedback-store';
-import { ListAddPage } from './list-add-page';
+import { ListArticlesPage } from './list-articles-page';
 
 const ADD = 'POST /api/list/items?storeId=s1';
 const ARTICLES = 'GET /api/articles';
 const EGGS = article('eggs', 'Œufs', { usualQuantity: 6 });
 const added: Reply = { body: { listId: 'l1', revision: 2, item: listItem('i1', { articleId: 'eggs' }) } };
 
-describe('ListAddPage, messages and focus', () => {
+describe('ListArticlesPage, messages and focus', () => {
   let api: FakeApi;
 
-  const renderPage = async (setup?: (next: FakeApi) => void): Promise<RenderResult<ListAddPage>> => {
+  const renderPage = async (setup?: (next: FakeApi) => void): Promise<RenderResult<ListArticlesPage>> => {
     api = listApi([]);
     api.on(ARTICLES, { body: [EGGS] });
     setup?.(api);
-    const view = await render(ListAddPage, {
+    const view = await render(ListArticlesPage, {
       imports: [getTranslocoTestingModule({ langs: { fr: {}, 'list/fr': french } })],
       providers: [
         provideHttpClient(),
@@ -45,11 +45,11 @@ describe('ListAddPage, messages and focus', () => {
     return view;
   };
 
-  const field = (): HTMLElement => screen.getByRole('textbox', { name: 'Ajouter un article' });
+  const field = (): HTMLElement => screen.getByRole('textbox', { name: 'Ajouter ou chercher un article' });
   const type = async (text: string): Promise<void> => userEvent.type(field(), text);
   const click = async (name: string | RegExp): Promise<void> =>
     userEvent.click(await screen.findByRole('button', { name }));
-  const announced = (): HTMLElement => screen.getByTestId('addition-announcer');
+  const announced = (): HTMLElement => screen.getByTestId('article-announcer');
   const pickUnit = async (name: string): Promise<void> => userEvent.click(screen.getByRole('radio', { name }));
 
   afterEach(() => vi.unstubAllGlobals());
@@ -62,7 +62,7 @@ describe('ListAddPage, messages and focus', () => {
     const catalogue = TestBed.inject(CatalogueStore);
     catalogue.reload();
     TestBed.tick();
-    await click('Ajouter Œufs');
+    await click(/^Œufs/);
     await pickUnit('×12');
 
     release({ body: [{ ...EGGS, uses: 3 }] });
@@ -75,9 +75,8 @@ describe('ListAddPage, messages and focus', () => {
   it('should announce an addition', async () => {
     await renderPage((next) => next.on(ADD, added));
     await type('oe');
-    await click('Ajouter Œufs');
 
-    await click('Ajouter ×6');
+    await click('Ajouter Œufs');
 
     await vi.waitFor(() => expect(announced()).toHaveTextContent('Œufs. Ajouté ×6'));
     expect(announced()).toHaveAttribute('aria-live', 'polite');
@@ -111,7 +110,6 @@ describe('ListAddPage, messages and focus', () => {
     const view = await renderPage((next) => (release = next.hold(ADD)));
     await type('oe');
     await click('Ajouter Œufs');
-    await click('Ajouter ×6');
 
     view.fixture.destroy();
     release({ status: 400 });
@@ -119,7 +117,7 @@ describe('ListAddPage, messages and focus', () => {
     await vi.waitFor(() => expect(TestBed.inject(ShoppingListStore).notice()).toBe('failed'));
   });
 
-  it('should give the focus back to the field after removing from the sheet, then after "Annuler"', async () => {
+  it('should give the focus back to the row after removing from the sheet, then after "Annuler"', async () => {
     await renderPage((next) => {
       next.on('GET /api/list?storeId=s1', {
         body: shoppingList([listItem('i1', { articleId: 'eggs', name: 'Œufs' })]),
@@ -128,14 +126,14 @@ describe('ListAddPage, messages and focus', () => {
       next.on(ADD, added);
     });
     await type('oe');
-    await click('Ajouter Œufs');
+    await click(/^Œufs/);
     await click('Modifier ou retirer de la liste');
 
     await click('Retirer de la liste');
-    await vi.waitFor(() => expect(field()).toHaveFocus());
+    await vi.waitFor(() => expect(screen.getByRole('button', { name: /^Œufs/ })).toHaveFocus());
     await click('Annuler');
 
-    await vi.waitFor(() => expect(field()).toHaveFocus());
+    await vi.waitFor(() => expect(screen.getByRole('button', { name: /^Œufs/ })).toHaveFocus());
   });
 
   it('should not bring the undo of the list along', async () => {

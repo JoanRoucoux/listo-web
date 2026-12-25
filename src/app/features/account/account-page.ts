@@ -22,9 +22,7 @@ import { HeadingFocus } from '@shared/heading-focus/heading-focus';
 import { frenchDay } from './account-dates';
 import { AccountStore } from './account-store';
 import { AccountInviteDialog } from './invite-dialog/account-invite-dialog';
-import { AccountNotebook } from './notebook/account-notebook';
 import { AccountPasskeys } from './passkeys/account-passkeys';
-import { AccountStoreDialog } from './store-dialog/account-store-dialog';
 
 const THEME_ORDER: ThemePreference[] = ['light', 'dark', 'system'];
 
@@ -33,9 +31,7 @@ const THEME_ORDER: ThemePreference[] = ['light', 'dark', 'system'];
   imports: [
     HeadingFocus,
     AccountInviteDialog,
-    AccountNotebook,
     AccountPasskeys,
-    AccountStoreDialog,
     RouterLink,
     TranslocoPipe,
     UiAisleBand,
@@ -59,7 +55,6 @@ export class AccountPage {
 
   protected readonly member = this.#store.member;
   protected readonly household = this.#store.household;
-  protected readonly stores = this.#store.stores;
   protected readonly loadFailed = this.#store.loadFailed;
   protected readonly signingOut = this.#store.signingOut;
   protected readonly signOutFailed = this.#store.signOutFailed;
@@ -67,10 +62,7 @@ export class AccountPage {
     this.#store.members().map((member) => ({ ...member, joined: frenchDay(member.joinedAt) })),
   );
   protected readonly inviting = signal(false);
-  protected readonly adding = signal(false);
   protected readonly listPath = LIST_PATHS.home;
-  protected readonly storePath = LIST_PATHS.store;
-  protected readonly articlesPath = LIST_PATHS.articles;
 
   protected readonly theme = this.#themeStore.preference;
   protected readonly themes = THEME_ORDER.map((value) => ({
@@ -80,11 +72,6 @@ export class AccountPage {
 
   constructor() {
     followSession();
-  }
-
-  protected storeAdded(): void {
-    this.adding.set(false);
-    this.#store.reload();
   }
 
   protected pickTheme(value: SegmentedValue | undefined): void {

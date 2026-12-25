@@ -23,8 +23,8 @@
     "pointer": "Cliquez sur une étiquette pour la remettre sur la liste."
   },
   "finishButton": "Terminer les courses",
-  "menu": "Menu de la semaine",
   "pastLists": "Listes passées",
+  "notebook": "Carnet",
   "finishHint": "Ce qui reste à prendre peut passer sur la prochaine liste.",
   "starters": {
     "title": "Vos premiers articles",
@@ -76,12 +76,9 @@
     "offline": "Hors connexion : la liste se terminera quand le réseau reviendra."
   },
   "add": {
-    "title": "Ajouter un article",
     "field": "Ajouter un article",
     "close": "Fermer",
-    "blank": "Écrivez le début d’un nom, par exemple « lai ». Listo connaît déjà les articles courants et leur rayon.",
     "suggestions": "Suggestions",
-    "onList": "· {{quantity}} déjà sur la liste",
     "added": "Ajouté {{quantity}}",
     "addName": "Ajouter {{name}}",
     "already": "Déjà {{quantity}} sur la liste",
@@ -108,13 +105,10 @@
     "done": "Ajouté au rayon {{aisle}}, et rangé là pour les prochaines fois.",
     "again": "Ajouter un autre article",
     "correct": "Corriger le nom ou le rayon",
-    "usualTitle": "Vos habituels",
-    "usualTouch": "Ceux que vous achetez souvent. Touchez pour ajouter.",
-    "usualPointer": "Ceux que vous achetez souvent. Cliquez pour ajouter."
+    "usualTitle": "Vos habituels"
   },
   "aisles": {
     "backToList": "Retour à la liste",
-    "backToAccount": "Retour au compte",
     "title": "Ordre des rayons",
     "text": "Rangez-les dans l’ordre de votre parcours en magasin. La liste suit le même ordre.",
     "drop": "Retirer {{name}} de ce magasin",
@@ -132,6 +126,7 @@
     "empty": "Rien à prendre",
     "left": "{{count}} à prendre",
     "settings": "Réglages du magasin",
+    "settingsOf": "Réglages du magasin {{name}}",
     "add": "Ajouter un magasin",
     "new": "Nouveau magasin"
   },
@@ -168,18 +163,15 @@
     "missingCount": "{{name}} : il manque {{count}} ingrédients"
   },
   "articles": {
-    "title": "Vos articles",
-    "back": "Retour au compte",
-    "text": "Ceux que Listo vous propose quand vous ajoutez à la liste. Touchez-en un pour le corriger.",
-    "search": "Chercher un article",
+    "title": "Articles",
+    "field": "Ajouter ou chercher un article",
     "clear": "Effacer",
     "loading": "Chargement de vos articles…",
     "empty": "Aucun article pour l’instant.",
     "emptyHint": "Ils arrivent ici la première fois que vous les ajoutez à la liste.",
-    "none": "Aucun article à ce nom.",
-    "noneHint": "Il rejoindra vos articles la première fois que vous l’ajouterez à la liste.",
     "saved": "{{name}} est enregistré",
-    "forgotten": "{{name}} ne sera plus proposé"
+    "forgotten": "{{name}} ne sera plus proposé",
+    "listed": "sur la liste"
   },
   "article": {
     "title": "Modifier l’article",

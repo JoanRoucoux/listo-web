@@ -64,7 +64,7 @@ describe('NotebookPage', () => {
     expect(stickers()[0]).toHaveTextContent('Première liste 15 nov. obtenu');
     expect(stickers()[1]).toHaveTextContent('Foyer réuni 3 sur 10 personnes à débloquer');
     expect(screen.getByText('semaines bouclées d’affilée')).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Retour au compte' })).toHaveAttribute('href', '/account');
+    expect(screen.getByRole('link', { name: 'Retour à la liste' })).toHaveAttribute('href', '/');
   });
 
   it('should count the earned ones in the plural and one week in the singular', async () => {

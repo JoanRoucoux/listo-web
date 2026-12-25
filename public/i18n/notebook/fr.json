@@ -1,6 +1,6 @@
 {
   "title": "Carnet du foyer",
-  "back": "Retour au compte",
+  "back": "Retour à la liste",
   "count": "{{earned}} autocollants sur {{total}}",
   "countOne": "{{earned}} autocollant sur {{total}}",
   "streakOne": "semaine bouclée",

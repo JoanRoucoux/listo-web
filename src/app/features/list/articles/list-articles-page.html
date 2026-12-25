@@ -1,71 +1,141 @@
+@if (!confirmation() && !creating()) {
+  <h1 class="outline-none" tabindex="-1" [class]="fromList ? 'sr-only' : 'type-title mb-6'">
+    {{ 'list.articles.title' | transloco }}
+  </h1>
+}
+
 <div class="flex items-center gap-3">
-  <a
-    icon="chevron-left"
-    ui-icon-button
-    variant="lift"
-    [attr.aria-label]="'list.articles.back' | transloco"
-    [label]="'list.articles.back' | transloco"
-    [routerLink]="accountPath"
-  ></a>
-  <h1 appHeadingFocus class="type-title min-w-0">{{ 'list.articles.title' | transloco }}</h1>
-</div>
-
-<app-list-feedback />
-
-<p aria-live="polite" class="sr-only" data-testid="article-announcer">{{ announced() }}</p>
-
-@if (failed()) {
-  <app-list-unreachable (retried)="reload()" />
-} @else if (!loaded()) {
-  <p class="type-body mx-1 mt-6 text-(--muted)" role="status">{{ 'list.articles.loading' | transloco }}</p>
-} @else if (!any()) {
-  <ui-empty class="mt-8" [text]="'list.articles.emptyHint' | transloco" [title]="'list.articles.empty' | transloco" />
-} @else {
-  <p class="type-body mt-4">{{ 'list.articles.text' | transloco }}</p>
   <ui-field
-    class="mt-5"
-    icon="search"
+    class="min-w-0 flex-1"
     [clearLabel]="'list.articles.clear' | transloco"
     [clearable]="true"
-    [label]="'list.articles.search' | transloco"
+    [icon]="fromList ? 'plus' : 'search'"
+    [label]="(fromList ? 'list.add.field' : 'list.articles.field') | transloco"
   >
     <input
       autocomplete="off"
-      enterkeyhint="search"
+      maxlength="60"
       ui-input
-      [placeholder]="'list.articles.search' | transloco"
+      [placeholder]="(fromList ? 'list.add.field' : 'list.articles.field') | transloco"
       [value]="query()"
-      (input)="search($event)"
+      (input)="typeFrom($event)"
     />
   </ui-field>
-  <div appSameRowClick class="mx-1 mt-6 flex flex-col gap-5">
-    @for (band of bands(); track band.aisle) {
-      <ui-aisle-band [aisle]="band.tone" [aisleName]="band.name">
-        @for (article of band.articles; track article.id) {
-          <button
-            class="wrap-anywhere"
-            type="button"
-            ui-list-row
-            [attr.aria-label]="article.name"
-            [attr.data-article]="article.id"
-            [attr.data-row]="article.id"
-            [label]="article.name"
-            [separator]="!$first"
-            (click)="edit(article)"
-          ></button>
-        }
-      </ui-aisle-band>
-    } @empty {
-      <ui-empty [text]="'list.articles.noneHint' | transloco" [title]="'list.articles.none' | transloco" />
-    }
-  </div>
+  @if (fromList) {
+    <a
+      class="type-button flex h-(--control) flex-none items-center text-(--ink) no-underline"
+      [routerLink]="listPath"
+      >{{ 'list.add.close' | transloco }}</a
+    >
+  }
+</div>
+
+@if (failed()) {
+  <app-list-unreachable (retried)="reload()" />
 }
 
-@if (editing(); as article) {
+<app-list-feedback class="mt-4" [floating]="!typed()" (answered)="refocus()" />
+
+<p aria-live="polite" class="sr-only" data-testid="article-announcer">{{ announced() }}</p>
+
+<div appSameRowClick class="mt-6">
+  @if (confirmation(); as done) {
+    <div class="mt-4 flex flex-col items-start gap-4">
+      <ui-tag class="slap" size="m" [aisle]="done.tone">{{ done.label }}</ui-tag>
+      <h1 appHeadingFocus class="type-body m-0">{{ 'list.add.done' | transloco: { aisle: done.aisle } }}</h1>
+      <button size="m" type="button" ui-button variant="secondary" (click)="again()">
+        {{ 'list.add.again' | transloco }}
+      </button>
+    </div>
+  } @else if (creating()) {
+    <app-list-new-article
+      [aisleOrder]="aisleOrder()"
+      [name]="name()"
+      (back)="backToSuggestions()"
+      (confirmed)="create($event)"
+    />
+  } @else if (!loaded()) {
+    @if (!failed()) {
+      <p class="type-body mx-1 text-(--muted)" role="status">{{ 'list.articles.loading' | transloco }}</p>
+    }
+  } @else if (typed()) {
+    <section class="mx-1" [attr.aria-label]="'list.add.suggestions' | transloco">
+      <div padding="none" ui-card>
+        <app-list-article-rows
+          section="match"
+          [items]="items()"
+          [matches]="matches()"
+          [sent]="sent()"
+          [(openKey)]="openKey"
+          (added)="add($event)"
+          (corrected)="correct($event)"
+          (edited)="editing.set($event)"
+        />
+        @if (newName(); as name) {
+          <button
+            icon="plus"
+            type="button"
+            ui-list-row
+            [description]="'list.add.unknown' | transloco"
+            [label]="'list.add.create' | transloco: { name }"
+            [separator]="matches().length > 0"
+            (click)="creating.set(true)"
+          >
+            <ng-container />
+          </button>
+        }
+      </div>
+      <p class="type-small mt-4 text-(--muted)">{{ 'list.add.learn' | transloco }}</p>
+    </section>
+  } @else {
+    @if (usual().length) {
+      <section aria-labelledby="usual-title" class="mx-1 mb-8">
+        <h2 class="type-section m-0 mb-4" id="usual-title">{{ 'list.add.usualTitle' | transloco }}</h2>
+        <div padding="none" ui-card>
+          <app-list-article-rows
+            section="usual"
+            [items]="items()"
+            [matches]="usual()"
+            [sent]="sent()"
+            [(openKey)]="openKey"
+            (added)="add($event)"
+            (corrected)="correct($event)"
+            (edited)="editing.set($event)"
+          />
+        </div>
+      </section>
+    }
+    <div class="mx-1 flex flex-col gap-5">
+      @for (band of bands(); track band.aisle) {
+        <ui-aisle-band [aisle]="band.tone" [aisleName]="band.name">
+          <app-list-article-rows
+            section="aisle"
+            [items]="items()"
+            [matches]="band.matches"
+            [sent]="sent()"
+            [(openKey)]="openKey"
+            (added)="add($event)"
+            (corrected)="correct($event)"
+            (edited)="editing.set($event)"
+          />
+        </ui-aisle-band>
+      } @empty {
+        <ui-empty [text]="'list.articles.emptyHint' | transloco" [title]="'list.articles.empty' | transloco" />
+      }
+    </div>
+  }
+</div>
+
+<app-tab-bar current="articles" />
+
+@if (editing(); as item) {
+  <app-list-edit-dialog [item]="item" (closed)="closeSheet()" (removed)="removed($event)" />
+}
+@if (correcting(); as article) {
   <app-list-article-dialog
     [article]="article"
-    (closed)="closeSheet()"
-    (removed)="removed($event)"
-    (saved)="saved($event)"
+    (closed)="closeCorrection()"
+    (removed)="forgotten($event)"
+    (saved)="corrected($event)"
   />
 }

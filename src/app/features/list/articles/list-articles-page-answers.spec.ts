@@ -13,7 +13,19 @@ import { fakeEventSource } from '@shared/testing/fake-events';
 import { article, listItem } from '@shared/testing/list-fixtures';
 
 import { ListFeedbackStore } from '../feedback/list-feedback-store';
-import { ARTICLES, BUTTER, CREAM, UNREACHABLE, click, reset, restore, rows, shown } from './list-articles-page-harness';
+import {
+  ARTICLES,
+  BUTTER,
+  CORRECT,
+  CREAM,
+  UNREACHABLE,
+  correct,
+  reset,
+  restore,
+  row,
+  rows,
+  shown,
+} from './list-articles-page-harness';
 
 const EDIT = 'PATCH /api/articles/cream';
 const REMOVE = 'DELETE /api/articles/cream';
@@ -31,7 +43,7 @@ describe('ListArticlesPage and the answers of the server', () => {
 
   const open = async (): Promise<void> => {
     ({ api, view } = await shown());
-    await click('Crème entière');
+    await correct('Crème entière');
   };
   const sheet = (): HTMLElement => screen.getByRole('dialog');
   const name = (): HTMLInputElement => screen.getByRole('textbox', { name: 'Nom de l’article' });
@@ -92,7 +104,8 @@ describe('ListArticlesPage and the answers of the server', () => {
 
     await closed();
     expect(screen.getByText('Crème est enregistré')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Crème' })).toHaveFocus();
+    expect(rows()).toContain('Crème');
+    expect(screen.getByRole('button', { name: CORRECT })).toHaveFocus();
   });
 
   it('should keep asking when the articles show a lost correction was not applied', async () => {
@@ -121,7 +134,7 @@ describe('ListArticlesPage and the answers of the server', () => {
     await closed();
     expect(screen.getByText(REMOVED)).toBeInTheDocument();
     expect(screen.queryByText(GONE)).not.toBeInTheDocument();
-    await vi.waitFor(() => expect(screen.getByRole('button', { name: 'Beurre doux' })).toHaveFocus());
+    await vi.waitFor(() => expect(row('Beurre doux')).toHaveFocus());
   });
 
   it('should blame nobody while the own removal is being answered', async () => {
@@ -155,9 +168,9 @@ describe('ListArticlesPage and the answers of the server', () => {
 
   it('should search for the new name when the corrected article leaves the search', async () => {
     ({ api } = await shown());
-    const field = screen.getByRole('textbox', { name: 'Chercher un article' });
-    fireEvent.input(field, { target: { value: 'creme' } });
-    await click('Crème entière');
+    const field = screen.getByRole('textbox', { name: 'Ajouter ou chercher un article' });
+    fireEvent.input(field, { target: { value: 'crem' } });
+    await correct('Crème entière');
     api.on(EDIT, edited({ name: 'Mascarpone' }));
 
     rename('Mascarpone');
@@ -165,12 +178,12 @@ describe('ListArticlesPage and the answers of the server', () => {
 
     await closed();
     expect(field).toHaveValue('Mascarpone');
-    await vi.waitFor(() => expect(screen.getByRole('button', { name: 'Mascarpone' })).toHaveFocus());
+    await vi.waitFor(() => expect(row('Mascarpone')).toHaveFocus());
   });
 
   it('should say a name is taken without minding accents nor spaces', async () => {
     ({ api } = await shown());
-    await click('Beurre doux');
+    await correct('Beurre doux');
 
     rename('creme   entiere');
 
@@ -267,7 +280,7 @@ describe('ListArticlesPage and the answers of the server', () => {
     await closed();
     expect(screen.getByTestId('article-announcer')).toHaveTextContent('Crème entière est enregistré');
 
-    await click('Crème entière');
+    await correct('Crème entière');
 
     expect(screen.getByTestId('article-announcer')).toHaveTextContent('');
   });
@@ -291,8 +304,8 @@ describe('ListArticlesPage and the answers of the server', () => {
   it('should not open the row that slid under the finger', async () => {
     ({ api } = await shown());
 
-    fireEvent.pointerDown(screen.getByRole('button', { name: 'Beurre doux' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Crème entière' }), { detail: 1 });
+    fireEvent.pointerDown(row('Beurre doux'));
+    fireEvent.click(row('Crème entière'), { detail: 1 });
 
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });

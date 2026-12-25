@@ -13,7 +13,7 @@ test('announces each screen', async ({ page }) => {
 
   await expect(announcer).toHaveText('Liste');
   await page.getByRole('link', { name: 'Ajouter un article' }).tap();
-  await expect(announcer).toHaveText('Ajouter un article');
+  await expect(announcer).toHaveText('Articles');
   await page.getByRole('link', { name: 'Fermer' }).tap();
   await expect(announcer).toHaveText('Liste');
 });

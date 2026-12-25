@@ -8,21 +8,7 @@
   "you": "vous",
   "joined": "a rejoint le {{date}}",
   "invite": "Inviter quelqu’un",
-  "stores": "Magasins",
-  "storeHint": "Nom et ordre des rayons",
-  "addStore": "Ajouter un magasin",
-  "newStore": "Nouveau magasin",
-  "close": "Fermer",
   "appearance": "Apparence",
-  "notebook": {
-    "title": "Carnet",
-    "oneSticker": "{{count}} autocollant",
-    "stickers": "{{count}} autocollants",
-    "open": "Les autocollants du foyer",
-    "oneWeek": "1 semaine bouclée",
-    "weeks": "{{count}} semaines d’affilée",
-    "noStreak": "Une semaine bouclée lance la série"
-  },
   "themes": {
     "light": "Clair",
     "dark": "Sombre",
@@ -70,8 +56,5 @@
       "current": "Ce téléphone, clé créée le {{date}}",
       "exists": "Ce téléphone a déjà une clé d’accès."
     }
-  },
-  "articles": "Articles",
-  "yourArticles": "Vos articles",
-  "articlesHint": "Noms et rayons que Listo propose"
+  }
 }

@@ -12,7 +12,20 @@ import type { FakeApi } from '@shared/testing/fake-api';
 import { fakeEventSource } from '@shared/testing/fake-events';
 
 import { ListFeedbackStore } from '../feedback/list-feedback-store';
-import { ARTICLES, BUTTER, CREAM, UNREACHABLE, click, reset, restore, rows, shown } from './list-articles-page-harness';
+import {
+  ARTICLES,
+  BUTTER,
+  CORRECT,
+  CREAM,
+  UNREACHABLE,
+  click,
+  correct,
+  reset,
+  restore,
+  row,
+  rows,
+  shown,
+} from './list-articles-page-harness';
 
 const EDIT = 'PATCH /api/articles/cream';
 const REMOVE = 'DELETE /api/articles/cream';
@@ -39,7 +52,7 @@ describe('ListArticlesPage editing', () => {
   const sent = (route = EDIT): unknown[] => api.calls.filter((call) => call.route === route).map(({ body }) => body);
   const open = async (article = 'Crème entière'): Promise<void> => {
     await rendered();
-    await click(article);
+    await correct(article);
   };
   const online = (value: boolean): void => {
     vi.spyOn(window.navigator, 'onLine', 'get').mockReturnValue(value);
@@ -93,7 +106,8 @@ describe('ListArticlesPage editing', () => {
     await userEvent.click(save());
 
     expect(sent()).toEqual([{ name: 'Crème liquide' }]);
-    expect(await screen.findByRole('button', { name: 'Crème liquide' })).toHaveFocus();
+    await vi.waitFor(() => expect(rows()).toContain('Crème liquide'));
+    expect(screen.getByRole('button', { name: CORRECT })).toHaveFocus();
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     expect(screen.getByText('Crème liquide est enregistré')).toBeInTheDocument();
     expect(api.routes().filter((route) => route === ARTICLES)).toHaveLength(1);
@@ -110,7 +124,8 @@ describe('ListArticlesPage editing', () => {
     await vi.waitFor(() =>
       expect(rows()).toEqual(['Beurre doux', 'Épinards', 'Farine', 'Œufs', 'Bananes', 'Crème entière', 'Pain']),
     );
-    expect(screen.getByRole('button', { name: 'Crème entière' })).toHaveFocus();
+    expect(screen.getByRole('button', { name: 'Ajouter 40 cl' })).toBeInTheDocument();
+    expect(row('Crème entière')).toHaveFocus();
   });
 
   it('should save from the keyboard', async () => {
@@ -187,7 +202,7 @@ describe('ListArticlesPage editing', () => {
     await vi.waitFor(() => expect(rows()).toEqual(['Beurre doux']));
 
     await userEvent.click(within(sheet()).getByRole('button', { name: 'Fermer' }));
-    await vi.waitFor(() => expect(screen.getByRole('button', { name: 'Beurre doux' })).toBeInTheDocument());
+    await vi.waitFor(() => expect(row('Beurre doux')).toBeInTheDocument());
   });
 
   it('should keep what was typed through a refresh, and follow the server in what was not', async () => {
@@ -226,7 +241,7 @@ describe('ListArticlesPage editing', () => {
     expect(await screen.findByText('Crème entière ne sera plus proposé')).toBeInTheDocument();
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     expect(rows()).toEqual(['Beurre doux', 'Épinards', 'Farine', 'Œufs', 'Bananes', 'Pain']);
-    await vi.waitFor(() => expect(screen.getByRole('button', { name: 'Épinards' })).toHaveFocus());
+    await vi.waitFor(() => expect(row('Épinards')).toHaveFocus());
     expect(screen.queryByRole('button', { name: 'Annuler' })).not.toBeInTheDocument();
   });
 
@@ -235,12 +250,12 @@ describe('ListArticlesPage editing', () => {
     api.on(REMOVE, { status: 204 });
     api.on('DELETE /api/articles/butter', { status: 204 });
 
-    await click('Crème entière');
+    await correct('Crème entière');
     await click('Supprimer l’article');
     await click('Supprimer');
-    await vi.waitFor(() => expect(screen.getByRole('button', { name: 'Beurre doux' })).toHaveFocus());
+    await vi.waitFor(() => expect(row('Beurre doux')).toHaveFocus());
 
-    await click('Beurre doux');
+    await correct('Beurre doux');
     await click('Supprimer l’article');
     await click('Supprimer');
     await vi.waitFor(() => expect(screen.getByRole('heading', { level: 1 })).toHaveFocus());
@@ -278,7 +293,7 @@ describe('ListArticlesPage editing', () => {
     await vi.waitFor(() => expect(TestBed.inject(ShoppingListStore).list()).toBeDefined());
     online(false);
 
-    await click('Crème entière');
+    await correct('Crème entière');
     rename('Crème');
 
     expect(within(sheet()).getByText(OFFLINE)).toBeInTheDocument();
@@ -302,7 +317,7 @@ describe('ListArticlesPage editing', () => {
   it('should drop its toast and the removal of a line when leaving', async () => {
     const { view } = await rendered();
     api.on(REMOVE, { status: 204 });
-    await click('Crème entière');
+    await correct('Crème entière');
     await click('Supprimer l’article');
     await click('Supprimer');
     await screen.findByText('Crème entière ne sera plus proposé');
@@ -316,7 +331,7 @@ describe('ListArticlesPage editing', () => {
   it('should still write to the catalogue when the page is left before the answer', async () => {
     const { view } = await rendered();
     const answer = api.hold(EDIT);
-    await click('Crème entière');
+    await correct('Crème entière');
     rename('Crème');
     await userEvent.click(save());
     const catalogue = TestBed.inject(CatalogueStore);
@@ -333,14 +348,14 @@ describe('ListArticlesPage editing', () => {
     TestBed.tick();
 
     await vi.waitFor(() => expect(TestBed.inject(ShoppingListStore).offline()).toBe(true));
-    await click('Crème entière');
+    await correct('Crème entière');
     expect(save()).toBeDisabled();
   });
 
   it('should offer every aisle while the stores are unknown', async () => {
     ({ api } = await shown((next) => next.on('GET /api/stores', 'offline')));
 
-    await click('Crème entière');
+    await correct('Crème entière');
 
     expect(within(sheet()).getAllByRole('button', { pressed: false })).toHaveLength(7);
   });

@@ -47,7 +47,7 @@ describe('account stores', () => {
 
   it('should read and add nothing until the session is confirmed', async () => {
     const api = fakeApi();
-    for (const route of ['GET /api/household/members', 'GET /api/stores', 'GET /api/passkeys']) {
+    for (const route of ['GET /api/household/members', 'GET /api/passkeys']) {
       api.on(route, { body: [] });
     }
     TestBed.inject(DeviceOwner).doubted.set(true);
@@ -62,7 +62,7 @@ describe('account stores', () => {
     expect(passkeys.addError()).toBe('failed');
     TestBed.inject(DeviceOwner).doubted.set(false);
     TestBed.tick();
-    await vi.waitFor(() => expect(api.routes()).toHaveLength(3));
+    await vi.waitFor(() => expect(api.routes()).toHaveLength(2));
   });
 
   it('should ignore a second sign-out', async () => {

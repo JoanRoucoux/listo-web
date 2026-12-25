@@ -69,12 +69,20 @@ describe('the sheet of the stores', () => {
     vi.unstubAllGlobals();
   });
 
-  it('should show each store with what is left, and the settings of the current one', async () => {
+  it('should show each store with what is left, and the way to its settings', async () => {
     await open();
 
     expect(choices()).toEqual(['Lidl1 à prendre', 'Auchan13 à prendre', 'PharmacieRien à prendre']);
     expect(within(sheet()).getByRole('button', { name: /^Lidl/ })).toHaveAttribute('aria-pressed', 'true');
-    expect(within(sheet()).getByRole('link', { name: 'Réglages du magasin' })).toHaveAttribute('href', '/stores/s1');
+    expect(
+      within(sheet())
+        .getAllByRole('link')
+        .map((link) => [link.getAttribute('aria-label'), link.getAttribute('href')]),
+    ).toEqual([
+      ['Réglages du magasin Lidl', '/stores/s1'],
+      ['Réglages du magasin Auchan', '/stores/s2'],
+      ['Réglages du magasin Pharmacie', '/stores/s3'],
+    ]);
     await click('Fermer');
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
@@ -188,7 +196,7 @@ describe('the sheet of the stores', () => {
       await userEvent.type(field(), 'Monoprix{Enter}');
 
       await vi.waitFor(() =>
-        expect(screen.queryByRole('link', { name: 'Réglages du magasin' })).not.toBeInTheDocument(),
+        expect(screen.queryByRole('link', { name: /^Réglages du magasin/ })).not.toBeInTheDocument(),
       );
     });
 

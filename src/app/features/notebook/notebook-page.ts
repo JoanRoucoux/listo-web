@@ -13,7 +13,7 @@ import { NotebookStore } from '@core/notebook/notebook-store';
 import { STICKER_LOOKS, earnedDay, earnedShortDay, knownStickers } from '@core/notebook/stickers';
 import { followSession } from '@core/session/follow-session';
 
-import { ACCOUNT_PATHS } from '@features/account/contract/account-paths';
+import { LIST_PATHS } from '@features/list/contract/list-paths';
 
 import { HeadingFocus } from '@shared/heading-focus/heading-focus';
 
@@ -30,7 +30,7 @@ export class NotebookPage {
   #translocoService = inject(TranslocoService);
   #today = inject(Today).day;
 
-  protected readonly accountPath = ACCOUNT_PATHS.home;
+  protected readonly listPath = LIST_PATHS.home;
   protected readonly failed = this.#store.failed;
   protected readonly offline = this.#store.offline;
   protected readonly streak = computed(() => this.#store.notebook()?.streak);

@@ -140,10 +140,10 @@ test('adds without network and takes the new line at once', async ({ page }) => 
   const api = await open(page, started);
   await page.getByRole('link', { name: 'Ajouter un article' }).tap();
   await page.getByRole('textbox', { name: 'Ajouter un article' }).fill('beu');
-  await page.getByRole('button', { name: 'Ajouter Beurre' }).tap();
+  await expect(page.getByRole('button', { name: 'Ajouter Beurre' })).toBeVisible();
   api.offline = true;
-  await page.getByRole('button', { name: 'Ajouter 250 g' }).tap();
-  await expect(page.getByText('Ajouté 250 g', { exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'Ajouter Beurre' }).tap();
+  await expect(page.locator('ui-tag', { hasText: '250 g' })).toBeVisible();
   await page.getByRole('link', { name: 'Fermer' }).tap();
 
   await page.getByRole('button', { name: /^Beurre/ }).tap();

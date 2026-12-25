@@ -31,6 +31,16 @@ import { RECIPES_PATHS } from '@features/recipes/contract/recipes-paths';
         <ng-container />
       </a>
       <a
+        icon="tag"
+        iconCurrent="tag-filled"
+        ui-tab
+        [current]="current() === 'articles'"
+        [label]="'tabs.articles' | transloco"
+        [routerLink]="articlesPath"
+      >
+        <ng-container />
+      </a>
+      <a
         icon="book"
         iconCurrent="book-filled"
         ui-tab
@@ -54,12 +64,13 @@ import { RECIPES_PATHS } from '@features/recipes/contract/recipes-paths';
   host: { class: 'contents' },
 })
 export class TabBar {
-  readonly current = input.required<'list' | 'recipes' | 'menu'>();
+  readonly current = input.required<'list' | 'articles' | 'recipes' | 'menu'>();
 
   readonly follows = input(true);
 
   protected readonly scroller = inject(DOCUMENT).getElementById('main-content');
   protected readonly listPath = LIST_PATHS.home;
+  protected readonly articlesPath = LIST_PATHS.articles;
   protected readonly recipesPath = RECIPES_PATHS.home;
   protected readonly menuPath = MENU_PATHS.home;
 }

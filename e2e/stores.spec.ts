@@ -48,7 +48,6 @@ test('adds a store, switches between the two and keeps their lists apart', async
   await page.getByRole('link', { name: 'Ajouter un article' }).tap();
   await page.getByRole('textbox', { name: 'Ajouter un article' }).fill('beur');
   await page.getByRole('button', { name: 'Ajouter Beurre' }).tap();
-  await page.getByRole('button', { name: /^Ajouter 250 g/ }).tap();
   await expect.poll(() => api.extra[0]!.list.items.map(({ name }) => name)).toEqual(['Beurre']);
   await page.getByRole('link', { name: 'Fermer' }).tap();
   await expect(page.getByRole('button', { name: /^Beurre/ })).toBeVisible();
@@ -94,7 +93,7 @@ test('sends a tick made without network to its own store after a switch', async 
 test('renames a store, then removes it', async ({ page }) => {
   const api = await open(page, (next) => void addShop(next, 'Marché', marketList()));
   await page.getByRole('button', { name: 'Lidl' }).tap();
-  await page.getByRole('link', { name: 'Réglages du magasin' }).tap();
+  await page.getByRole('link', { name: 'Réglages du magasin Lidl' }).tap();
   await expect(page.getByRole('heading', { level: 1, name: 'Lidl' })).toBeFocused();
   await checkScreen(page);
 
@@ -115,7 +114,7 @@ test('renames a store, then removes it', async ({ page }) => {
   await expect(page.getByText('Ce magasin a été supprimé sur un autre appareil.')).toHaveCount(0);
   expect(api.store.name).toBe('Marché');
   await page.getByRole('button', { name: 'Marché' }).tap();
-  await page.getByRole('link', { name: 'Réglages du magasin' }).tap();
+  await page.getByRole('link', { name: 'Réglages du magasin Marché' }).tap();
   await expect(page.getByRole('heading', { level: 1, name: 'Marché' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Supprimer ce magasin' })).toHaveCount(0);
 });
@@ -134,21 +133,14 @@ test('says so when the other phone removes the store on screen', async ({ page }
   await checkScreen(page);
 });
 
-test('lists the stores in the account and opens one there', async ({ page }) => {
-  const api = await open(page, (next) => void addShop(next, 'Marché'));
-  await page.goto('/account');
-  await expect(page.getByRole('heading', { name: 'Magasins' })).toBeVisible();
-  await checkScreen(page);
-  await page.getByRole('button', { name: 'Ajouter un magasin' }).tap();
-  await checkScreen(page);
-  await page.getByRole('button', { name: 'Monoprix' }).tap();
-  await page.getByRole('button', { name: 'Créer le magasin' }).tap();
+test('reaches the settings of a store that is not on screen', async ({ page }) => {
+  await open(page, (next) => void addShop(next, 'Marché'));
+  await page.getByRole('button', { name: 'Lidl' }).tap();
+  await page.getByRole('link', { name: 'Réglages du magasin Marché' }).tap();
 
-  await expect(page.getByRole('link', { name: /Monoprix/ })).toBeVisible();
-  expect(api.extra.map(({ store }) => store.name)).toEqual(['Marché', 'Monoprix']);
-  await page.getByRole('link', { name: /Marché/ }).tap();
-  await page.getByRole('link', { name: 'Retour au compte' }).tap();
-  await expect(page).toHaveURL('/account');
+  await expect(page.getByRole('heading', { level: 1, name: 'Marché' })).toBeFocused();
+  await page.getByRole('link', { name: 'Retour à la liste' }).tap();
+  await expect(page.getByRole('button', { name: 'Lidl' })).toBeVisible();
 });
 
 test('forgets the store of this device on a sign out from the account opened directly', async ({ page }) => {
@@ -156,7 +148,7 @@ test('forgets the store of this device on a sign out from the account opened dir
   const market = addShop(api, 'Marché');
   await mockListoApi(page, api);
   await page.goto('/account');
-  await expect(page.getByRole('heading', { name: 'Magasins' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Foyer', exact: true })).toBeVisible();
   await page.evaluate((id) => localStorage.setItem('listo.store', id), market.store.id);
   await page.reload();
 
