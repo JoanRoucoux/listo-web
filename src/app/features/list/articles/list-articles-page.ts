@@ -3,50 +3,68 @@ import { Component, DestroyRef, ElementRef, Injector, afterNextRender, computed,
 import { RouterLink } from '@angular/router';
 
 import { UiAisleBand } from '@joanroucoux/listo-ui/aisle-band';
+import type { Aisle as AisleTone } from '@joanroucoux/listo-ui/aisle-tag';
+import { UiButton } from '@joanroucoux/listo-ui/button';
+import { UiCard } from '@joanroucoux/listo-ui/card';
 import { UiEmpty } from '@joanroucoux/listo-ui/empty';
 import { UiField } from '@joanroucoux/listo-ui/field';
-import { UiIconButton } from '@joanroucoux/listo-ui/icon-button';
 import { UiInput } from '@joanroucoux/listo-ui/input';
 import { UiListRow } from '@joanroucoux/listo-ui/list-row';
+import { UiTag } from '@joanroucoux/listo-ui/tag';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 
-import type { Article } from '@core/api-client/listoAPI.schemas';
+import type { Article, ListItem } from '@core/api-client/listoAPI.schemas';
 import { aisleName, aisleTone, orderedAisles } from '@core/catalogue/aisle-tones';
-import { foldName } from '@core/catalogue/article-search';
+import { type ArticleMatch, newArticleName, tidyName } from '@core/catalogue/article-search';
+import { formatQuantity } from '@core/catalogue/quantity-format';
 import { followSession } from '@core/session/follow-session';
+import { TabBar } from '@core/tab-bar/tab-bar';
 
 import { HeadingFocus } from '@shared/heading-focus/heading-focus';
 
 import { ListArticleDialog } from '../article-dialog/list-article-dialog';
-import { LIST_PATHS } from '../contract/list-paths';
+import { LIST_PATHS, type ListArticlesState } from '../contract/list-paths';
+import { ListEditDialog } from '../edit-dialog/list-edit-dialog';
 import { ListFeedback } from '../feedback/list-feedback';
-import { ListFeedbackStore } from '../feedback/list-feedback-store';
+import { ListFeedbackStore, type Removal } from '../feedback/list-feedback-store';
 import { SameRowClick } from '../same-row/same-row-click';
 import { ListUnreachable } from '../unreachable/list-unreachable';
 import { ListArticlesStore } from './list-articles-store';
+import { ListNewArticle, type NewArticle } from './new-article/list-new-article';
+import { type Addition, ListArticleRows, listedQuantity } from './rows/list-article-rows';
+
+type Confirmation = { tone: AisleTone; aisle: string; label: string };
 
 const FRENCH = new Intl.Collator('fr');
+
+const whole = (article: Article): ArticleMatch => ({ article, before: '', match: article.name, after: '' });
 
 @Component({
   selector: 'app-list-articles-page',
   imports: [
     HeadingFocus,
     ListArticleDialog,
+    ListArticleRows,
+    ListEditDialog,
     ListFeedback,
+    ListNewArticle,
     ListUnreachable,
     RouterLink,
     SameRowClick,
+    TabBar,
     TranslocoPipe,
     UiAisleBand,
+    UiButton,
+    UiCard,
     UiEmpty,
     UiField,
-    UiIconButton,
     UiInput,
     UiListRow,
+    UiTag,
   ],
   providers: [ListArticlesStore],
   templateUrl: './list-articles-page.html',
-  host: { class: 'mx-auto block max-w-(--column) pb-9' },
+  host: { class: 'mx-auto block max-w-(--column) pb-(--tabbar-clearance)' },
 })
 export class ListArticlesPage {
   #store = inject(ListArticlesStore);
@@ -55,82 +73,185 @@ export class ListArticlesPage {
   #element = inject<ElementRef<HTMLElement>>(ElementRef);
   #injector = inject(Injector);
 
-  protected readonly back = (inject(Location).getState() as { fromAdd?: boolean } | null)?.fromAdd
-    ? { path: LIST_PATHS.add, label: 'list.articles.backToAdd' }
-    : { path: LIST_PATHS.home, label: 'list.articles.back' };
+  protected readonly listPath = LIST_PATHS.home;
+  protected readonly fromList = !!(inject(Location).getState() as Partial<ListArticlesState> | null)?.fromList;
   protected readonly loaded = this.#store.loaded;
   protected readonly failed = this.#store.failed;
-  protected readonly any = computed(() => this.#store.articles().length > 0);
+  protected readonly items = this.#store.items;
+  protected readonly aisleOrder = this.#store.aisleOrder;
+
   protected readonly query = signal('');
-  protected readonly editing = signal<Article | undefined>(undefined);
+  protected readonly creating = signal(false);
+  protected readonly confirmation = signal<Confirmation | undefined>(undefined);
+  protected readonly openKey = signal<string | undefined>(undefined);
+  protected readonly sent = signal<ReadonlyMap<string, number>>(new Map());
+  protected readonly editing = signal<ListItem | undefined>(undefined);
+  protected readonly correcting = signal<Article | undefined>(undefined);
   protected readonly announced = signal('');
 
+  protected readonly typed = computed(() => this.query().trim());
+  protected readonly name = computed(() => tidyName(this.query()));
+  protected readonly matches = computed(() => this.#store.search(this.query()));
+  protected readonly newName = computed(() => newArticleName(this.#store.articles(), this.query()));
+
+  protected readonly usual = computed(() => {
+    const items = this.items();
+    const listed = new Set(items?.map(({ articleId }) => articleId));
+    return items
+      ? this.#store
+          .usual()
+          .filter(({ id }) => this.sent().has(id) || !listed.has(id))
+          .map(whole)
+      : [];
+  });
+
   readonly #sorted = computed(() =>
-    [...this.#store.articles()]
-      .sort((left, right) => FRENCH.compare(left.name, right.name))
-      .map((article) => ({ article, folded: foldName(article.name) })),
+    [...this.#store.articles()].sort((left, right) => FRENCH.compare(left.name, right.name)),
   );
-  protected readonly bands = computed(() => {
-    const query = foldName(this.query());
-    const found = this.#sorted().filter(({ folded }) => folded.includes(query));
-    return orderedAisles(this.#store.aisleOrder())
+  protected readonly bands = computed(() =>
+    orderedAisles(this.aisleOrder())
       .map((aisle) => ({
         aisle,
         tone: aisleTone(aisle),
         name: aisleName(aisle),
-        articles: found.filter(({ article }) => article.aisle === aisle).map(({ article }) => article),
+        matches: this.#sorted()
+          .filter((article) => article.aisle === aisle)
+          .map(whole),
       }))
-      .filter(({ articles }) => articles.length);
-  });
+      .filter(({ matches }) => matches.length),
+  );
 
   #neighbours: string[] = [];
 
   constructor() {
-    this.#feedback.dismissRemoved();
     followSession();
+    this.#feedback.dismissRemoved();
     this.#store.reload();
+    this.#focus(() => (this.fromList ? this.#field() : this.#heading()));
     inject(DestroyRef).onDestroy(() => this.#feedback.dismissForgotten());
   }
 
-  protected search(event: Event): void {
-    this.query.set((event.target as HTMLInputElement).value);
+  protected typeFrom(event: Event): void {
+    this.type((event.target as HTMLInputElement).value);
+  }
+
+  protected type(query: string): void {
+    this.query.set(query);
+    this.creating.set(false);
+    this.confirmation.set(undefined);
+    this.openKey.set(undefined);
   }
 
   protected reload(): void {
     this.#store.reload();
-    this.#focus(() => this.#heading());
+    this.#focus(() => this.#start());
   }
 
-  protected edit(article: Article): void {
-    const ids = this.bands().flatMap(({ articles }) => articles.map(({ id }) => id));
-    const at = ids.indexOf(article.id);
-    this.#neighbours = [article.id, ...ids.slice(at + 1), ...ids.slice(0, at).reverse()];
-    this.announced.set('');
-    this.editing.set(article);
-  }
-
-  protected saved({ id, name }: Article): void {
-    if (!this.bands().some(({ articles }) => articles.some((article) => article.id === id))) {
-      this.query.set(name);
+  protected add({ key, article, quantity, listed }: Addition): void {
+    if (listedQuantity(this.items(), this.sent(), article.id) !== listed) {
+      return;
     }
-    this.announced.set(this.#translocoService.translate('list.articles.saved', { name }));
+    this.#store.add({ articleId: article.id, quantity });
+    this.sent.update((sent) => new Map(sent).set(article.id, quantity));
+    this.openKey.set(undefined);
+    this.#announce(article.name, 'list.add.added', {
+      quantity: formatQuantity(quantity, article.unit, article.packWord),
+    });
+    this.#focus(() => (this.typed() ? this.#field() : this.#row(key)!));
   }
 
-  protected removed({ name }: Article): void {
-    this.#feedback.articleForgotten(name);
+  protected create({ aisle, unit, quantity }: NewArticle): void {
+    const name = this.name();
+    const aisleLabel = aisleName(aisle);
+    this.#store.add({ article: { name, aisle, unit }, quantity });
+    this.#announce(name, 'list.add.done', { aisle: aisleLabel });
+    this.creating.set(false);
+    this.confirmation.set({
+      tone: aisleTone(aisle),
+      aisle: aisleLabel,
+      label: `${name} ${formatQuantity(quantity, unit)}`,
+    });
+  }
+
+  protected again(): void {
+    this.type('');
+    this.#focus(() => this.#field());
+  }
+
+  protected backToSuggestions(): void {
+    this.creating.set(false);
+    this.#focus(() => this.#field());
+  }
+
+  protected removed(removal: Removal): void {
+    this.#feedback.itemRemoved(removal);
   }
 
   protected closeSheet(): void {
     this.editing.set(undefined);
-    this.#focus(() => this.#neighbours.map((id) => this.#row(id)).find(Boolean) ?? this.#heading());
+    this.#regain([this.openKey()!]);
   }
 
-  #row(articleId: string): HTMLElement | null {
-    return this.#element.nativeElement.querySelector<HTMLElement>(`[data-article="${articleId}"]`);
+  protected correct(article: Article): void {
+    const rows = [...this.#element.nativeElement.querySelectorAll<HTMLElement>('[data-article]')];
+    const keys = rows.map(({ dataset }) => dataset['article']!);
+    const at = keys.indexOf(this.openKey()!);
+    this.#neighbours = [...keys.slice(at), ...keys.slice(0, at).reverse()];
+    this.announced.set('');
+    this.correcting.set(article);
+  }
+
+  protected corrected({ id, name }: Article): void {
+    this.announced.set(this.#translocoService.translate('list.articles.saved', { name }));
+    if (this.typed() && !this.matches().some(({ article }) => article.id === id)) {
+      this.type(name);
+    }
+  }
+
+  protected forgotten({ name }: Article): void {
+    this.openKey.set(undefined);
+    this.#feedback.articleForgotten(name);
+  }
+
+  protected closeCorrection(): void {
+    this.correcting.set(undefined);
+    this.#regain(this.#neighbours);
+  }
+
+  protected refocus(): void {
+    this.#regain([]);
+  }
+
+  #announce(name: string, key: string, params: object): void {
+    this.announced.set(`${name}. ${this.#translocoService.translate(key, params)}`);
+  }
+
+  #field(): HTMLElement {
+    return this.#element.nativeElement.querySelector('input')!;
   }
 
   #heading(): HTMLElement {
     return this.#element.nativeElement.querySelector('h1')!;
+  }
+
+  #row(key: string): HTMLElement | null {
+    return this.#element.nativeElement.querySelector<HTMLElement>(`[data-article="${key}"]`);
+  }
+
+  #start(): HTMLElement {
+    return this.typed() || this.fromList ? this.#field() : this.#heading();
+  }
+
+  #regain(keys: string[]): void {
+    afterNextRender(
+      () => {
+        const { activeElement, body } = this.#element.nativeElement.ownerDocument;
+        if (activeElement === body) {
+          (keys.map((key) => this.#row(key)).find(Boolean) ?? this.#start()).focus();
+        }
+      },
+      { injector: this.#injector },
+    );
   }
 
   #focus(target: () => HTMLElement): void {

@@ -95,13 +95,10 @@ describe('ListStorePage', () => {
     vi.unstubAllGlobals();
   });
 
-  it.each([
-    [undefined, 'Retour à la liste', '/'],
-    ['/account', 'Retour au compte', '/account'],
-  ])('should lead back where the member came from: %s', async (previous, name, url) => {
-    await shown(undefined, { previous });
+  it('should lead back to the list', async () => {
+    await shown();
 
-    expect(screen.getByRole('link', { name })).toHaveAttribute('href', url);
+    expect(screen.getByRole('link', { name: 'Retour à la liste' })).toHaveAttribute('href', '/');
   });
 
   it('should show the name of the store, its aisles in order and the others', async () => {
@@ -321,7 +318,7 @@ describe('ListStorePage', () => {
 
       await click('Supprimer');
 
-      await vi.waitFor(() => expect(navigate).toHaveBeenCalledWith('/account', { replaceUrl: true }));
+      await vi.waitFor(() => expect(navigate).toHaveBeenCalledWith('/', { replaceUrl: true }));
       expect(navigate).toHaveBeenCalledOnce();
       const shoppingList = TestBed.inject(ShoppingListStore);
       expect(shoppingList.stores()).toHaveLength(1);

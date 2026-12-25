@@ -5,7 +5,6 @@ import { provideTranslocoScope } from '@jsverse/transloco';
 import { preloadScope } from '@core/i18n/preload-scope';
 import { sessionGuard } from '@core/session/session-guard';
 
-import { ListAddPage } from './add/list-add-page';
 import { ListArticlesPage } from './articles/list-articles-page';
 import { LIST_PATHS } from './contract/list-paths';
 import { ListFeedbackStore } from './feedback/list-feedback-store';
@@ -27,12 +26,7 @@ export const LIST_ROUTES: Routes = [
         title: 'pageTitle.list',
         canMatch: [sessionGuard(isListHomeOpen)],
       },
-      {
-        path: LIST_PATHS.addSegment,
-        component: ListAddPage,
-        title: 'pageTitle.add',
-        canMatch: [sessionGuard(isListOpen)],
-      },
+      { path: LIST_PATHS.addSegment, redirectTo: LIST_PATHS.articlesSegment },
       {
         path: LIST_PATHS.articlesSegment,
         component: ListArticlesPage,

@@ -35,16 +35,6 @@ test('orders the aisles from the list, and the list follows', async ({ page }) =
   ]);
 });
 
-test('leads back to the account when opened from it', async ({ page }) => {
-  await mockListoApi(page, member());
-  await page.goto('/account');
-  await page.getByRole('link', { name: /Lidl/ }).tap();
-
-  await page.getByRole('link', { name: 'Retour au compte' }).tap();
-
-  await expect(page).toHaveURL('/account');
-});
-
 test('keeps the old address of the aisles', async ({ page }) => {
   const api = member();
   await mockListoApi(page, api);

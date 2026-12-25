@@ -52,7 +52,7 @@ describe('ListPage, the courses', () => {
       await renderPage([MILK]);
 
       expect(screen.getByRole('button', { name: 'Lidl' })).toHaveAttribute('aria-haspopup', 'dialog');
-      expect(screen.getByRole('link', { name: 'Ajouter un article' })).toHaveAttribute('href', '/add');
+      expect(screen.getByRole('link', { name: 'Ajouter un article' })).toHaveAttribute('href', '/articles');
       expect(screen.getByRole('link', { name: 'Mon compte' })).toHaveAttribute('href', '/account');
     });
 

@@ -91,9 +91,9 @@ describe('ListPage and recipes', () => {
     expect(await screen.findByText(/il manque 3 ingrédients/)).toBeInTheDocument();
   });
 
-  it('hides the past lists and the articles during the shopping', async () => {
+  it('hides the past lists and the notebook during the shopping', async () => {
     await harness.renderPage([MILK], { startedAt: '2026-12-22T09:00:00Z' });
 
-    expect(screen.getByRole('link', { name: 'Vos articles' }).closest('app-list-links')).toHaveClass('hidden');
+    expect(screen.getByRole('link', { name: 'Carnet' }).closest('app-list-links')).toHaveClass('hidden');
   });
 });

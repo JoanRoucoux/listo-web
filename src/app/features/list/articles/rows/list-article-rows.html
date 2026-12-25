@@ -1,0 +1,64 @@
+@for (row of rows(); track row.article.id) {
+  <div [attr.data-row]="row.key" [class]="$first ? '' : 'border-t-2 border-dashed border-(--rule)'">
+    <div class="box-border flex min-h-(--row) items-center gap-2 py-2 pr-3 pl-4">
+      <button
+        class="m-0 flex min-h-(--control) min-w-0 flex-1 cursor-pointer flex-col justify-center gap-1 border-0 bg-transparent p-0 text-left"
+        type="button"
+        [attr.aria-expanded]="row.open"
+        [attr.data-article]="row.key"
+        (click)="toggle(row.key)"
+      >
+        <app-article-match-name class="wrap-anywhere" [match]="row.match" />
+        <span class="flex flex-wrap items-center gap-x-2">
+          @if (section() !== 'aisle') {
+            <ui-aisle-tag variant="dot" [aisle]="row.tone" />
+          }
+          <span class="type-small text-(--muted)">{{ row.usual }}</span>
+        </span>
+      </button>
+      @if (row.listed; as listed) {
+        <ui-tag size="m" tone="mark" [check]="true" [class.slap]="row.fresh"
+          >{{ listed }}<span class="sr-only"> {{ 'list.articles.listed' | transloco }}</span></ui-tag
+        >
+      } @else {
+        <button
+          icon="plus"
+          type="button"
+          ui-icon-button
+          variant="accent"
+          [attr.aria-label]="'list.add.addName' | transloco: { name: row.article.name }"
+          [label]="'list.add.addName' | transloco: { name: row.article.name }"
+          (click)="addUsual(row.article)"
+        ></button>
+      }
+    </div>
+    @if (row.open) {
+      <div class="rise mx-3 mb-3 flex flex-col gap-4 rounded-(--radius-tile) bg-(--paper-2) p-4">
+        <p class="type-meta">{{ row.line }}</p>
+        <app-list-quantity-picker
+          class="gap-4"
+          screen="add"
+          [packWord]="row.article.packWord"
+          [unit]="row.article.unit"
+          [value]="quantity()"
+          (valueChange)="quantity.set($event)"
+        />
+        <button type="button" ui-button [block]="true" (click)="addChosen(row.article)">
+          {{ row.cta }}
+        </button>
+        @if (row.item; as item) {
+          <div class="flex justify-center">
+            <button type="button" ui-button variant="text" (click)="edited.emit(item)">
+              {{ 'list.add.edit' | transloco }}
+            </button>
+          </div>
+        }
+        <div class="flex justify-center">
+          <button type="button" ui-button variant="text" (click)="corrected.emit(row.article)">
+            {{ 'list.add.correct' | transloco }}
+          </button>
+        </div>
+      </div>
+    }
+  </div>
+}

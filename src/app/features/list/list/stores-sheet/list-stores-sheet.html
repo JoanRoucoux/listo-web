@@ -27,10 +27,10 @@
           </span>
           <span ui-check [checked]="store.selected"></span>
         </button>
-        @if (store.selected && !busy()) {
+        @if (!busy()) {
           <a
             ui-list-row
-            [attr.aria-label]="'list.stores.settings' | transloco"
+            [attr.aria-label]="'list.stores.settingsOf' | transloco: { name: store.name }"
             [label]="'list.stores.settings' | transloco"
             [routerLink]="storePath(store.id)"
           ></a>

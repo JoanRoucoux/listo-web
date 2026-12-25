@@ -4,7 +4,7 @@ import { RouterLink } from '@angular/router';
 import { UiIconButton } from '@joanroucoux/listo-ui/icon-button';
 import { TranslocoPipe } from '@jsverse/transloco';
 
-import { LIST_PATHS } from '../../contract/list-paths';
+import { LIST_PATHS, type ListArticlesState } from '../../contract/list-paths';
 
 @Component({
   selector: 'app-list-add-bar',
@@ -16,5 +16,6 @@ import { LIST_PATHS } from '../../contract/list-paths';
   },
 })
 export class ListAddBar {
-  protected readonly addPath = LIST_PATHS.add;
+  protected readonly articlesPath = LIST_PATHS.articles;
+  protected readonly state: ListArticlesState = { fromList: true };
 }

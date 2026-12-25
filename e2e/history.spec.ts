@@ -111,19 +111,19 @@ test('does a past list again through the cupboard sheet', async ({ page }) => {
   expect(api.requests).toContain('POST /list/additions');
 });
 
-test('offers the usual articles on the empty add page, one touch each', async ({ page }) => {
+test('offers the usual articles before the aisles, one touch each', async ({ page }) => {
   const api = household();
   api.list.items = [];
   api.usual = api.articles.slice(0, 4);
-  await open(page, '/add', api);
-  const first = page.getByRole('button', { name: new RegExp(`^${api.usual[0]!.name}`) });
+  await open(page, '/articles', api);
+  const usual = page.getByRole('region', { name: 'Vos habituels' });
 
   await expect(page.getByRole('heading', { name: 'Vos habituels' })).toBeVisible();
   await checkScreen(page);
-  await first.tap();
-  await first.tap();
+  await usual.getByRole('button', { name: `Ajouter ${api.usual[0]!.name}` }).tap();
 
-  await expect(first).toHaveAttribute('aria-pressed', 'true');
+  await expect(usual.locator('ui-tag')).toHaveCount(1);
+  await expect(usual.locator('[data-article]')).toHaveCount(4);
   await expect.poll(() => api.requests.filter((key) => key === 'POST /list/items')).toHaveLength(1);
   await checkScreen(page);
 });
@@ -135,9 +135,6 @@ test('says there is nothing to look back on yet', async ({ page }) => {
   await open(page, '/past-lists', api);
 
   await expect(page.getByText('Aucune liste passée pour l’instant.')).toBeVisible();
-  await checkScreen(page);
-  await page.goto('/add');
-  await expect(page.getByText(/Écrivez le début d’un nom/)).toBeVisible();
   await checkScreen(page);
 });
 
@@ -163,7 +160,7 @@ test('reads the past lists and the usual articles without network', async ({ pag
   api.usual = api.articles.slice(0, 3);
   await open(page, '/past-lists', api);
   await expect(page.getByRole('heading', { name: 'Samedi 19 décembre' })).toBeVisible();
-  await page.goto('/add');
+  await page.goto('/articles');
   await expect(page.getByRole('heading', { name: 'Vos habituels' })).toBeVisible();
 
   api.offline = true;

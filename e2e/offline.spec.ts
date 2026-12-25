@@ -70,7 +70,6 @@ const addButter = async (page: Page): Promise<void> => {
   await page.getByRole('link', { name: 'Ajouter un article' }).tap();
   await page.getByRole('textbox', { name: 'Ajouter un article' }).fill('beurre');
   await page.getByRole('button', { name: 'Ajouter Beurre' }).tap();
-  await page.getByRole('button', { name: 'Ajouter 250 g' }).tap();
   await page.getByRole('link', { name: 'Fermer' }).tap();
 };
 
@@ -214,12 +213,12 @@ test('keeps the invitation of a phone whose session has expired and answers late
   await expect(page).toHaveURL(/\/i#token$/);
 });
 
-test('leaves the add screen once a session that answers late turns out to be closed', async ({ page }) => {
+test('leaves the articles once a session that answers late turns out to be closed', async ({ page }) => {
   await install(page);
   server.api.state = 'signed-out';
   server.late = 400;
 
-  await page.goto(`${server.url}/add`);
+  await page.goto(`${server.url}/articles`);
 
   await expect(page).toHaveURL(/\/sign-in$/);
 });
@@ -234,7 +233,7 @@ test('says on the account screen what it cannot show offline', async ({ page }) 
   await page.getByRole('button', { name: 'Réessayer' }).tap();
 
   await expect(page.getByRole('alert')).toHaveCount(0);
-  await expect(page.getByRole('link', { name: /^Lidl/ })).toBeVisible();
+  await expect(page.getByText('vous', { exact: true })).toBeVisible();
 });
 
 test('keeps no answer of the API in the cache of the service worker', async ({ page }) => {

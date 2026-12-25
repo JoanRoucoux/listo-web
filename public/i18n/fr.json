@@ -2,6 +2,7 @@
   "tabs": {
     "label": "Sections",
     "list": "Liste",
+    "articles": "Articles",
     "recipes": "Recettes",
     "menu": "Menu"
   },
@@ -15,14 +16,13 @@
     "welcome": "Premier lancement",
     "install": "Installer l’app",
     "account": "Compte",
-    "add": "Ajouter un article",
     "store": "Magasin",
     "recipes": "Recettes",
     "recipe": "Recette",
     "newRecipe": "Nouvelle recette",
     "editRecipe": "Modifier la recette",
     "cooking": "Cuisine",
-    "articles": "Vos articles",
+    "articles": "Articles",
     "menu": "Menu",
     "pastLists": "Listes passées",
     "recap": "Récap",

@@ -54,34 +54,6 @@
   </ui-aisle-band>
 </section>
 
-@if (stores().length) {
-  <section class="mt-8">
-    <ui-aisle-band aisle="r-epi" class="mx-1" [aisleName]="'account.stores' | transloco">
-      @for (shop of stores(); track shop.id) {
-        <a
-          ui-list-row
-          [description]="'account.storeHint' | transloco"
-          [label]="shop.name"
-          [routerLink]="storePath(shop.id)"
-          [separator]="!$first"
-        >
-          <ng-container />
-        </a>
-      }
-      <button
-        icon="plus"
-        type="button"
-        ui-list-row
-        [attr.aria-label]="'account.addStore' | transloco"
-        [label]="'account.addStore' | transloco"
-        (click)="adding.set(true)"
-      ></button>
-    </ui-aisle-band>
-  </section>
-}
-
-<app-account-notebook class="mt-8" />
-
 <section class="mt-8">
   <ui-aisle-band aisle="r-boul" class="mx-1" [aisleName]="'account.appearance' | transloco">
     <div class="p-4">
@@ -106,9 +78,6 @@
   </button>
 </div>
 
-@if (adding()) {
-  <app-account-store-dialog (added)="storeAdded()" (closed)="adding.set(false)" />
-}
 @if (inviting()) {
   <app-account-invite-dialog (closed)="inviting.set(false)" />
 }

@@ -15,20 +15,20 @@ import { getTranslocoTestingModule } from '@shared/testing/transloco-testing';
 
 import french from '../../../../../public/i18n/list/fr.json';
 import { ListFeedbackStore } from '../feedback/list-feedback-store';
-import { ListAddPage } from './list-add-page';
+import { ListArticlesPage } from './list-articles-page';
 
 const EDIT = 'PATCH /api/articles/cream';
 const CORRECT = 'Corriger le nom ou le rayon';
 const REMOVED = 'Crème entière ne sera plus proposé';
 const CREAM = article('cream', 'Crème entière', { unit: 'volume', usualQuantity: 40, uses: 31 });
 
-describe('ListAddPage correcting an article', () => {
+describe('ListArticlesPage correcting a suggestion', () => {
   let api: FakeApi;
 
   const renderPage = async (): Promise<void> => {
     api = listApi([]);
     api.on('GET /api/articles', { body: [CREAM] });
-    await render(ListAddPage, {
+    await render(ListArticlesPage, {
       imports: [getTranslocoTestingModule({ langs: { fr: {}, 'list/fr': french } })],
       providers: [
         provideHttpClient(),
@@ -41,12 +41,12 @@ describe('ListAddPage correcting an article', () => {
     TestBed.tick();
   };
 
-  const field = (): HTMLElement => screen.getByRole('textbox', { name: 'Ajouter un article' });
+  const field = (): HTMLElement => screen.getByRole('textbox', { name: 'Ajouter ou chercher un article' });
   const click = async (name: string | RegExp): Promise<void> =>
     userEvent.click(await screen.findByRole('button', { name }));
   const openCream = async (): Promise<void> => {
     await userEvent.type(field(), 'crè');
-    await click('Ajouter Crème entière');
+    await click(/^Crème entière/);
   };
   const rename = (value: string): boolean =>
     fireEvent.input(screen.getByRole('textbox', { name: 'Nom de l’article' }), { target: { value } });
@@ -64,7 +64,7 @@ describe('ListAddPage correcting an article', () => {
 
     expect(await screen.findByRole('button', { name: 'Ajouter Crème liquide' })).toBeInTheDocument();
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
-    expect(screen.getByTestId('addition-announcer')).toHaveTextContent('Crème liquide est enregistré');
+    expect(screen.getByTestId('article-announcer')).toHaveTextContent('Crème liquide est enregistré');
     await vi.waitFor(() => expect(screen.getByRole('button', { name: CORRECT })).toHaveFocus());
   });
 

@@ -98,11 +98,11 @@ describe('ListPage, finishing and starting', () => {
       expect(navigate.mock.calls[0]![1]).toMatchObject({ state: { finished: true } });
     });
 
-    it('should lead to the past lists and the articles while the list is prepared', async () => {
+    it('should lead to the past lists and the notebook while the list is prepared', async () => {
       await renderPage(items);
 
       expect(screen.getByRole('link', { name: 'Listes passées' })).toHaveAttribute('href', '/past-lists');
-      expect(screen.getByRole('link', { name: 'Vos articles' })).toHaveAttribute('href', '/articles');
+      expect(screen.getByRole('link', { name: 'Carnet' })).toHaveAttribute('href', '/notebook');
     });
 
     it('should close the archived sheet from its cross', async () => {

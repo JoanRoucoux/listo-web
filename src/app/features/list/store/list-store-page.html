@@ -2,9 +2,9 @@
   <a
     icon="chevron-left"
     ui-icon-button
-    [attr.aria-label]="backLabel | transloco"
-    [label]="backLabel | transloco"
-    [routerLink]="backPath"
+    [attr.aria-label]="'list.aisles.backToList' | transloco"
+    [label]="'list.aisles.backToList' | transloco"
+    [routerLink]="listPath"
   ></a>
   <h1 appHeadingFocus class="type-title min-w-0 wrap-anywhere">{{ name() ?? ('list.store.title' | transloco) }}</h1>
 </div>

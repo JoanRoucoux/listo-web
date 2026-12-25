@@ -30,9 +30,9 @@ const open = async (page: Page, path: string, api = household()): Promise<ListoA
   return api;
 };
 
-test('reaches the notebook from the account and explains a sticker', async ({ page }) => {
-  await open(page, '/account');
-  await page.getByRole('link', { name: /3 autocollants/ }).tap();
+test('reaches the notebook from the list and explains a sticker', async ({ page }) => {
+  await open(page, '/');
+  await page.getByRole('link', { name: 'Carnet' }).tap();
 
   await expect(page.getByRole('heading', { level: 1, name: 'Carnet du foyer' })).toBeFocused();
   await expect(page).toHaveTitle('Carnet | Listo');
@@ -47,6 +47,8 @@ test('reaches the notebook from the account and explains a sticker', async ({ pa
   await checkScreen(page);
   await sheet.getByRole('button', { name: 'Fermer' }).last().tap();
   await expect(sticker).toBeFocused();
+  await page.getByRole('link', { name: 'Retour à la liste' }).tap();
+  await expect(page).toHaveURL('/');
 });
 
 test('shows the streak on the menu, and encourages without one', async ({ page }) => {

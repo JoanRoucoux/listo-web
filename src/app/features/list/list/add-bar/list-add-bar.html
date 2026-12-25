@@ -5,7 +5,8 @@
     aria-hidden="true"
     class="type-body flex h-full flex-1 items-center text-(--muted) no-underline"
     tabindex="-1"
-    [routerLink]="addPath"
+    [routerLink]="articlesPath"
+    [state]="state"
     >{{ 'list.addField' | transloco }}</a
   >
   <a
@@ -14,6 +15,7 @@
     variant="accent"
     [attr.aria-label]="'list.addField' | transloco"
     [label]="'list.addField' | transloco"
-    [routerLink]="addPath"
+    [routerLink]="articlesPath"
+    [state]="state"
   ></a>
 </div>

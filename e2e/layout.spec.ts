@@ -187,8 +187,8 @@ for (const width of [390, 320]) {
 
 test('keeps every aisle inside its button on a small phone', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 640 });
-  await open(page, () => undefined, '/add');
-  await page.getByRole('textbox', { name: 'Ajouter un article' }).fill('houmous');
+  await open(page, () => undefined, '/articles');
+  await page.getByRole('textbox', { name: 'Ajouter ou chercher un article' }).fill('houmous');
   await page.getByRole('button', { name: /Nouvel article/ }).click();
 
   const spilling = await page.locator('app-list-new-article button[aria-pressed]').evaluateAll((buttons) =>
@@ -201,11 +201,12 @@ test('keeps every aisle inside its button on a small phone', async ({ page }) =>
   expect(spilling).toHaveLength(0);
 });
 
-test('shows a message of the add screen without covering the field', async ({ page }) => {
-  await open(page, (api) => (api.list = shopping()), '/add');
+test('shows a message of the articles without covering the field', async ({ page }) => {
+  await open(page, (api) => (api.list = shopping()));
+  await page.getByRole('link', { name: 'Ajouter un article' }).click();
   const field = page.getByRole('textbox', { name: 'Ajouter un article' });
   await field.fill('lait');
-  await page.getByRole('button', { name: 'Ajouter Lait' }).click();
+  await page.getByRole('button', { name: /^Lait/ }).click();
   await page.getByRole('button', { name: 'Modifier ou retirer de la liste' }).click();
   await page.getByRole('button', { name: 'Retirer de la liste', exact: true }).click();
 
@@ -214,7 +215,7 @@ test('shows a message of the add screen without covering the field', async ({ pa
   const close = await boxOf(page.getByRole('link', { name: 'Fermer' }));
 
   expect(message.y).toBeGreaterThanOrEqual(Math.max(input.y + input.height, close.y + close.height));
-  await expect(field).toBeFocused();
+  await expect(page.getByRole('button', { name: /^Lait/ })).toBeFocused();
 });
 
 test('never leaves the focus on the page itself', async ({ page }) => {

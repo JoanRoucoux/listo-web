@@ -23,8 +23,6 @@ import type { Aisle } from '@core/api-client/listoAPI.schemas';
 import { EVERY_AISLE, aisleName, aisleTone } from '@core/catalogue/aisle-tones';
 import { followSession } from '@core/session/follow-session';
 
-import { ACCOUNT_PATHS } from '@features/account/contract/account-paths';
-
 import { HeadingFocus } from '@shared/heading-focus/heading-focus';
 
 import { LIST_PATHS } from '../contract/list-paths';
@@ -59,10 +57,7 @@ export class ListStorePage {
   #element = inject<ElementRef<HTMLElement>>(ElementRef);
   #injector = inject(Injector);
 
-  #fromAccount = inject(Router).currentNavigation()?.previousNavigation?.finalUrl?.toString() === ACCOUNT_PATHS.home;
-
-  protected readonly backPath = this.#fromAccount ? ACCOUNT_PATHS.home : LIST_PATHS.home;
-  protected readonly backLabel = this.#fromAccount ? 'list.aisles.backToAccount' : 'list.aisles.backToList';
+  protected readonly listPath = LIST_PATHS.home;
   protected readonly name = this.#store.name;
   protected readonly failed = this.#store.failed;
   protected readonly unreachable = this.#store.unreachable;
@@ -95,18 +90,18 @@ export class ListStorePage {
     followSession();
     effect(() => {
       if (this.#store.gone() && !this.removing()) {
-        untracked(() => this.#leave(LIST_PATHS.home));
+        untracked(() => this.#leave());
       }
     });
   }
 
   protected removed(): void {
-    this.#leave(this.backPath);
+    this.#leave();
     this.#store.forget();
   }
 
-  #leave(path: string): void {
-    void this.#router.navigateByUrl(path, { replaceUrl: true });
+  #leave(): void {
+    void this.#router.navigateByUrl(this.listPath, { replaceUrl: true });
   }
 
   protected async reload(): Promise<void> {
