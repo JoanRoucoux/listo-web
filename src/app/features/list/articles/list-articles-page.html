@@ -38,7 +38,7 @@
 
 <p aria-live="polite" class="sr-only" data-testid="article-announcer">{{ announced() }}</p>
 
-<div appSameRowClick class="mt-6">
+<div appFold="[data-panel]" appSameRowClick class="mt-6" [appFoldOpens]="true">
   @if (confirmation(); as done) {
     <div class="mt-4 flex flex-col items-start gap-4">
       <ui-tag class="slap" size="m" [aisle]="done.tone">{{ done.label }}</ui-tag>

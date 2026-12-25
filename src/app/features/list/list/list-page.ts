@@ -44,7 +44,7 @@ import { ListStoresSheet } from './stores-sheet/list-stores-sheet';
 import { ListTitle } from './title/list-title';
 import { ListTrolley } from './trolley/list-trolley';
 
-const ROWS = 'button[ui-item-row]';
+const ROWS = 'button[ui-item-row]:not([data-leaving] *)';
 
 @Component({
   selector: 'app-list-page',

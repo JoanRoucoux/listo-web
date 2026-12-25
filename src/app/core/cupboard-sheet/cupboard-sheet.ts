@@ -30,6 +30,8 @@ import { listedRecipes } from '@core/shopping-list/listed-recipes';
 
 import { LIST_PATHS } from '@features/list/contract/list-paths';
 
+import { Fold } from '@shared/fold/fold';
+
 import { CupboardSheetStore } from './cupboard-sheet-store';
 import { CupboardDone } from './done/cupboard-done';
 import { CupboardLines } from './lines/cupboard-lines';
@@ -39,6 +41,7 @@ type Edit = { base: number; quantity: number };
 @Component({
   selector: 'app-cupboard-sheet',
   imports: [
+    Fold,
     CupboardDone,
     CupboardLines,
     RouterLink,

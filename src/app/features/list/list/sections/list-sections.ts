@@ -11,12 +11,14 @@ import { formatQuantity } from '@core/catalogue/quantity-format';
 import type { ListSection } from '@core/shopping-list/list-rules';
 import { recipeNames } from '@core/shopping-list/listed-recipes';
 
+import { Fold } from '@shared/fold/fold';
+
 import { SameRowClick } from '../../same-row/same-row-click';
 import { ListHint } from '../hint/list-hint';
 
 @Component({
   selector: 'app-list-sections',
-  imports: [ListHint, TranslocoPipe, UiAisleBand, UiItemRow, UiSwipeRow],
+  imports: [Fold, ListHint, TranslocoPipe, UiAisleBand, UiItemRow, UiSwipeRow],
   templateUrl: './list-sections.html',
   host: { class: 'block' },
   hostDirectives: [SameRowClick],

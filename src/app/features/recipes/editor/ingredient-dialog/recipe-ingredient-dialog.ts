@@ -133,7 +133,7 @@ export class RecipeIngredientDialog {
       const changed = this.#changed();
       untracked(() => this.changing.emit(changed));
     });
-    afterNextRender(() => this.#element.nativeElement.querySelector('input')?.focus());
+    afterNextRender(() => this.#element.nativeElement.querySelector('input')?.focus({ preventScroll: true }));
   }
 
   protected search(event: Event): void {
