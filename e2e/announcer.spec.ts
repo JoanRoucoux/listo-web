@@ -18,7 +18,7 @@ test('announces each screen', async ({ page }) => {
   await expect(announcer).toHaveText('Liste');
 });
 
-test('shows the logo until the first answer, then leaves it', async ({ page }) => {
+test('shows the logo only when the first answer is slow, then leaves it', async ({ page }) => {
   await mockListoApi(page, member());
   let answer!: () => void;
   const held = new Promise<void>((resolve) => (answer = resolve));
@@ -29,7 +29,8 @@ test('shows the logo until the first answer, then leaves it', async ({ page }) =
   await page.goto('/');
   const splash = page.getByTestId('splash');
 
-  await expect(splash).toBeVisible();
+  await expect(splash).toHaveCSS('animation-delay', '0.4s');
+  await expect(splash).toHaveCSS('opacity', '1');
   answer();
   await expect(splash).toHaveCount(0);
   await expect(page.getByTestId('route-announcer')).toHaveText('Liste');

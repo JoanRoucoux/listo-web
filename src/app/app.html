@@ -14,7 +14,11 @@
   </main>
   <app-timer-alert />
   @if (status() === 'loading' && !pageTitle()) {
-    <div aria-hidden="true" class="pointer-events-none absolute inset-0 grid place-items-center" data-testid="splash">
+    <div
+      aria-hidden="true"
+      class="late pointer-events-none absolute inset-0 grid place-items-center"
+      data-testid="splash"
+    >
       <span size="l" ui-logo></span>
     </div>
   }

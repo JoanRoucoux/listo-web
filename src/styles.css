@@ -12,6 +12,16 @@
   --tabbar-clearance: calc(var(--tabbar) + var(--tabbar-bottom));
 }
 
+@utility late {
+  animation: late var(--dur-medium) var(--ease-out) 400ms backwards;
+}
+
+@keyframes late {
+  from {
+    opacity: 0;
+  }
+}
+
 main:has(app-tab-bar) {
   scroll-padding-bottom: var(--tabbar-clearance);
 }
