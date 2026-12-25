@@ -104,6 +104,19 @@ describe('ListArticlesPage, the usual articles', () => {
     expect(within(usualOnes()).queryByRole('button', { name: /Crème entière/ })).not.toBeInTheDocument();
   });
 
+  it('should edit and take off from the usual articles', async () => {
+    await renderPage([], usual);
+    api.on('DELETE /api/list/items/i2', { body: { listId: 'l1', revision: 3 } });
+    await screen.findByRole('region', { name: 'Vos habituels' });
+
+    await userEvent.click(plus('Cresson'));
+    await userEvent.click(within(usualOnes()).getByRole('button', { name: 'Retirer Cresson de la liste' }));
+    expect(plus('Cresson')).toBeInTheDocument();
+    await userEvent.click(within(usualOnes()).getByRole('button', { name: 'Modifier Cresson' }));
+
+    expect(screen.getByRole('textbox', { name: 'Nom de l’article' })).toHaveValue('Cresson');
+  });
+
   it('should add the usual quantity of the article, not one', async () => {
     const rice = article('rice', 'Riz', { aisle: 'grocery', unit: 'weight', usualQuantity: 500 });
     await renderPage([], (next) => {

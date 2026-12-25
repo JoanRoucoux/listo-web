@@ -1,4 +1,4 @@
-import { Component, DestroyRef, afterNextRender, computed, inject, input, output, viewChildren } from '@angular/core';
+import { Component, computed, inject, input, output } from '@angular/core';
 
 import { UiAisleBand } from '@joanroucoux/listo-ui/aisle-band';
 import { UiItemRow } from '@joanroucoux/listo-ui/item-row';
@@ -14,22 +14,18 @@ import { recipeNames } from '@core/shopping-list/listed-recipes';
 import { Fold } from '@shared/fold/fold';
 
 import { SameRowClick } from '../../same-row/same-row-click';
-import { SwipeLesson } from '../../swipe-lesson/swipe-lesson';
+import { SwipeTeacher } from '../../swipe-lesson/swipe-teacher';
 import { ListHint } from '../hint/list-hint';
-
-const SETTLED_MS = 700;
 
 @Component({
   selector: 'app-list-sections',
-  imports: [Fold, ListHint, TranslocoPipe, UiAisleBand, UiItemRow, UiSwipeRow],
+  imports: [Fold, ListHint, SwipeTeacher, TranslocoPipe, UiAisleBand, UiItemRow, UiSwipeRow],
   templateUrl: './list-sections.html',
   host: { class: 'block' },
   hostDirectives: [SameRowClick],
 })
 export class ListSections {
   #translocoService = inject(TranslocoService);
-  protected readonly lesson = inject(SwipeLesson);
-  protected readonly swipeRows = viewChildren(UiSwipeRow);
 
   readonly sections = input.required<ListSection[]>();
   readonly shopping = input(false);
@@ -55,12 +51,6 @@ export class ListSections {
     }));
   });
 
-  constructor() {
-    let waiting: ReturnType<typeof setTimeout>;
-    afterNextRender(() => (waiting = setTimeout(() => this.#teach(), SETTLED_MS)));
-    inject(DestroyRef).onDestroy(() => clearTimeout(waiting));
-  }
-
   protected get actions(): SwipeAction[] {
     return [
       { id: 'edit', label: this.#translocoService.translate('list.row.edit'), icon: 'pencil' },
@@ -70,12 +60,5 @@ export class ListSections {
 
   protected act(action: string, item: ListItem): void {
     (action === 'edit' ? this.edited : this.removed).emit(item);
-  }
-
-  #teach(): void {
-    const [first] = this.swipeRows();
-    if (first && !this.shopping() && this.lesson.take()) {
-      first.peek();
-    }
   }
 }

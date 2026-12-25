@@ -35,6 +35,16 @@ describe('RecipeEditPage, its ingredients', () => {
     expect(screen.getByRole('button', { name: 'Ajouter un ingrédient' })).toHaveFocus();
   });
 
+  it('should keep the page still when a row is removed, and follow the focus from the sheet', async () => {
+    await render();
+    const focus = vi.spyOn(HTMLElement.prototype, 'focus');
+
+    await click('Retirer Riz');
+    await vi.waitFor(() => expect(focus).toHaveBeenLastCalledWith({ preventScroll: true }));
+
+    focus.mockRestore();
+  });
+
   it('should open an ingredient from the action of its row', async () => {
     await render();
 

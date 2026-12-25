@@ -101,12 +101,15 @@ describe('ListArticlesPage', () => {
   describe('with an article on the list', () => {
     const CHANGE = 'PATCH /api/list/items/i1';
     const REMOVE = 'DELETE /api/list/items/i1';
-    const withCream = async (quantity: number): Promise<FakeApi> => {
+    const withCream = async (quantity: number, more: object = {}): Promise<FakeApi> => {
       const { api } = await shown((next) => {
         next.on(LIST, {
-          body: shoppingList([listItem('i1', { articleId: 'cream', name: 'Crème entière', unit: 'volume', quantity })]),
+          body: shoppingList([
+            listItem('i1', { articleId: 'cream', name: 'Crème entière', unit: 'volume', quantity, ...more }),
+          ]),
         });
         next.hold(CHANGE);
+        next.hold(ADD);
         next.on(REMOVE, { body: { listId: 'l1', revision: 2 } });
       });
       await vi.waitFor(() => expect(listed()).toHaveLength(1));
@@ -136,6 +139,51 @@ describe('ListArticlesPage', () => {
       expect(listed()).toEqual([]);
       expect(screen.getByTestId('article-announcer')).toHaveTextContent('Crème entière. Retiré de la liste');
       await vi.waitFor(() => expect(plus('Crème entière')).toHaveFocus());
+    });
+
+    it('should not add again on one tap too many after the last pack', async () => {
+      const api = await withCream(40);
+      const at = vi.spyOn(performance, 'now').mockReturnValue(10_000);
+      await click('Retirer Crème entière de la liste');
+
+      at.mockReturnValue(10_499);
+      plus('Crème entière').click();
+      expect(api.routes()).not.toContain(ADD);
+      expect(listed()).toEqual([]);
+
+      at.mockReturnValue(10_500);
+      plus('Crème entière').click();
+      await vi.waitFor(() => expect(listed()).toEqual(['40 cl']));
+    });
+
+    it.each([
+      ['a quantity of its own', 25, {}],
+      ['a recipe', 40, { recipeIds: ['curry'] }],
+    ])('should offer to undo when %s would be lost', async (_, quantity, more) => {
+      await withCream(quantity, more);
+
+      await click('Retirer Crème entière de la liste');
+      expect(await screen.findByText('Vous avez retiré Crème entière')).toBeInTheDocument();
+      await click('Annuler');
+
+      await vi.waitFor(() => expect(listed()).toEqual([`${quantity} cl`]));
+    });
+
+    it('should not propose to undo what one tap brings back', async () => {
+      await withCream(40);
+
+      await click('Retirer Crème entière de la liste');
+
+      expect(screen.queryByRole('button', { name: 'Annuler' })).not.toBeInTheDocument();
+    });
+
+    it('should change the quantity from the search too', async () => {
+      const api = await withCream(40);
+      await userEvent.type(screen.getByRole('textbox', { name: FIELD }), 'crè');
+
+      await click('Plus de Crème entière');
+
+      expect(sent(api, CHANGE)).toEqual([{ quantity: 80 }]);
     });
   });
 

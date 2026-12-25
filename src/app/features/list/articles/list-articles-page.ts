@@ -46,6 +46,8 @@ type Confirmation = { tone: AisleTone; aisle: string; label: string };
 
 const FRENCH = new Intl.Collator('fr');
 
+const ONE_TOO_MANY_MS = 500;
+
 const whole = (article: Article): ArticleMatch => ({ article, before: '', match: article.name, after: '' });
 
 @Component({
@@ -132,6 +134,7 @@ export class ListArticlesPage {
   );
 
   #place: string[] = [];
+  #lastOff: { id: string; at: number } | undefined;
 
   constructor() {
     followSession();
@@ -157,7 +160,7 @@ export class ListArticlesPage {
   }
 
   protected add({ key, article, quantity }: Addition): void {
-    if (this.#isListed(article)) {
+    if (this.#isListed(article) || this.#justTakenOff(article)) {
       return;
     }
     this.#settleUsual(article);
@@ -170,13 +173,17 @@ export class ListArticlesPage {
     this.#focus(() => (this.typed() ? this.#field() : this.#row(key)!));
   }
 
-  protected change({ key, article, item, quantity }: QuantityChange): void {
+  protected change({ key, article, item, quantity, step }: QuantityChange): void {
     if (quantity > 0) {
       this.#store.change(item.id, quantity);
       return;
     }
     this.#settleUsual(article);
-    this.#store.takeOff(item.id);
+    const removal = this.#store.takeOff(item);
+    this.#lastOff = { id: article.id, at: performance.now() };
+    if (item.recipeIds?.length || item.quantity !== step) {
+      this.#feedback.itemRemoved(removal);
+    }
     this.#announce(article.name, 'list.articles.takenOff');
     this.#focus(() => this.#row(key)!);
   }
@@ -260,8 +267,14 @@ export class ListArticlesPage {
   #row(key: string): HTMLElement | null {
     const row = this.#element.nativeElement.querySelector(`[data-row="${key}"]`);
     return (
-      row && (row.querySelector<HTMLElement>('[data-add], ui-stepper button:last-child') ?? row.querySelector('button'))
+      row &&
+      (row.querySelector<HTMLElement>('[data-add], ui-stepper button:last-child') ??
+        row.querySelector('button:not([aria-hidden])'))
     );
+  }
+
+  #justTakenOff({ id }: Article): boolean {
+    return this.#lastOff?.id === id && performance.now() - this.#lastOff.at < ONE_TOO_MANY_MS;
   }
 
   #isListed({ id }: Article): boolean {

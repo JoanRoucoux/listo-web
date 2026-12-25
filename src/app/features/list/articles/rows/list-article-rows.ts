@@ -14,25 +14,34 @@ import { ArticleMatchName } from '@core/catalogue/article-match-name/article-mat
 import type { ArticleMatch } from '@core/catalogue/article-search';
 import { formatQuantity } from '@core/catalogue/quantity-format';
 
-import { SwipeLesson } from '../../swipe-lesson/swipe-lesson';
+import { SwipeTeacher } from '../../swipe-lesson/swipe-teacher';
 
 const MOST = 99_999;
 const COUNTED = ['piece', 'pack'];
 
 type RowEvent = { key: string; article: Article };
 export type Addition = RowEvent & { quantity: number };
-export type QuantityChange = Addition & { item: ListItem };
+export type QuantityChange = Addition & { item: ListItem; step: number };
 export type Correction = RowEvent & { removing: boolean };
 
 @Component({
   selector: 'app-list-article-rows',
-  imports: [ArticleMatchName, NgTemplateOutlet, TranslocoPipe, UiAisleTag, UiIcon, UiStepper, UiSwipeRow, UiTag],
+  imports: [
+    ArticleMatchName,
+    NgTemplateOutlet,
+    SwipeTeacher,
+    TranslocoPipe,
+    UiAisleTag,
+    UiIcon,
+    UiStepper,
+    UiSwipeRow,
+    UiTag,
+  ],
   templateUrl: './list-article-rows.html',
   host: { class: 'block' },
 })
 export class ListArticleRows {
   #translocoService = inject(TranslocoService);
-  protected readonly lesson = inject(SwipeLesson);
 
   readonly section = input.required<'usual' | 'aisle' | 'match'>();
   readonly matches = input.required<readonly ArticleMatch[]>();
@@ -55,6 +64,7 @@ export class ListArticleRows {
       const { id, unit, packWord, usualQuantity } = article;
       const item = this.#toTake().get(id);
       const listed = this.items() ? item?.quantity : this.sent().get(id);
+      const counted = COUNTED.includes(unit);
       const format = (quantity: number): string => formatQuantity(quantity, unit, packWord);
       return {
         key: `${this.section()}:${id}`,
@@ -62,9 +72,9 @@ export class ListArticleRows {
         match,
         item,
         format,
-        step: usualQuantity,
+        step: counted ? 1 : usualQuantity,
         tone: aisleTone(article.aisle),
-        pack: COUNTED.includes(unit) ? undefined : format(usualQuantity),
+        pack: counted ? undefined : format(usualQuantity),
         listed: listed && format(listed),
       };
     }),

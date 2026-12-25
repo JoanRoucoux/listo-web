@@ -59,7 +59,7 @@ describe('ListArticlesPage, messages and focus', () => {
 
     await click(/^Ajouter Œufs/);
 
-    await vi.waitFor(() => expect(announced()).toHaveTextContent('Œufs. Ajouté ×6'));
+    await vi.waitFor(() => expect(announced()).toHaveTextContent('Œufs. Ajouté ×1'));
     expect(announced()).toHaveAttribute('aria-live', 'polite');
   });
 

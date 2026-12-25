@@ -17,15 +17,15 @@
 @for (row of rows(); track row.article.id) {
   <ui-swipe-row
     [actions]="actions"
+    [appSwipeTeacher]="false"
     [attr.data-row]="row.key"
     [class]="$first ? '' : 'border-t-2 border-dashed border-(--rule)'"
     [name]="row.article.name"
     (action)="corrected.emit({ key: row.key, article: row.article, removing: $event === 'remove' })"
-    (openChange)="lesson.learn()"
   >
     @if (row.listed) {
       <div
-        class="box-border flex min-h-(--row) items-center gap-2 py-2 pr-(--row-end,var(--space-3)) pl-4 text-(--ink)"
+        class="box-border flex min-h-(--row) items-center gap-2 py-2 pr-(--row-end,var(--space-3)) pl-4 text-(--ink) select-none"
       >
         <ng-container [ngTemplateOutlet]="about" [ngTemplateOutletContext]="{ $implicit: row }" />
         @if (row.item; as item) {
@@ -42,7 +42,9 @@
             [min]="item.quantity - row.step"
             [step]="row.step"
             [value]="item.quantity"
-            (valueChange)="changed.emit({ key: row.key, article: row.article, item, quantity: $event! })"
+            (valueChange)="
+              changed.emit({ key: row.key, article: row.article, item, quantity: $event!, step: row.step })
+            "
           />
         } @else {
           <ui-tag class="slap" size="m" tone="mark" [check]="true"

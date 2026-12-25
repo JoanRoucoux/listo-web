@@ -1,10 +1,13 @@
 import { Injectable, computed, inject } from '@angular/core';
 
 import { CatalogueService } from '@core/api-client/catalogue/catalogue.service';
+import type { ListItem } from '@core/api-client/listoAPI.schemas';
 import { CatalogueStore } from '@core/catalogue/catalogue-store';
 import type { AddRequest } from '@core/shopping-list/pending-writes';
 import { ShoppingListStore } from '@core/shopping-list/shopping-list-store';
 import { storeShelf } from '@core/storage/store-shelf';
+
+import type { Removal } from '../feedback/list-feedback-store';
 
 const REQUEST = { timeout: 10_000 };
 
@@ -34,15 +37,17 @@ export class ListArticlesStore {
     this.#catalogue.reload();
   }
 
+  takeOff(item: ListItem): Removal {
+    const listId = this.#shoppingList.list()!.id;
+    this.#shoppingList.remove(item.id);
+    return { item, listId };
+  }
+
   add(request: AddRequest): void {
     this.#shoppingList.add(request);
   }
 
   change(itemId: string, quantity: number): void {
     this.#shoppingList.change(itemId, quantity);
-  }
-
-  takeOff(itemId: string): void {
-    this.#shoppingList.remove(itemId);
   }
 }
