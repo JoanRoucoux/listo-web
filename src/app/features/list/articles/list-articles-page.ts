@@ -30,6 +30,7 @@ import { formatQuantity } from '@core/catalogue/quantity-format';
 import { followSession } from '@core/session/follow-session';
 import { TabBar } from '@core/tab-bar/tab-bar';
 
+import { Fold } from '@shared/fold/fold';
 import { HeadingFocus } from '@shared/heading-focus/heading-focus';
 
 import { ListArticleDialog } from '../article-dialog/list-article-dialog';
@@ -52,6 +53,7 @@ const whole = (article: Article): ArticleMatch => ({ article, before: '', match:
 @Component({
   selector: 'app-list-articles-page',
   imports: [
+    Fold,
     HeadingFocus,
     ListArticleDialog,
     ListArticleRows,

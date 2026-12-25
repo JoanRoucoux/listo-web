@@ -1,0 +1,63 @@
+import { DestroyRef, Directive, ElementRef, inject, input } from '@angular/core';
+
+import { playMotion, sendOff } from '@joanroucoux/listo-ui/motion';
+
+const MOTION = { duration: '--dur-short', easing: '--ease-out' } as const;
+const CLIP = 'inset(-8px -8px 0)';
+
+@Directive({ selector: '[appFold]' })
+export class Fold {
+  readonly appFold = input.required<string>();
+  readonly appFoldOpens = input(false);
+
+  constructor() {
+    const host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
+    const observer = new MutationObserver((changes) => this.#follow(changes));
+    observer.observe(host, { childList: true, subtree: true });
+    inject(DestroyRef).onDestroy(() => observer.disconnect());
+  }
+
+  #follow(changes: MutationRecord[]): void {
+    const removed = changes.filter(({ removedNodes: [node] }) => this.#matches(node) && !node.isConnected);
+    const added = changes.flatMap(({ addedNodes }) => [...addedNodes]).filter((node) => this.#matches(node));
+
+    if (removed.length === 1 && added.length <= Number(this.appFoldOpens())) {
+      this.#close(removed[0]!);
+    }
+    if (this.appFoldOpens() && added.length === 1) {
+      const [node] = added as HTMLElement[];
+      const { height, paddingBlock, marginBottom } = getComputedStyle(node!);
+      const open = { height, paddingBlock, marginBottom, opacity: 1, clipPath: CLIP };
+      const played = playMotion(node!, [this.#shut(0), open], MOTION);
+      played?.finished.then(
+        () => played.cancel(),
+        () => undefined,
+      );
+    }
+  }
+
+  #close({ removedNodes, target, nextSibling }: MutationRecord): void {
+    const node = removedNodes[0] as HTMLElement;
+    if (!target.isConnected || (nextSibling && nextSibling.parentNode !== target)) {
+      return;
+    }
+    sendOff(
+      node,
+      () => target.insertBefore(node, nextSibling),
+      () => {
+        const { height, paddingBlock, marginBottom } = getComputedStyle(node);
+        const gap = parseFloat(getComputedStyle(target as Element).rowGap) || 0;
+        const open = { height, paddingBlock, marginBottom, opacity: 1, clipPath: CLIP };
+        return playMotion(node, [open, this.#shut(gap)], MOTION);
+      },
+    );
+  }
+
+  #shut(gap: number): Keyframe {
+    return { height: '0px', paddingBlock: '0px', marginBottom: `${-gap}px`, opacity: 0, clipPath: CLIP };
+  }
+
+  #matches(node: Node | undefined): node is HTMLElement {
+    return node instanceof HTMLElement && !('leaving' in node.dataset) && node.matches(this.appFold());
+  }
+}

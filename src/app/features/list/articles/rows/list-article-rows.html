@@ -34,7 +34,7 @@
     </div>
     @if (panel(); as open) {
       @if (open.key === row.key) {
-        <div class="rise mx-3 mb-3 flex flex-col gap-4 rounded-(--radius-tile) bg-(--paper-2) p-4">
+        <div class="mx-3 mb-3 flex flex-col gap-4 rounded-(--radius-tile) bg-(--paper-2) p-4 *:shrink-0" data-panel>
           <p class="type-meta">{{ open.line }}</p>
           <app-list-quantity-picker
             class="gap-4"

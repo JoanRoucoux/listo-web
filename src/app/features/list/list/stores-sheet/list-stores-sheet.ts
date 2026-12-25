@@ -12,11 +12,24 @@ import { UpdateHoldDirective } from '@core/pwa/update-hold-directive';
 import { ShoppingListStore } from '@core/shopping-list/shopping-list-store';
 import { StoreForm } from '@core/store-form/store-form';
 
+import { Fold } from '@shared/fold/fold';
+
 import { LIST_PATHS } from '../../contract/list-paths';
 
 @Component({
   selector: 'app-list-stores-sheet',
-  imports: [RouterLink, StoreForm, TranslocoPipe, UiButton, UiCheck, UiListRow, UiSheet, UiTag, UpdateHoldDirective],
+  imports: [
+    Fold,
+    RouterLink,
+    StoreForm,
+    TranslocoPipe,
+    UiButton,
+    UiCheck,
+    UiListRow,
+    UiSheet,
+    UiTag,
+    UpdateHoldDirective,
+  ],
   templateUrl: './list-stores-sheet.html',
   host: { class: 'contents' },
 })

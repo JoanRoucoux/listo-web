@@ -38,7 +38,7 @@
   </button>
 </div>
 @if (editing()) {
-  <div class="rise mx-3 mb-3 flex flex-col gap-2 rounded-(--radius-tile) bg-(--paper-2) px-3 py-2">
+  <div class="mx-3 mb-3 flex flex-col gap-2 rounded-(--radius-tile) bg-(--paper-2) px-3 py-2 *:shrink-0" data-panel>
     <span class="type-meta">{{ 'cupboard.amount' | transloco }}</span>
     <ui-stepper
       [block]="true"

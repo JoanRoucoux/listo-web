@@ -38,9 +38,9 @@
       </div>
     }
   </div>
-  <div class="mt-6">
+  <div appFold="[data-panel]" class="mt-6">
     @if (adding()) {
-      <div class="rise rounded-(--radius-card) p-4 shadow-(--outline-rule)">
+      <div class="rise rounded-(--radius-card) p-4 shadow-(--outline-rule)" data-panel>
         <h3 class="type-section m-0 mb-3">{{ 'list.stores.new' | transloco }}</h3>
         <app-store-form (busy)="busy.set($event)" (cancelled)="cancel()" (created)="closed.emit()" />
       </div>

@@ -5,7 +5,7 @@
     </p>
     <ul class="m-0 flex list-none flex-col gap-4 p-0">
       @for (sticker of stickers(); track sticker.code) {
-        <li class="flex items-center gap-4">
+        <li class="flex items-center gap-4" [style.--slap-delay]="$index * 60 + 'ms'">
           <div
             aria-hidden="true"
             class="shrink-0"
