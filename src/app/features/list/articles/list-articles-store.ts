@@ -23,6 +23,7 @@ export class ListArticlesStore {
   readonly loaded = this.#catalogue.loaded;
   readonly failed = this.#catalogue.failed;
   readonly items = computed(() => this.#shoppingList.list()?.items);
+  readonly storeId = this.#shoppingList.storeId;
   readonly aisleOrder = computed(() => this.#shoppingList.store()?.aisles ?? []);
 
   search(query: string): ReturnType<CatalogueStore['search']> {

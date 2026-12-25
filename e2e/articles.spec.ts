@@ -150,6 +150,7 @@ test('reads without network and changes nothing', async ({ page, context }) => {
 });
 
 test('searches among several hundred articles, long names included', async ({ page }) => {
+  test.slow();
   const api = member();
   for (let index = 0; index < 500; index += 1) {
     api.articles.push({

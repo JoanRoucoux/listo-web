@@ -14,18 +14,16 @@ import { formatQuantity } from '@core/catalogue/quantity-format';
 
 import { ListQuantityPicker } from '../../quantity-picker/list-quantity-picker';
 
-const MOST = 99_999;
+export const MOST = 99_999;
 
 export type Addition = { key: string; article: Article; quantity: number; listed: number | undefined };
-
-export const itemToTake = (items: readonly ListItem[] | undefined, id: string): ListItem | undefined =>
-  items?.find(({ articleId, takenAt }) => articleId === id && !takenAt);
 
 export const listedQuantity = (
   items: readonly ListItem[] | undefined,
   sent: ReadonlyMap<string, number>,
   id: string,
-): number | undefined => (items ? itemToTake(items, id)?.quantity : sent.get(id));
+): number | undefined =>
+  items ? items.find(({ articleId, takenAt }) => articleId === id && !takenAt)?.quantity : sent.get(id);
 
 @Component({
   selector: 'app-list-article-rows',
@@ -46,37 +44,50 @@ export class ListArticleRows {
   readonly edited = output<ListItem>();
   readonly corrected = output<Article>();
 
+  readonly #toTake = computed(
+    () => new Map(this.items()?.flatMap((item) => (item.takenAt ? [] : [[item.articleId, item] as const]))),
+  );
+  readonly #open = computed(() => this.matches().find(({ article }) => this.#key(article) === this.openKey())?.article);
+  readonly #openId = computed(() => this.#open()?.id);
+
   protected readonly quantity = linkedSignal<string | undefined, number>({
-    source: this.openKey,
-    computation: (openKey) =>
-      untracked(() => this.matches().find(({ article }) => this.#key(article) === openKey)?.article.usualQuantity ?? 1),
+    source: this.#openId,
+    computation: () => untracked(() => this.#open()?.usualQuantity ?? 1),
   });
 
   protected readonly rows = computed(() =>
     this.matches().map((match) => {
       const { article } = match;
-      const format = (quantity: number): string => formatQuantity(quantity, article.unit, article.packWord);
-      const listed = listedQuantity(this.items(), this.sent(), article.id);
-      const key = this.#key(article);
+      const listed = this.#listed(article);
       return {
-        key,
+        key: this.#key(article),
         article,
         match,
-        item: itemToTake(this.items(), article.id),
         fresh: this.sent().has(article.id),
         tone: aisleTone(article.aisle),
-        usual: format(article.usualQuantity),
-        listed: listed === undefined ? undefined : format(listed),
-        open: this.openKey() === key,
-        line: listed
-          ? this.#translocoService.translate('list.add.already', { quantity: format(listed) })
-          : this.#translocoService.translate('list.add.usual', { quantity: format(article.usualQuantity) }),
-        cta: this.#translocoService.translate(listed ? 'list.add.ctaTotal' : 'list.add.cta', {
-          quantity: format(Math.min(MOST, (listed ?? 0) + this.quantity())),
-        }),
+        usual: this.#format(article, article.usualQuantity),
+        listed: listed === undefined ? undefined : this.#format(article, listed),
       };
     }),
   );
+
+  protected readonly panel = computed(() => {
+    const article = this.#open();
+    if (!article) {
+      return undefined;
+    }
+    const listed = this.#listed(article);
+    return {
+      key: this.#key(article),
+      item: this.#toTake().get(article.id),
+      line: this.#translocoService.translate(listed ? 'list.add.already' : 'list.add.usual', {
+        quantity: this.#format(article, listed ?? article.usualQuantity),
+      }),
+      cta: this.#translocoService.translate(listed ? 'list.add.ctaTotal' : 'list.add.cta', {
+        quantity: this.#format(article, Math.min(MOST, (listed ?? 0) + this.quantity())),
+      }),
+    };
+  });
 
   protected toggle(key: string): void {
     this.openKey.update((open) => (open === key ? undefined : key));
@@ -95,8 +106,15 @@ export class ListArticleRows {
   }
 
   #add(article: Article, quantity: number): void {
-    const listed = listedQuantity(this.items(), this.sent(), article.id);
-    this.added.emit({ key: this.#key(article), article, quantity, listed });
+    this.added.emit({ key: this.#key(article), article, quantity, listed: this.#listed(article) });
+  }
+
+  #listed({ id }: Article): number | undefined {
+    return this.items() ? this.#toTake().get(id)?.quantity : this.sent().get(id);
+  }
+
+  #format({ unit, packWord }: Article, quantity: number): string {
+    return formatQuantity(quantity, unit, packWord);
   }
 
   #key({ id }: Article): string {

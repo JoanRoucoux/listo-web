@@ -34,7 +34,7 @@
   <app-list-unreachable (retried)="reload()" />
 }
 
-<app-list-feedback class="mt-4" [floating]="!fromList && !typed()" (answered)="refocus()" />
+<app-list-feedback class="mt-4" [floating]="!typed()" (answered)="refocus()" />
 
 <p aria-live="polite" class="sr-only" data-testid="article-announcer">{{ announced() }}</p>
 

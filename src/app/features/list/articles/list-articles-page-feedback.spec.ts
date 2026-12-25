@@ -117,7 +117,7 @@ describe('ListArticlesPage, messages and focus', () => {
     await vi.waitFor(() => expect(TestBed.inject(ShoppingListStore).notice()).toBe('failed'));
   });
 
-  it('should give the focus back to the row after removing from the sheet, then to the field after "Annuler"', async () => {
+  it('should give the focus back to the row after removing from the sheet, then after "Annuler"', async () => {
     await renderPage((next) => {
       next.on('GET /api/list?storeId=s1', {
         body: shoppingList([listItem('i1', { articleId: 'eggs', name: 'Œufs' })]),
@@ -133,7 +133,7 @@ describe('ListArticlesPage, messages and focus', () => {
     await vi.waitFor(() => expect(screen.getByRole('button', { name: /^Œufs/ })).toHaveFocus());
     await click('Annuler');
 
-    await vi.waitFor(() => expect(field()).toHaveFocus());
+    await vi.waitFor(() => expect(screen.getByRole('button', { name: /^Œufs/ })).toHaveFocus());
   });
 
   it('should not bring the undo of the list along', async () => {

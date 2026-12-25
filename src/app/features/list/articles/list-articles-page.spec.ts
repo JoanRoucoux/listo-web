@@ -120,6 +120,24 @@ describe('ListArticlesPage', () => {
     await vi.waitFor(() => expect(row('Crème entière')).toHaveFocus());
   });
 
+  it('should keep the place and the keyboard closed after an undo, even opened from the list', async () => {
+    fromList();
+    await shown((next) => {
+      next.on(LIST, { body: shoppingList([listItem('i1', { articleId: 'cream', name: 'Crème entière' })]) });
+      next.on('DELETE /api/list/items/i1', { body: { listId: 'l1', revision: 2 } });
+      next.hold(ADD);
+    });
+    await vi.waitFor(() => expect(tags()).toHaveLength(1));
+    await userEvent.click(row('Crème entière'));
+    await click('Modifier ou retirer de la liste');
+    await click('Retirer de la liste');
+
+    expect(await screen.findByText('Vous avez retiré Crème entière')).toBeInTheDocument();
+    await click('Annuler');
+
+    await vi.waitFor(() => expect(row('Crème entière')).toHaveFocus());
+  });
+
   it('should open one panel at a time', async () => {
     await shown();
 

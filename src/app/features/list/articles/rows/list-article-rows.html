@@ -4,7 +4,7 @@
       <button
         class="m-0 flex min-h-(--control) min-w-0 flex-1 cursor-pointer flex-col justify-center gap-1 border-0 bg-transparent p-0 text-left"
         type="button"
-        [attr.aria-expanded]="row.open"
+        [attr.aria-expanded]="row.key === openKey()"
         [attr.data-article]="row.key"
         (click)="toggle(row.key)"
       >
@@ -32,33 +32,35 @@
         ></button>
       }
     </div>
-    @if (row.open) {
-      <div class="rise mx-3 mb-3 flex flex-col gap-4 rounded-(--radius-tile) bg-(--paper-2) p-4">
-        <p class="type-meta">{{ row.line }}</p>
-        <app-list-quantity-picker
-          class="gap-4"
-          screen="add"
-          [packWord]="row.article.packWord"
-          [unit]="row.article.unit"
-          [value]="quantity()"
-          (valueChange)="quantity.set($event)"
-        />
-        <button type="button" ui-button [block]="true" (click)="addChosen(row.article)">
-          {{ row.cta }}
-        </button>
-        @if (row.item; as item) {
+    @if (panel(); as open) {
+      @if (open.key === row.key) {
+        <div class="rise mx-3 mb-3 flex flex-col gap-4 rounded-(--radius-tile) bg-(--paper-2) p-4">
+          <p class="type-meta">{{ open.line }}</p>
+          <app-list-quantity-picker
+            class="gap-4"
+            screen="add"
+            [packWord]="row.article.packWord"
+            [unit]="row.article.unit"
+            [value]="quantity()"
+            (valueChange)="quantity.set($event)"
+          />
+          <button type="button" ui-button [block]="true" (click)="addChosen(row.article)">
+            {{ open.cta }}
+          </button>
+          @if (open.item; as item) {
+            <div class="flex justify-center">
+              <button type="button" ui-button variant="text" (click)="edited.emit(item)">
+                {{ 'list.add.edit' | transloco }}
+              </button>
+            </div>
+          }
           <div class="flex justify-center">
-            <button type="button" ui-button variant="text" (click)="edited.emit(item)">
-              {{ 'list.add.edit' | transloco }}
+            <button type="button" ui-button variant="text" (click)="corrected.emit(row.article)">
+              {{ 'list.add.correct' | transloco }}
             </button>
           </div>
-        }
-        <div class="flex justify-center">
-          <button type="button" ui-button variant="text" (click)="corrected.emit(row.article)">
-            {{ 'list.add.correct' | transloco }}
-          </button>
         </div>
-      </div>
+      }
     }
   </div>
 }

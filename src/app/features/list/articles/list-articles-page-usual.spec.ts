@@ -92,6 +92,19 @@ describe('ListArticlesPage, the usual articles', () => {
     await vi.waitFor(() => expect(row(ARTICLE_ROW)).toHaveFocus());
   });
 
+  it('should keep the page still when an article is added from its aisle', async () => {
+    await renderPage([ON_LIST], usual);
+    await screen.findByRole('region', { name: 'Vos habituels' });
+    const aisle = (name: string): HTMLElement => screen.getByRole('region', { name });
+
+    await userEvent.click(within(aisle('Fruits et légumes')).getByRole('button', { name: 'Ajouter Cresson' }));
+    expect(row(ARTICLE_ROW)).toBeInTheDocument();
+    await userEvent.click(within(aisle('Frais')).getByRole('button', { name: /^Crème entière/ }));
+    await userEvent.click(screen.getByRole('button', { name: 'Ajouter, total 80 cl' }));
+
+    expect(within(usualOnes()).queryByRole('button', { name: /^Crème entière/ })).not.toBeInTheDocument();
+  });
+
   it('should add the usual quantity of the article, not one', async () => {
     const rice = article('rice', 'Riz', { aisle: 'grocery', unit: 'weight', usualQuantity: 500 });
     await renderPage([], (next) => {

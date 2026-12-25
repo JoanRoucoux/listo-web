@@ -8,6 +8,7 @@ import userEvent from '@testing-library/user-event';
 import { vi } from 'vitest';
 
 import { SessionStore } from '@core/session/session-store';
+import { ShoppingListStore } from '@core/shopping-list/shopping-list-store';
 
 import type { FakeApi } from '@shared/testing/fake-api';
 import { ALEX, article, listApi, listItem, sessionStub, takenBy } from '@shared/testing/list-fixtures';
@@ -246,8 +247,13 @@ describe('ListArticlesPage adding to the list', () => {
     expect(
       screen.getByText('Comme d’habitude : 40 cl', { normalizer: (text) => text.replace(/\u202f/, ' ') }),
     ).toBeInTheDocument();
-    await click('Ajouter 40 cl');
+    screen.getByRole('button', { name: 'Ajouter 40 cl' }).click();
+    screen.getByRole('button', { name: 'Ajouter 40 cl' }).click();
+    TestBed.tick();
     expect(tags()).toEqual(['40 cl sur la liste']);
+    await click(/^Crème entière/);
+    await click('Ajouter, total 80 cl');
+    expect(tags()).toEqual(['80 cl sur la liste']);
     await click(/Nouvel article/);
 
     expect(screen.getByRole('button', { name: 'Fruits et légumes' })).toBeInTheDocument();
@@ -298,6 +304,23 @@ describe('ListArticlesPage adding to the list', () => {
       await click('Ajouter un autre article');
       expect(field()).toHaveValue('');
       expect(field()).toHaveFocus();
+    });
+
+    it('should add it once on a double touch', async () => {
+      await start((next) => void next.hold(ADD));
+      await click('Boissons');
+      const confirm = screen.getByRole('button', { name: 'Ajouter à la liste' });
+
+      confirm.click();
+      confirm.click();
+
+      expect(await screen.findByText('Crémant d’Alsace ×1')).toBeInTheDocument();
+      expect(sent()).toHaveLength(1);
+      expect(
+        TestBed.inject(ShoppingListStore)
+          .list()
+          ?.items.map(({ quantity }) => quantity),
+      ).toEqual([1]);
     });
 
     it('should confirm before the server answers', async () => {

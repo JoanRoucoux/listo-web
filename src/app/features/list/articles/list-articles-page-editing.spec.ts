@@ -124,6 +124,7 @@ describe('ListArticlesPage editing', () => {
     await vi.waitFor(() =>
       expect(rows()).toEqual(['Beurre doux', 'Épinards', 'Farine', 'Œufs', 'Bananes', 'Crème entière', 'Pain']),
     );
+    expect(screen.getByRole('button', { name: 'Ajouter 40 cl' })).toBeInTheDocument();
     expect(row('Crème entière')).toHaveFocus();
   });
 

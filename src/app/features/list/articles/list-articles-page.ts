@@ -1,5 +1,15 @@
 import { Location } from '@angular/common';
-import { Component, DestroyRef, ElementRef, Injector, afterNextRender, computed, inject, signal } from '@angular/core';
+import {
+  Component,
+  DestroyRef,
+  ElementRef,
+  Injector,
+  afterNextRender,
+  computed,
+  inject,
+  linkedSignal,
+  signal,
+} from '@angular/core';
 import { RouterLink } from '@angular/router';
 
 import { UiAisleBand } from '@joanroucoux/listo-ui/aisle-band';
@@ -31,7 +41,7 @@ import { SameRowClick } from '../same-row/same-row-click';
 import { ListUnreachable } from '../unreachable/list-unreachable';
 import { ListArticlesStore } from './list-articles-store';
 import { ListNewArticle, type NewArticle } from './new-article/list-new-article';
-import { type Addition, ListArticleRows, listedQuantity } from './rows/list-article-rows';
+import { type Addition, ListArticleRows, MOST, listedQuantity } from './rows/list-article-rows';
 
 type Confirmation = { tone: AisleTone; aisle: string; label: string };
 
@@ -84,7 +94,11 @@ export class ListArticlesPage {
   protected readonly creating = signal(false);
   protected readonly confirmation = signal<Confirmation | undefined>(undefined);
   protected readonly openKey = signal<string | undefined>(undefined);
-  protected readonly sent = signal<ReadonlyMap<string, number>>(new Map());
+  protected readonly sent = linkedSignal<string | undefined, ReadonlyMap<string, number>>({
+    source: this.#store.storeId,
+    computation: (_, previous) => (previous && !previous.source ? previous.value : new Map()),
+  });
+  readonly #keptUsual = signal<ReadonlySet<string>>(new Set());
   protected readonly editing = signal<ListItem | undefined>(undefined);
   protected readonly correcting = signal<Article | undefined>(undefined);
   protected readonly announced = signal('');
@@ -100,7 +114,7 @@ export class ListArticlesPage {
     return items
       ? this.#store
           .usual()
-          .filter(({ id }) => this.sent().has(id) || !listed.has(id))
+          .filter(({ id }) => this.#keptUsual().has(id) || !listed.has(id))
           .map(whole)
       : [];
   });
@@ -121,7 +135,7 @@ export class ListArticlesPage {
       .filter(({ matches }) => matches.length),
   );
 
-  #neighbours: string[] = [];
+  #place: string[] = [];
 
   constructor() {
     followSession();
@@ -144,15 +158,19 @@ export class ListArticlesPage {
 
   protected reload(): void {
     this.#store.reload();
-    this.#focus(() => this.#start());
+    this.#focus(() => (this.typed() || this.fromList ? this.#field() : this.#heading()));
   }
 
   protected add({ key, article, quantity, listed }: Addition): void {
     if (listedQuantity(this.items(), this.sent(), article.id) !== listed) {
       return;
     }
+    if (this.usual().some((usual) => usual.article.id === article.id)) {
+      this.#keptUsual.update((kept) => new Set(kept).add(article.id));
+    }
     this.#store.add({ articleId: article.id, quantity });
-    this.sent.update((sent) => new Map(sent).set(article.id, quantity));
+    this.sent.update((sent) => new Map(sent).set(article.id, Math.min(MOST, (listed ?? 0) + quantity)));
+    this.#place = [key];
     this.openKey.set(undefined);
     this.#announce(article.name, 'list.add.added', {
       quantity: formatQuantity(quantity, article.unit, article.packWord),
@@ -161,6 +179,9 @@ export class ListArticlesPage {
   }
 
   protected create({ aisle, unit, quantity }: NewArticle): void {
+    if (!this.creating()) {
+      return;
+    }
     const name = this.name();
     const aisleLabel = aisleName(aisle);
     this.#store.add({ article: { name, aisle, unit }, quantity });
@@ -189,14 +210,15 @@ export class ListArticlesPage {
 
   protected closeSheet(): void {
     this.editing.set(undefined);
-    this.#regain([this.openKey()!]);
+    this.#place = [this.openKey()!];
+    this.refocus();
   }
 
   protected correct(article: Article): void {
     const rows = [...this.#element.nativeElement.querySelectorAll<HTMLElement>('[data-article]')];
     const keys = rows.map(({ dataset }) => dataset['article']!);
     const at = keys.indexOf(this.openKey()!);
-    this.#neighbours = [...keys.slice(at), ...keys.slice(0, at).reverse()];
+    this.#place = [...keys.slice(at), ...keys.slice(0, at).reverse()];
     this.announced.set('');
     this.correcting.set(article);
   }
@@ -215,11 +237,20 @@ export class ListArticlesPage {
 
   protected closeCorrection(): void {
     this.correcting.set(undefined);
-    this.#regain(this.#neighbours);
+    this.refocus();
   }
 
   protected refocus(): void {
-    this.#regain([]);
+    afterNextRender(
+      () => {
+        const { activeElement, body } = this.#element.nativeElement.ownerDocument;
+        if (activeElement === body) {
+          const row = this.#place.map((key) => this.#row(key)).find(Boolean);
+          (row ?? (this.typed() ? this.#field() : this.#heading())).focus();
+        }
+      },
+      { injector: this.#injector },
+    );
   }
 
   #announce(name: string, key: string, params: object): void {
@@ -236,22 +267,6 @@ export class ListArticlesPage {
 
   #row(key: string): HTMLElement | null {
     return this.#element.nativeElement.querySelector<HTMLElement>(`[data-article="${key}"]`);
-  }
-
-  #start(): HTMLElement {
-    return this.typed() || this.fromList ? this.#field() : this.#heading();
-  }
-
-  #regain(keys: string[]): void {
-    afterNextRender(
-      () => {
-        const { activeElement, body } = this.#element.nativeElement.ownerDocument;
-        if (activeElement === body) {
-          (keys.map((key) => this.#row(key)).find(Boolean) ?? this.#start()).focus();
-        }
-      },
-      { injector: this.#injector },
-    );
   }
 
   #focus(target: () => HTMLElement): void {
