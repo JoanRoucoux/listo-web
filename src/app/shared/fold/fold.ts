@@ -2,7 +2,7 @@ import { DestroyRef, Directive, ElementRef, inject, input } from '@angular/core'
 
 import { playMotion, sendOff } from '@joanroucoux/listo-ui/motion';
 
-const MOTION = { duration: '--dur-short', easing: '--ease-out' } as const;
+const MOTION = { duration: '--dur-medium', easing: '--ease-move' } as const;
 const CLIP = 'inset(-8px -8px 0)';
 
 @Directive({ selector: '[appFold]' })
