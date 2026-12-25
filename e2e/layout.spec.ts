@@ -206,16 +206,15 @@ test('shows a message of the articles without covering the field', async ({ page
   await page.getByRole('link', { name: 'Ajouter un article' }).click();
   const field = page.getByRole('textbox', { name: 'Ajouter un article' });
   await field.fill('lait');
-  await page.getByRole('button', { name: /^Lait/ }).click();
-  await page.getByRole('button', { name: 'Modifier ou retirer de la liste' }).click();
-  await page.getByRole('button', { name: 'Retirer de la liste', exact: true }).click();
+  await page.getByRole('button', { name: 'Supprimer Lait' }).press('Enter');
+  await page.getByRole('dialog').getByRole('button', { name: 'Supprimer' }).click();
 
   const message = await boxOf(page.locator('ui-toast'));
   const input = await boxOf(field);
   const close = await boxOf(page.getByRole('link', { name: 'Fermer' }));
 
   expect(message.y).toBeGreaterThanOrEqual(Math.max(input.y + input.height, close.y + close.height));
-  await expect(page.getByRole('button', { name: /^Lait/ })).toBeFocused();
+  await expect(field).toBeFocused();
 });
 
 test('never leaves the focus on the page itself', async ({ page }) => {

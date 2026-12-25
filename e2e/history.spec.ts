@@ -122,8 +122,8 @@ test('offers the usual articles before the aisles, one touch each', async ({ pag
   await checkScreen(page);
   await usual.getByRole('button', { name: `Ajouter ${api.usual[0]!.name}` }).tap();
 
-  await expect(usual.locator('ui-tag')).toHaveCount(1);
-  await expect(usual.locator('[data-article]')).toHaveCount(4);
+  await expect(usual.locator('ui-stepper')).toHaveCount(1);
+  await expect(usual.locator('[data-row]')).toHaveCount(4);
   await expect.poll(() => api.requests.filter((key) => key === 'POST /list/items')).toHaveLength(1);
   await checkScreen(page);
 });

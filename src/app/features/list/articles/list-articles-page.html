@@ -38,7 +38,7 @@
 
 <p aria-live="polite" class="sr-only" data-testid="article-announcer">{{ announced() }}</p>
 
-<div appFold="[data-panel]" appSameRowClick class="mt-6" [appFoldOpens]="true">
+<div appSameRowClick class="mt-6">
   @if (confirmation(); as done) {
     <div class="mt-4 flex flex-col items-start gap-4">
       <ui-tag class="slap" size="m" [aisle]="done.tone">{{ done.label }}</ui-tag>
@@ -66,10 +66,9 @@
           [items]="items()"
           [matches]="matches()"
           [sent]="sent()"
-          [(openKey)]="openKey"
           (added)="add($event)"
+          (changed)="change($event)"
           (corrected)="correct($event)"
-          (edited)="editing.set($event)"
         />
         @if (newName(); as name) {
           <button
@@ -88,6 +87,9 @@
       <p class="type-small mt-4 text-(--muted)">{{ 'list.add.learn' | transloco }}</p>
     </section>
   } @else {
+    @if (bands().length) {
+      <p class="type-small mx-1 mb-4 text-(--muted) pointer-fine:hidden">{{ 'list.articles.hint' | transloco }}</p>
+    }
     @if (usual().length) {
       <section aria-labelledby="usual-title" class="mx-1 mb-8">
         <h2 class="type-section m-0 mb-4" id="usual-title">{{ 'list.add.usualTitle' | transloco }}</h2>
@@ -97,10 +99,9 @@
             [items]="items()"
             [matches]="usual()"
             [sent]="sent()"
-            [(openKey)]="openKey"
             (added)="add($event)"
+            (changed)="change($event)"
             (corrected)="correct($event)"
-            (edited)="editing.set($event)"
           />
         </div>
       </section>
@@ -113,10 +114,9 @@
             [items]="items()"
             [matches]="band.matches"
             [sent]="sent()"
-            [(openKey)]="openKey"
             (added)="add($event)"
+            (changed)="change($event)"
             (corrected)="correct($event)"
-            (edited)="editing.set($event)"
           />
         </ui-aisle-band>
       } @empty {
@@ -128,12 +128,10 @@
 
 <app-tab-bar current="articles" />
 
-@if (editing(); as item) {
-  <app-list-edit-dialog [item]="item" (closed)="closeSheet()" (removed)="removed($event)" />
-}
-@if (correcting(); as article) {
+@if (correcting(); as correction) {
   <app-list-article-dialog
-    [article]="article"
+    [article]="correction.article"
+    [asking]="correction.removing"
     (closed)="closeCorrection()"
     (removed)="forgotten($event)"
     (saved)="corrected($event)"

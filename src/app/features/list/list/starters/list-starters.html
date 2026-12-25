@@ -28,11 +28,12 @@
     }
   </div>
 </section>
-<div class="mt-4 flex h-(--control) justify-center">
+<div class="mt-4 flex min-h-(--control) items-center justify-center">
   @if (started()) {
     <button size="m" type="button" ui-button variant="secondary" (click)="done.emit()">
       {{ 'list.starters.see' | transloco }}
     </button>
+  } @else {
+    <p class="type-small mx-1 text-center text-(--muted)">{{ 'list.starters.learn' | transloco }}</p>
   }
 </div>
-<p class="type-small mx-1 mt-6 text-center text-(--muted)">{{ 'list.starters.learn' | transloco }}</p>

@@ -9,7 +9,7 @@
   "empty": "Rien à prendre pour l’instant.",
   "addField": "Ajouter un article",
   "hint": {
-    "touch": "En magasin, touchez un article pour le prendre. Glissez-le vers la gauche pour le modifier ou le retirer.",
+    "touch": "En magasin, touchez un article pour le prendre. Glissez-le vers la gauche, ou gardez le doigt dessus, pour le modifier ou le retirer.",
     "pointer": "En magasin, cliquez sur un article pour le prendre. Le bouton en bout de ligne permet de le modifier ou de le retirer."
   },
   "row": {
@@ -80,12 +80,6 @@
     "close": "Fermer",
     "suggestions": "Suggestions",
     "added": "Ajouté {{quantity}}",
-    "addName": "Ajouter {{name}}",
-    "already": "Déjà {{quantity}} sur la liste",
-    "usual": "Comme d’habitude : {{quantity}}",
-    "cta": "Ajouter {{quantity}}",
-    "ctaTotal": "Ajouter, total {{quantity}}",
-    "edit": "Modifier ou retirer de la liste",
     "create": "Nouvel article « {{name}} »",
     "unknown": "Pas encore dans votre catalogue",
     "learn": "Les articles que vous achetez souvent remontent en premier, déjà rangés dans leur rayon.",
@@ -104,7 +98,6 @@
     "back": "Retour aux suggestions",
     "done": "Ajouté au rayon {{aisle}}, et rangé là pour les prochaines fois.",
     "again": "Ajouter un autre article",
-    "correct": "Corriger le nom ou le rayon",
     "usualTitle": "Vos habituels"
   },
   "aisles": {
@@ -171,7 +164,16 @@
     "emptyHint": "Ils arrivent ici la première fois que vous les ajoutez à la liste.",
     "saved": "{{name}} est enregistré",
     "forgotten": "{{name}} ne sera plus proposé",
-    "listed": "sur la liste"
+    "listed": "sur la liste",
+    "hint": "Glissez un article vers la gauche, ou gardez le doigt dessus, pour le modifier ou le supprimer.",
+    "edit": "Modifier",
+    "remove": "Supprimer",
+    "quantity": "{{name}} sur la liste",
+    "more": "Plus de {{name}}",
+    "less": "Moins de {{name}}",
+    "takeOff": "Retirer {{name}} de la liste",
+    "takenOff": "Retiré de la liste",
+    "add": "Ajouter"
   },
   "article": {
     "title": "Modifier l’article",

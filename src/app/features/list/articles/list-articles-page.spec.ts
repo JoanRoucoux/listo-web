@@ -7,6 +7,7 @@ import { vi } from 'vitest';
 
 import { ShoppingListStore } from '@core/shopping-list/shopping-list-store';
 
+import type { FakeApi } from '@shared/testing/fake-api';
 import { listItem, shoppingList } from '@shared/testing/list-fixtures';
 
 import {
@@ -14,13 +15,13 @@ import {
   CREAM,
   UNREACHABLE,
   click,
+  listed,
+  plus,
   renderPage,
   reset,
   restore,
-  row,
   rows,
   shown,
-  tags,
 } from './list-articles-page-harness';
 
 const ADD = 'POST /api/list/items?storeId=s1';
@@ -75,76 +76,131 @@ describe('ListArticlesPage', () => {
       }),
     );
 
-    await click('Ajouter Crème entière');
+    await click(/^Ajouter Crème entière/);
 
     expect(api.calls.find(({ route }) => route === ADD)?.body).toMatchObject({ articleId: 'cream', quantity: 40 });
-    expect(tags()).toEqual(['40 cl sur la liste']);
-    expect(screen.queryByRole('button', { name: 'Ajouter Crème entière' })).not.toBeInTheDocument();
+    expect(listed()).toEqual(['40 cl']);
+    expect(screen.queryByRole('button', { name: /^Ajouter Crème entière/ })).not.toBeInTheDocument();
     expect(screen.getByTestId('article-announcer')).toHaveTextContent('Crème entière. Ajouté 40 cl');
-    await vi.waitFor(() => expect(row('Crème entière')).toHaveFocus());
+    await vi.waitFor(() => expect(screen.getByRole('button', { name: 'Plus de Crème entière' })).toHaveFocus());
   });
 
-  it.each([
-    ['plus', 'Ajouter Crème entière', async () => undefined],
-    ['the panel', 'Ajouter 40 cl', async () => userEvent.click(row('Crème entière'))],
-  ])('should add once on a double touch of %s', async (_, name, open) => {
+  it('should add once on a double touch of the row', async () => {
     const { api } = await shown((next) => void next.hold(ADD));
     await vi.waitFor(() => expect(TestBed.inject(ShoppingListStore).list()).toBeDefined());
     TestBed.tick();
-    await open();
-    const button = screen.getByRole('button', { name });
+    const button = plus('Crème entière');
 
     button.click();
     button.click();
 
-    await vi.waitFor(() => expect(tags()).toEqual(['40 cl sur la liste']));
+    await vi.waitFor(() => expect(listed()).toEqual(['40 cl']));
     expect(api.routes().filter((route) => route === ADD)).toHaveLength(1);
   });
 
-  it('should tell what is on the list, and change it from there', async () => {
-    await shown((next) => {
-      next.on(LIST, {
-        body: shoppingList([
-          listItem('i1', { articleId: 'cream', name: 'Crème entière', unit: 'volume', quantity: 80 }),
-        ]),
+  describe('with an article on the list', () => {
+    const CHANGE = 'PATCH /api/list/items/i1';
+    const REMOVE = 'DELETE /api/list/items/i1';
+    const withCream = async (quantity: number, more: object = {}): Promise<FakeApi> => {
+      const { api } = await shown((next) => {
+        next.on(LIST, {
+          body: shoppingList([
+            listItem('i1', { articleId: 'cream', name: 'Crème entière', unit: 'volume', quantity, ...more }),
+          ]),
+        });
+        next.hold(CHANGE);
+        next.hold(ADD);
+        next.on(REMOVE, { body: { listId: 'l1', revision: 2 } });
       });
-      next.on('DELETE /api/list/items/i1', { body: { listId: 'l1', revision: 2 } });
+      await vi.waitFor(() => expect(listed()).toHaveLength(1));
+      return api;
+    };
+    const sent = (api: FakeApi, route: string): unknown[] =>
+      api.calls.filter((call) => call.route === route).map(({ body }) => body);
+
+    it('should add and take off one pack at a time', async () => {
+      const api = await withCream(80);
+
+      await click('Plus de Crème entière');
+      expect(listed()).toEqual(['1,2 L']);
+      await click('Moins de Crème entière');
+      await click('Moins de Crème entière');
+
+      expect(listed()).toEqual(['40 cl']);
+      expect(sent(api, CHANGE)[0]).toEqual({ quantity: 120 });
     });
-    await vi.waitFor(() => expect(tags()).toEqual(['80 cl sur la liste']));
 
-    await userEvent.click(row('Crème entière'));
-    await click('Modifier ou retirer de la liste');
-    await userEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Retirer de la liste' }));
+    it.each([40, 25])('should take the article off the list from its last pack, at %i cl', async (quantity) => {
+      const api = await withCream(quantity);
 
-    expect(await screen.findByRole('button', { name: 'Ajouter Crème entière' })).toBeInTheDocument();
-    await vi.waitFor(() => expect(row('Crème entière')).toHaveFocus());
+      await click('Retirer Crème entière de la liste');
+
+      expect(sent(api, REMOVE)).toHaveLength(1);
+      expect(listed()).toEqual([]);
+      expect(screen.getByTestId('article-announcer')).toHaveTextContent('Crème entière. Retiré de la liste');
+      await vi.waitFor(() => expect(plus('Crème entière')).toHaveFocus());
+    });
+
+    it('should not add again on one tap too many after the last pack', async () => {
+      const api = await withCream(40);
+      const at = vi.spyOn(performance, 'now').mockReturnValue(10_000);
+      await click('Retirer Crème entière de la liste');
+
+      at.mockReturnValue(10_499);
+      plus('Crème entière').click();
+      expect(api.routes()).not.toContain(ADD);
+      expect(listed()).toEqual([]);
+
+      at.mockReturnValue(10_500);
+      plus('Crème entière').click();
+      await vi.waitFor(() => expect(listed()).toEqual(['40 cl']));
+    });
+
+    it.each([
+      ['a quantity of its own', 25, {}],
+      ['a recipe', 40, { recipeIds: ['curry'] }],
+    ])('should offer to undo when %s would be lost', async (_, quantity, more) => {
+      await withCream(quantity, more);
+
+      await click('Retirer Crème entière de la liste');
+      expect(await screen.findByText('Vous avez retiré Crème entière')).toBeInTheDocument();
+      await click('Annuler');
+
+      await vi.waitFor(() => expect(listed()).toEqual([`${quantity} cl`]));
+    });
+
+    it('should not propose to undo what one tap brings back', async () => {
+      await withCream(40);
+
+      await click('Retirer Crème entière de la liste');
+
+      expect(screen.queryByRole('button', { name: 'Annuler' })).not.toBeInTheDocument();
+    });
+
+    it('should change the quantity from the search too', async () => {
+      const api = await withCream(40);
+      await userEvent.type(screen.getByRole('textbox', { name: FIELD }), 'crè');
+
+      await click('Plus de Crème entière');
+
+      expect(sent(api, CHANGE)).toEqual([{ quantity: 80 }]);
+    });
   });
 
-  it('should keep the place and the keyboard closed after an undo, even opened from the list', async () => {
-    fromList();
-    await shown((next) => {
-      next.on(LIST, { body: shoppingList([listItem('i1', { articleId: 'cream', name: 'Crème entière' })]) });
-      next.on('DELETE /api/list/items/i1', { body: { listId: 'l1', revision: 2 } });
-      next.hold(ADD);
-    });
-    await vi.waitFor(() => expect(tags()).toHaveLength(1));
-    await userEvent.click(row('Crème entière'));
-    await click('Modifier ou retirer de la liste');
-    await click('Retirer de la liste');
+  it('should ask before removing an article straight from its row', async () => {
+    const { api } = await shown((next) => next.on('DELETE /api/articles/cream', { status: 204 }));
 
-    expect(await screen.findByText('Vous avez retiré Crème entière')).toBeInTheDocument();
-    await click('Annuler');
+    await click('Supprimer Crème entière');
+    await userEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Supprimer' }));
 
-    await vi.waitFor(() => expect(row('Crème entière')).toHaveFocus());
+    await vi.waitFor(() => expect(rows()).not.toContain('Crème entière'));
+    expect(api.routes()).toContain('DELETE /api/articles/cream');
   });
 
-  it('should open one panel at a time', async () => {
+  it('should say how to reach the actions of a row', async () => {
     await shown();
 
-    await userEvent.click(row('Crème entière'));
-    await userEvent.click(row('Beurre doux'));
-
-    expect(screen.getAllByRole('button', { expanded: true })).toEqual([row('Beurre doux')]);
+    expect(screen.getByText(/^Glissez un article vers la gauche/)).toBeInTheDocument();
   });
 
   it('should say that the articles are coming', async () => {
@@ -172,7 +228,7 @@ describe('ListArticlesPage', () => {
 
     await click('Réessayer');
 
-    expect(await screen.findByRole('button', { name: 'Ajouter Crème entière' })).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: /^Ajouter Crème entière/ })).toBeInTheDocument();
     expect(target()).toHaveFocus();
   });
 });

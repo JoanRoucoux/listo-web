@@ -75,8 +75,8 @@
     "vegetarian": "Végétarien",
     "oven": "Au four",
     "ingredients": "Ingrédients",
-    "tap": "Touchez un ingrédient pour changer sa quantité.",
-    "click": "Cliquez sur un ingrédient pour changer sa quantité.",
+    "tap": "Touchez un ingrédient pour le modifier ou le retirer.",
+    "click": "Cliquez sur un ingrédient pour le modifier ou le retirer.",
     "sort": "À ranger",
     "addIngredient": "Ajouter un ingrédient",
     "maxIngredients": "Une recette s’arrête à 60 ingrédients.",
@@ -94,7 +94,9 @@
     "changed": "Cette recette a changé sur un autre appareil.",
     "read": "Voir la nouvelle version",
     "saveMine": "Enregistrer ma version",
-    "saveAsNew": "Enregistrer comme nouvelle recette"
+    "saveAsNew": "Enregistrer comme nouvelle recette",
+    "change": "Modifier",
+    "drop": "Retirer"
   },
   "leave": {
     "title": "Quitter sans enregistrer ?",

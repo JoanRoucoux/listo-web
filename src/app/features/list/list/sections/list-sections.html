@@ -2,11 +2,12 @@
   <app-list-hint class="mt-3.5" />
 }
 <div appFold="ui-swipe-row, ui-aisle-band" class="mt-2 flex flex-col gap-4">
-  @for (section of rows(); track section.aisle) {
+  @for (section of rows(); track section.aisle; let top = $first) {
     <ui-aisle-band [aisle]="section.tone" [count]="section.items.length">
       @for (row of section.items; track row.item.id) {
         <ui-swipe-row
           [actions]="actions"
+          [appSwipeTeacher]="top && $first && !shopping()"
           [attr.data-row]="row.item.id"
           [name]="row.item.name"
           (action)="act($event, row.item)"

@@ -15,14 +15,13 @@ import { ListFeedbackStore } from '../feedback/list-feedback-store';
 import {
   ARTICLES,
   BUTTER,
-  CORRECT,
   CREAM,
   UNREACHABLE,
   click,
   correct,
+  plus,
   reset,
   restore,
-  row,
   rows,
   shown,
 } from './list-articles-page-harness';
@@ -107,7 +106,7 @@ describe('ListArticlesPage editing', () => {
 
     expect(sent()).toEqual([{ name: 'Crème liquide' }]);
     await vi.waitFor(() => expect(rows()).toContain('Crème liquide'));
-    expect(screen.getByRole('button', { name: CORRECT })).toHaveFocus();
+    expect(screen.getByRole('button', { name: 'Modifier Crème liquide' })).toHaveFocus();
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     expect(screen.getByText('Crème liquide est enregistré')).toBeInTheDocument();
     expect(api.routes().filter((route) => route === ARTICLES)).toHaveLength(1);
@@ -124,8 +123,7 @@ describe('ListArticlesPage editing', () => {
     await vi.waitFor(() =>
       expect(rows()).toEqual(['Beurre doux', 'Épinards', 'Farine', 'Œufs', 'Bananes', 'Crème entière', 'Pain']),
     );
-    expect(screen.getByRole('button', { name: 'Ajouter 40 cl' })).toBeInTheDocument();
-    expect(row('Crème entière')).toHaveFocus();
+    expect(plus('Crème entière')).toHaveFocus();
   });
 
   it('should save from the keyboard', async () => {
@@ -202,7 +200,7 @@ describe('ListArticlesPage editing', () => {
     await vi.waitFor(() => expect(rows()).toEqual(['Beurre doux']));
 
     await userEvent.click(within(sheet()).getByRole('button', { name: 'Fermer' }));
-    await vi.waitFor(() => expect(row('Beurre doux')).toBeInTheDocument());
+    await vi.waitFor(() => expect(plus('Beurre doux')).toBeInTheDocument());
   });
 
   it('should keep what was typed through a refresh, and follow the server in what was not', async () => {
@@ -241,7 +239,7 @@ describe('ListArticlesPage editing', () => {
     expect(await screen.findByText('Crème entière ne sera plus proposé')).toBeInTheDocument();
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     expect(rows()).toEqual(['Beurre doux', 'Épinards', 'Farine', 'Œufs', 'Bananes', 'Pain']);
-    await vi.waitFor(() => expect(row('Épinards')).toHaveFocus());
+    await vi.waitFor(() => expect(plus('Épinards')).toHaveFocus());
     expect(screen.queryByRole('button', { name: 'Annuler' })).not.toBeInTheDocument();
   });
 
@@ -253,7 +251,7 @@ describe('ListArticlesPage editing', () => {
     await correct('Crème entière');
     await click('Supprimer l’article');
     await click('Supprimer');
-    await vi.waitFor(() => expect(row('Beurre doux')).toHaveFocus());
+    await vi.waitFor(() => expect(plus('Beurre doux')).toHaveFocus());
 
     await correct('Beurre doux');
     await click('Supprimer l’article');

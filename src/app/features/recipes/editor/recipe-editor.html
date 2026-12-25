@@ -83,6 +83,7 @@
     [aisles]="aisles()"
     [ingredients]="form().ingredients"
     (added)="adding.set(true)"
+    (dropped)="dropIngredient($event)"
     (picked)="ingredient.set($event)"
   />
   <app-recipe-editor-steps
@@ -120,7 +121,7 @@
     (changing)="ingredientChanged.set($event)"
     (closed)="closeIngredient()"
     (kept)="keepIngredient($event)"
-    (removed)="dropIngredient()"
+    (removed)="dropIngredient(ingredient()!)"
   />
 }
 @if (stepAt() !== undefined) {

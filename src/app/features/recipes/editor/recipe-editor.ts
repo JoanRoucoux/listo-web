@@ -225,11 +225,11 @@ export class RecipeEditor {
     this.closeIngredient();
   }
 
-  protected dropIngredient(): void {
-    const { key } = this.ingredient()!;
+  protected dropIngredient({ key }: DraftIngredient): void {
     this.edit({ ingredients: this.form().ingredients.filter((other) => other.key !== key) });
+    const preventScroll = !this.ingredient();
     this.closeIngredient();
-    this.#focus('add-ingredient');
+    this.#focus('add-ingredient', { preventScroll });
   }
 
   protected closeIngredient(): void {
@@ -353,9 +353,9 @@ export class RecipeEditor {
     this.leaving.set(undefined);
   }
 
-  #focus(control: string): void {
+  #focus(control: string, options?: FocusOptions): void {
     afterNextRender(
-      () => this.#element.nativeElement.querySelector<HTMLElement>(`[data-control="${control}"]`)?.focus(),
+      () => this.#element.nativeElement.querySelector<HTMLElement>(`[data-control="${control}"]`)?.focus(options),
       { injector: this.#injector },
     );
   }

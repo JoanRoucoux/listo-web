@@ -68,6 +68,7 @@ export class ListArticleDialog {
   #injector = inject(Injector);
 
   readonly article = input.required<Article>();
+  readonly asking = input(false);
   readonly saved = output<Article>();
   readonly removed = output<Article>();
   readonly closed = output<void>();
@@ -76,7 +77,7 @@ export class ListArticleDialog {
   protected readonly offline = this.#store.offline;
   protected readonly failure = this.#store.failure;
   protected readonly aisleOrder = this.#store.aisleOrder;
-  protected readonly removing = signal(false);
+  protected readonly removing = linkedSignal(() => this.asking());
 
   protected readonly live = linkedSignal<Article | undefined, Article>({
     source: () => this.#store.find(this.article().id),

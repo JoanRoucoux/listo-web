@@ -195,6 +195,8 @@ test('keeps the recipes in the reading column and writes one with the keyboard a
   await page.keyboard.type('lait');
   await tabTo(page, page.getByRole('dialog').getByRole('button', { name: /^Lait/ }));
   await page.keyboard.press('Enter');
+  await expect(page.getByRole('textbox', { name: 'Quantité en centilitres' })).toBeFocused();
+  await page.keyboard.type('20');
   await tabTo(page, page.getByRole('dialog').getByRole('button', { name: 'Enregistrer' }));
   await page.keyboard.press('Enter');
   await expect(page.getByRole('button', { name: /^Lait/ })).toBeVisible();
@@ -218,9 +220,7 @@ test('corrects an article with the mouse and the keyboard', async ({ page }) => 
   await expect(page.getByRole('heading', { level: 1, name: 'Articles' })).toBeFocused();
   await expectNoAccessibilityViolations(page);
 
-  await tabTo(page, page.getByRole('button', { name: /^Lait/ }));
-  await page.keyboard.press('Enter');
-  const link = page.getByRole('button', { name: 'Corriger le nom ou le rayon' });
+  const link = page.getByRole('button', { name: 'Modifier Lait', exact: true });
   await tabTo(page, link);
   await page.keyboard.press('Enter');
   await tabTo(page, page.getByRole('textbox', { name: 'Nom de l’article' }));
@@ -228,7 +228,6 @@ test('corrects an article with the mouse and the keyboard', async ({ page }) => 
   await page.keyboard.type('Lait entier');
   await page.keyboard.press('Enter');
 
-  await expect(page.getByRole('button', { name: /^Lait entier/ })).toBeVisible();
-  await expect(link).toBeFocused();
+  await expect(page.getByRole('button', { name: 'Modifier Lait entier' })).toBeFocused();
   await expectNoAccessibilityViolations(page);
 });

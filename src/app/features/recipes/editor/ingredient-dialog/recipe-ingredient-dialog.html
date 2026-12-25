@@ -21,7 +21,7 @@
     <div class="mt-5 mb-4">
       @if (typed()) {
         <ui-field
-          [error]="amount() === undefined ? ('recipes.ingredient.badAmount' | transloco) : undefined"
+          [error]="mistyped() ? ('recipes.ingredient.badAmount' | transloco) : undefined"
           [label]="(kind() === 'volume' ? 'recipes.ingredient.centilitres' : 'recipes.ingredient.grams') | transloco"
           [showLabel]="true"
         >
