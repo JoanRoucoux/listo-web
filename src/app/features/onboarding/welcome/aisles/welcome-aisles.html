@@ -1,59 +1,54 @@
-@for (row of rows(); track row.id) {
-  <div
-    class="box-border flex min-h-(--row) items-center gap-2 rounded-(--radius-tile) pr-2 pl-3"
-    [class.shadow-(--lift)]="row.on"
-    [class.text-(--muted)]="!row.on"
-    [style.--ink]="row.on ? 'var(--r-ink)' : null"
-    [style.background]="row.on ? 'var(--' + row.tone + ')' : null"
-    [style.color]="row.on ? 'var(--r-ink)' : null"
-  >
-    <button
-      type="button"
-      ui-check
-      [attr.aria-label]="
-        (row.on ? 'onboarding.aisles.uncheck' : 'onboarding.aisles.check') | transloco: { name: row.name }
-      "
-      [attr.data-control]="row.id + ':check'"
-      [checked]="row.on"
-      [label]="(row.on ? 'onboarding.aisles.uncheck' : 'onboarding.aisles.check') | transloco: { name: row.name }"
-      [tone]="row.on ? 'ink' : 'mark'"
-      (checkedChange)="toggle(row.id, $event)"
-    ></button>
-    <div class="flex min-w-0 flex-1">
-      @if (row.on) {
-        <span class="type-item">{{ row.name }}</span>
-      } @else {
-        <ui-aisle-tag variant="disc" [aisle]="row.tone" />
-      }
-    </div>
-    @if (row.on) {
+<ol class="flex list-none flex-col gap-3 p-0">
+  @for (row of rows(); track row.id) {
+    <li
+      class="box-border flex min-h-(--row) items-center gap-2 rounded-(--radius-tile) pr-2 pl-3 text-(--r-ink) shadow-(--lift)"
+      data-sort-row
+      [style.--ink]="'var(--r-ink)'"
+      [style.background]="'var(--' + row.tone + ')'"
+    >
       <button
-        icon="chevron-up"
+        tone="ink"
         type="button"
-        ui-icon-button
-        variant="plain"
-        [attr.aria-label]="'onboarding.aisles.up' | transloco: { name: row.name }"
-        [attr.data-control]="row.id + ':up'"
-        [disabled]="row.first"
-        [label]="'onboarding.aisles.up' | transloco: { name: row.name }"
-        (click)="move(row.id, -1)"
+        ui-check
+        [attr.aria-label]="'onboarding.aisles.uncheck' | transloco: { name: row.name }"
+        [attr.data-control]="row.id"
+        [checked]="true"
+        [label]="'onboarding.aisles.uncheck' | transloco: { name: row.name }"
+        (click)="drop(row.id)"
       ></button>
-      <button
-        icon="chevron-down"
-        type="button"
-        ui-icon-button
-        variant="plain"
-        [attr.aria-label]="'onboarding.aisles.down' | transloco: { name: row.name }"
-        [attr.data-control]="row.id + ':down'"
-        [disabled]="row.last"
-        [label]="'onboarding.aisles.down' | transloco: { name: row.name }"
-        (click)="move(row.id, 1)"
-      ></button>
-    }
-  </div>
-}
+      <span class="type-item min-w-0 flex-1">{{ row.name }}</span>
+      <ui-sort-handle
+        [downLabel]="'onboarding.aisles.down' | transloco: { name: row.name }"
+        [first]="$first"
+        [label]="'onboarding.aisles.move' | transloco: { name: row.name, position: $index + 1, count: $count }"
+        [last]="$last"
+        [upLabel]="'onboarding.aisles.up' | transloco: { name: row.name }"
+        (moved)="move(row.id, $event)"
+      />
+    </li>
+  }
+</ol>
 <p aria-live="polite" class="sr-only">
   @if (moved(); as place) {
     {{ 'onboarding.aisles.position' | transloco: place }}
   }
 </p>
+@if (others().length) {
+  <section class="mt-5" ui-card>
+    <h2 class="type-section">{{ 'onboarding.aisles.off' | transloco }}</h2>
+    <p class="type-small mt-2 text-(--muted)">
+      <span class="pointer-fine:hidden">{{ 'onboarding.aisles.addTouch' | transloco }}</span>
+      <span class="hidden pointer-fine:inline">{{ 'onboarding.aisles.addPointer' | transloco }}</span>
+    </p>
+    <div class="mt-3 flex flex-wrap gap-x-2 gap-y-3">
+      @for (other of others(); track other.id) {
+        <app-pick-pill
+          [attr.data-control]="other.id"
+          [label]="other.name"
+          [tone]="other.tone"
+          (picked)="add(other.id)"
+        />
+      }
+    </div>
+  </section>
+}

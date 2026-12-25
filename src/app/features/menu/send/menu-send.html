@@ -9,10 +9,9 @@
     />
   }
 </button>
-<p class="type-small mx-1 mt-3 text-(--muted)">{{ 'menu.send.leftovers' | transloco }}</p>
-@if (store()) {
-  <p class="type-small mx-1 mt-2 text-(--muted)">{{ 'menu.send.hint' | transloco: { store: store() } }}</p>
-}
+<p class="type-small mx-1 mt-2 text-(--muted)">
+  {{ (store() ? 'menu.send.hint' : 'menu.send.hintPlain') | transloco: { store: store() } }}
+</p>
 @if (removed()) {
   <p class="type-small mx-1 mt-2 text-(--muted)">{{ 'menu.send.removed' | transloco }}</p>
 }

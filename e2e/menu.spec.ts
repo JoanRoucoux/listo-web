@@ -55,16 +55,18 @@ const open = async (page: Page, api = household(), path = '/menu'): Promise<List
 
 const slot = (page: Page, name: string): Locator => page.getByRole('group', { name, exact: true });
 
-test('reaches the menu by its tab, brings today into view and reads it all', async ({ page }) => {
+test('reaches the menu by its tab, starts at today and reads it all', async ({ page }) => {
   await open(page, household(), '/');
   await page.getByRole('navigation', { name: 'Sections' }).getByRole('link', { name: 'Menu' }).click();
 
-  await expect(page.getByRole('region', { name: 'mercredi 23 décembre' })).toBeInViewport();
-  await expect(slot(page, 'mercredi soir').getByText('Ce soir')).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Mercredi 23' })).toBeInViewport();
+  await expect(slot(page, 'mercredi soir').getByRole('link', { name: /^Cuisiner/ })).toBeVisible();
   const round = page.getByRole('navigation', { name: 'Sections' }).locator('[data-tab-bar-round]');
   await expect(round).toHaveCSS('opacity', '0');
   await page.locator('main').evaluate((main) => main.scrollBy(0, 300));
   await expect(round).toHaveCSS('opacity', '1');
+  await page.getByRole('button', { name: /^Lundi et mardi/ }).click();
+  await expect(page.getByRole('region', { name: 'Lundi 21' })).toBeVisible();
   await checkScreen(page);
 });
 

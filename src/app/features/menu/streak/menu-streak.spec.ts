@@ -53,32 +53,12 @@ describe('MenuStreak', () => {
     expect(screen.queryByText(/boucl/)).not.toBeInTheDocument();
   });
 
-  it.each([
-    [0, 1],
-    [400, 0],
-  ])('should come late only on a page still at its top: scrolled by %i', async (scrollTop, blocks) => {
-    const main = document.body.appendChild(document.createElement('main'));
-    main.id = 'main-content';
-    Object.defineProperty(main, 'scrollTop', { value: scrollTop });
+  it('should follow the notebook', async () => {
     await open(undefined);
-
-    notebook.set({ streak: 5 });
-    TestBed.tick();
-
-    expect(screen.queryAllByRole('img')).toHaveLength(blocks);
-    main.remove();
-  });
-
-  it('should follow the streak it shows, even on a scrolled page', async () => {
-    const main = document.body.appendChild(document.createElement('main'));
-    main.id = 'main-content';
-    Object.defineProperty(main, 'scrollTop', { value: 400 });
-    await open(5);
 
     notebook.set({ streak: 6 });
     TestBed.tick();
 
     expect(await screen.findByRole('img', { name: '6 semaines bouclées d’affilée' })).toBeInTheDocument();
-    main.remove();
   });
 });

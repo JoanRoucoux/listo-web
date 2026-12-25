@@ -6,11 +6,7 @@
       (storesOpened)="choosing.set(true)"
     />
 
-    @if (startedAt(); as startedAt) {
-      <app-list-course-banner class="mt-4" [shopper]="shopper()" [startedAt]="startedAt" />
-    }
-
-    <app-list-title class="mt-6" [count]="count()" />
+    <app-list-title class="mt-6" [count]="count()" [shopper]="shopper()" [startedAt]="startedAt()" />
 
     <app-list-offline [offline]="shownOffline()" [pending]="pending()" />
 
@@ -21,19 +17,16 @@
     }
 
     @if (list(); as current) {
-      @if (empty()) {
-        <ui-empty class="mt-6" [title]="'list.empty' | transloco" />
-      }
-
-      <app-list-recipes class="mt-4" [class.hidden]="picking()" [recipes]="recipes()" />
+      <app-list-recipes class="mt-4" [class.hidden]="empty()" [recipes]="recipes()" />
 
       <app-list-add-bar class="mt-1.5" />
 
-      @if (picking()) {
-        <app-list-starters class="mt-3" [started]="total() > 0" (done)="showList()" />
-      } @else if (total() > 0) {
+      @if (empty()) {
+        <app-list-starters class="mt-3" (added)="started()" />
+      } @else {
         <app-list-sections
           [allTaken]="left() === 0"
+          [class.pointer-events-none]="settling()"
           [memberId]="member()?.id"
           [recipes]="current.recipes"
           [sections]="sections()"
@@ -54,7 +47,7 @@
         }
       }
 
-      <app-list-links class="mt-7" [class.hidden]="current.startedAt || picking()" />
+      <app-list-links class="mt-7" [class.hidden]="current.startedAt || (current.first && empty())" />
     }
   </div>
 

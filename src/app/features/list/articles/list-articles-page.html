@@ -87,7 +87,7 @@
       <p class="type-small mt-4 text-(--muted)">{{ 'list.add.learn' | transloco }}</p>
     </section>
   } @else {
-    @if (bands().length) {
+    @if (bands().length && !learnt()) {
       <p class="type-small mx-1 mb-4 text-(--muted) pointer-fine:hidden">{{ 'list.articles.hint' | transloco }}</p>
     }
     @if (usual().length) {

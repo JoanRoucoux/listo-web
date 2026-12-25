@@ -32,7 +32,6 @@ export class NotebookStore {
   #member: string | undefined;
 
   readonly notebook = this.#notebook.asReadonly();
-  readonly settled = computed(() => !!this.#notebook() || this.#failed());
   readonly failed = computed(() => !this.#notebook() && this.#failed());
   readonly offline = computed(() => this.failed() && !this.#window.navigator.onLine);
 

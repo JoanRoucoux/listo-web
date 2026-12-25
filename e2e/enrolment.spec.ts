@@ -45,6 +45,7 @@ test('takes the founder from the link to a household', async ({ page }) => {
   await page.getByRole('button', { name: 'Continuer' }).click();
 
   await expect(heading(page, 'Vos rayons')).toBeVisible();
+  await page.getByRole('button', { name: /^Déplacer Frais/ }).click();
   await page.getByRole('button', { name: 'Monter Frais' }).click();
   await expect(page.getByRole('button', { name: 'Descendre Frais' })).toBeFocused();
   await expect(page.getByText('Frais, position 1 sur 5')).toBeAttached();

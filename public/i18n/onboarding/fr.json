@@ -20,12 +20,15 @@
   },
   "aisles": {
     "title": "Vos rayons",
-    "text": "Cochez ceux de votre magasin et rangez-les dans l’ordre de votre parcours. Vous pourrez l’ajuster plus tard.",
-    "check": "Cocher {{name}}",
-    "uncheck": "Décocher {{name}}",
+    "text": "Gardez ceux de votre magasin et faites-les glisser par leur poignée, dans l’ordre de votre parcours. Vous pourrez l’ajuster plus tard.",
+    "uncheck": "Retirer {{name}} de ce magasin",
     "up": "Monter {{name}}",
     "down": "Descendre {{name}}",
-    "position": "{{name}}, position {{position}} sur {{count}}"
+    "position": "{{name}}, position {{position}} sur {{count}}",
+    "move": "Déplacer {{name}}, position {{position}} sur {{count}}",
+    "off": "Pas dans ce magasin",
+    "addTouch": "Touchez un rayon pour l’ajouter à la fin du parcours.",
+    "addPointer": "Cliquez sur un rayon pour l’ajouter à la fin du parcours."
   },
   "invite": {
     "title": "Inviter le foyer",

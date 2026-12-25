@@ -14,6 +14,7 @@ import { recipeNames } from '@core/shopping-list/listed-recipes';
 import { Fold } from '@shared/fold/fold';
 
 import { SameRowClick } from '../../same-row/same-row-click';
+import { SwipeLesson } from '../../swipe-lesson/swipe-lesson';
 import { SwipeTeacher } from '../../swipe-lesson/swipe-teacher';
 import { ListHint } from '../hint/list-hint';
 
@@ -26,6 +27,8 @@ import { ListHint } from '../hint/list-hint';
 })
 export class ListSections {
   #translocoService = inject(TranslocoService);
+
+  protected readonly learnt = inject(SwipeLesson).learnt;
 
   readonly sections = input.required<ListSection[]>();
   readonly shopping = input(false);

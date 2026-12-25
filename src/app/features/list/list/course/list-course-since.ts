@@ -1,6 +1,6 @@
 import { Component, DestroyRef, computed, inject, input, signal } from '@angular/core';
 
-import { UiCourseBanner } from '@joanroucoux/listo-ui/course-banner';
+import { TranslocoPipe } from '@jsverse/transloco';
 
 const TICK_MS = 30_000;
 
@@ -13,18 +13,17 @@ const elapsed = (minutes: number): string => {
 };
 
 @Component({
-  selector: 'app-list-course-banner',
-  imports: [UiCourseBanner],
-  template: `<ui-course-banner [shopper]="shopper()" [since]="since()" />`,
-  host: { class: 'block' },
+  selector: 'app-list-course-since',
+  imports: [TranslocoPipe],
+  template: `{{ (shopper() ? 'list.course.by' : 'list.course.since') | transloco: { name: shopper(), time: time() } }}`,
 })
-export class ListCourseBanner {
+export class ListCourseSince {
   readonly startedAt = input.required<string>();
   readonly shopper = input<string>();
 
   readonly #now = signal(Date.now());
 
-  protected readonly since = computed(() =>
+  protected readonly time = computed(() =>
     elapsed(Math.max(1, Math.floor((this.#now() - Date.parse(this.startedAt())) / 60_000))),
   );
 

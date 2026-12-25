@@ -23,3 +23,9 @@ export const orderedAisles = (first: readonly Aisle[]): Aisle[] => [
   ...first,
   ...EVERY_AISLE.filter((aisle) => !first.includes(aisle)),
 ];
+
+export const namedAisle = (id: Aisle): { id: Aisle; name: string; tone: string } => ({
+  id,
+  name: aisleName(id),
+  tone: aisleTone(id),
+});

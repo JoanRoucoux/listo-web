@@ -96,7 +96,8 @@
     "saveMine": "Enregistrer ma version",
     "saveAsNew": "Enregistrer comme nouvelle recette",
     "change": "Modifier",
-    "drop": "Retirer"
+    "drop": "Retirer",
+    "moveStep": "Déplacer l’étape {{number}} sur {{count}}"
   },
   "leave": {
     "title": "Quitter sans enregistrer ?",

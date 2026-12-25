@@ -10,6 +10,7 @@ import { ShoppingListStore } from '@core/shopping-list/shopping-list-store';
 import type { FakeApi } from '@shared/testing/fake-api';
 import { listItem, shoppingList } from '@shared/testing/list-fixtures';
 
+import { SwipeLesson } from '../swipe-lesson/swipe-lesson';
 import {
   ARTICLES,
   CREAM,
@@ -198,9 +199,14 @@ describe('ListArticlesPage', () => {
   });
 
   it('should say how to reach the actions of a row', async () => {
+    localStorage.clear();
     await shown();
 
     expect(screen.getByText(/^Glissez un article vers la gauche/)).toBeInTheDocument();
+    TestBed.inject(SwipeLesson).learn();
+    TestBed.tick();
+
+    expect(screen.queryByText(/^Glissez un article vers la gauche/)).not.toBeInTheDocument();
   });
 
   it('should say that the articles are coming', async () => {

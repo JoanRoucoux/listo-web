@@ -71,6 +71,12 @@ describe('ListStorePage, a store that goes or waits', () => {
     next.on('GET /api/list?storeId=s1', { body: { id: 'l1', revision: 1, first: false, items } });
   };
 
+  const move = async (way: 'Monter' | 'Descendre', name: string): Promise<void> => {
+    if (!screen.queryByRole('button', { name: `${way} ${name}` })) {
+      await userEvent.click(await screen.findByRole('button', { name: new RegExp(`^Déplacer ${name}, position`) }));
+    }
+    await click(`${way} ${name}`);
+  };
   const click = async (name: string | RegExp): Promise<void> =>
     userEvent.click(await screen.findByRole('button', { name }));
 
@@ -86,7 +92,7 @@ describe('ListStorePage, a store that goes or waits', () => {
       next.on(STORES, both, both, stores(MARKET));
       setup(next);
     });
-    await click(/^Nom du magasin\s*Lidl$/);
+    await click('Changer le nom du magasin');
     await userEvent.type(screen.getByRole('textbox', { name: 'Nom du magasin' }), 's{Enter}');
   };
 
@@ -114,7 +120,7 @@ describe('ListStorePage, a store that goes or waits', () => {
     });
     api.on(STORES, stores(MARKET));
 
-    await click('Descendre Frais');
+    await move('Descendre', 'Frais');
 
     await vi.waitFor(() => expect(navigate).toHaveBeenCalledWith('/', { replaceUrl: true }));
   });

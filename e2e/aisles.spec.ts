@@ -15,6 +15,8 @@ test('orders the aisles from the list, and the list follows', async ({ page }) =
 
   await expect(page.getByRole('heading', { level: 1, name: 'Lidl' })).toBeFocused();
   await checkScreen(page);
+  await page.getByRole('button', { name: /^Déplacer Frais/ }).tap();
+  await checkScreen(page);
   await page.getByRole('button', { name: 'Monter Frais' }).tap();
   await expect(page.getByRole('button', { name: 'Descendre Frais' })).toBeFocused();
   await page.getByRole('button', { name: 'Boulangerie' }).tap();
@@ -22,6 +24,7 @@ test('orders the aisles from the list, and the list follows', async ({ page }) =
     .poll(() => api.store.aisles)
     .toEqual(['fresh', 'fruits-vegetables', 'grocery', 'frozen', 'hygiene', 'bakery']);
   api.failing.add('PUT /store/aisles');
+  await page.getByRole('button', { name: /^Déplacer Boulangerie/ }).tap();
   await page.getByRole('button', { name: 'Monter Boulangerie' }).tap();
   await expect(page.getByRole('alert')).toHaveText('L’ordre n’a pas été enregistré. Réessayez dans un instant.');
   await checkScreen(page);

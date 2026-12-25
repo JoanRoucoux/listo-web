@@ -6,34 +6,34 @@
   (closed)="closed.emit()"
 >
   <p class="type-small mt-2 text-(--muted)">{{ 'list.stores.text' | transloco }}</p>
-  <div class="mx-1 mt-5 flex flex-col gap-5">
+  <div class="mx-1 mt-5 flex flex-col gap-3">
     @for (store of stores(); track store.id) {
       <div
-        class="overflow-hidden rounded-(--radius-card) bg-(--card)"
+        class="flex items-center gap-3 rounded-(--radius-card) bg-(--card) pr-3"
         [class]="store.selected ? 'shadow-(--outline)' : 'shadow-(--outline-rule)'"
       >
         <button
-          class="m-0 box-border flex min-h-(--row) w-full cursor-pointer items-center gap-3 border-0 bg-transparent px-4 py-3 text-left text-(--ink) focus-visible:outline-offset-[-3px] active:bg-(--paper-2)"
+          class="m-0 box-border flex min-h-(--row) min-w-0 flex-1 cursor-pointer items-center gap-3 rounded-(--radius-card) border-0 bg-transparent py-3 pl-4 text-left text-(--ink) focus-visible:outline-offset-[-3px]"
           type="button"
           [attr.aria-pressed]="store.selected"
           [disabled]="busy()"
           (click)="choose(store.id)"
         >
-          <span class="flex min-w-0 flex-1 flex-col items-start gap-2">
-            <span class="type-item max-w-full wrap-anywhere">{{ store.name }}</span>
-            <ui-tag tone="mark">{{
-              store.left ? ('list.stores.left' | transloco: { count: store.left }) : ('list.stores.empty' | transloco)
-            }}</ui-tag>
-          </span>
           <span ui-check [checked]="store.selected"></span>
+          <span class="flex min-w-0 flex-1 flex-col gap-1">
+            <span class="type-item wrap-anywhere">{{ store.name }}</span>
+            <span class="type-meta text-(--muted)">{{
+              store.left ? ('list.stores.left' | transloco: { count: store.left }) : ('list.stores.empty' | transloco)
+            }}</span>
+          </span>
         </button>
         @if (!busy()) {
           <a
-            ui-list-row
+            ui-chip
             [attr.aria-label]="'list.stores.settingsOf' | transloco: { name: store.name }"
-            [label]="'list.stores.settings' | transloco"
             [routerLink]="storePath(store.id)"
-          ></a>
+            >{{ 'list.stores.settings' | transloco }}</a
+          >
         }
       </div>
     }

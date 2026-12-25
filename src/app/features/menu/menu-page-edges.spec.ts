@@ -9,20 +9,7 @@ import { recipe } from '@core/recipes/recipe-fixtures';
 
 import { SAM } from '@shared/testing/list-fixtures';
 
-import {
-  COPY,
-  CURRY,
-  LAST_WEEK,
-  NEXT_WEEK,
-  PLAN,
-  WEEK,
-  WEEKS,
-  click,
-  openMenu,
-  read,
-  scrolled,
-  slot,
-} from './menu-page-harness';
+import { COPY, CURRY, LAST_WEEK, NEXT_WEEK, PLAN, WEEK, WEEKS, click, openMenu, read, slot } from './menu-page-harness';
 
 const LUNCH = meal('m1', '2026-12-23', 'noon');
 const DINNER = meal('m2', '2026-12-23', 'evening', { recipeId: 'soup', name: 'Soupe' });
@@ -35,7 +22,6 @@ describe('MenuPage at its edges', () => {
     vi.setSystemTime(new Date(2026, 11, 23, 10, 0));
     online = true;
     vi.spyOn(window.navigator, 'onLine', 'get').mockImplementation(() => online);
-    scrolled.mockReset();
   });
 
   afterEach(() => {
@@ -164,14 +150,6 @@ describe('MenuPage at its edges', () => {
     releasePlan({ body: menu(WEEK, LUNCH) });
   });
 
-  it('starts a Monday at the top of the page', async () => {
-    vi.setSystemTime(new Date(2026, 11, 21, 10, 0));
-    await openMenu({ meals: [LUNCH] });
-    await screen.findByRole('navigation', { name: 'Sections' });
-
-    expect(scrolled).not.toHaveBeenCalled();
-  });
-
   it('keeps the meal and says nothing done when the server cannot remove it', async () => {
     const { api } = await openMenu({ meals: [LUNCH] });
     api.on('DELETE /api/menu/meals/m1', 'offline');
@@ -208,23 +186,6 @@ describe('MenuPage at its edges', () => {
     expect(sheet.getByRole('button', { name: /^Curry/ })).toBeDisabled();
   });
 
-  it('waits for the recipes before bringing today into view, so that nothing moves after', async () => {
-    let release!: (reply: { body: unknown }) => void;
-    await openMenu({ meals: [LUNCH], before: (api) => void (release = api.hold('GET /api/recipes')) });
-    await screen.findByRole('region', { name: 'mercredi 23 décembre' });
-    expect(scrolled).not.toHaveBeenCalled();
-
-    release({ body: [CURRY] });
-
-    await waitFor(() => expect(scrolled).toHaveBeenCalledTimes(1));
-  });
-
-  it('brings today into view even when the recipes cannot be read', async () => {
-    await openMenu({ meals: [LUNCH], before: (api) => api.on('GET /api/recipes', 'offline') });
-
-    await waitFor(() => expect(scrolled).toHaveBeenCalledTimes(1));
-  });
-
   it('keeps the sections in reach while the week is being read', async () => {
     let release!: (reply: { body: unknown }) => void;
     await openMenu({ before: (api) => void (release = api.hold(read(WEEK))) });
@@ -232,62 +193,6 @@ describe('MenuPage at its edges', () => {
     expect(await screen.findByRole('navigation', { name: 'Sections' })).toBeInTheDocument();
     expect(screen.queryByRole('region')).not.toBeInTheDocument();
     release({ body: menu(WEEK) });
-    expect(await screen.findAllByRole('region')).toHaveLength(7);
+    expect(await screen.findAllByRole('region')).toHaveLength(5);
   });
-
-  const holdTheWait = (): (() => void)[] => {
-    const held: (() => void)[] = [];
-    const real = globalThis.setTimeout;
-    vi.spyOn(globalThis, 'setTimeout').mockImplementation(((run: () => void, delay?: number) => {
-      if (delay !== 300) {
-        return real(run, delay);
-      }
-      held.push(run);
-      return 0;
-    }) as typeof setTimeout);
-    return held;
-  };
-
-  const BOOK = { streak: 2, weekListDone: true, weekMenuDone: true, stickers: [] };
-
-  it('waits a moment for the notebook before bringing today into view', async () => {
-    const held = holdTheWait();
-    let release!: (reply: { body: unknown }) => void;
-    await openMenu({ meals: [LUNCH], before: (api) => void (release = api.hold('GET /api/notebook')) });
-    await screen.findByRole('region', { name: 'mercredi 23 décembre' });
-    await waitFor(() => expect(held).not.toHaveLength(0));
-    expect(scrolled).not.toHaveBeenCalled();
-
-    release({ body: BOOK });
-
-    await waitFor(() => expect(scrolled).toHaveBeenCalledTimes(1));
-  });
-
-  it('brings today into view when the notebook is slower than that moment', async () => {
-    const held = holdTheWait();
-    await openMenu({ meals: [LUNCH], before: (api) => void api.hold('GET /api/notebook') });
-    await screen.findByRole('region', { name: 'mercredi 23 décembre' });
-    await waitFor(() => expect(held).not.toHaveLength(0));
-
-    held.forEach((run) => run());
-
-    await waitFor(() => expect(scrolled).toHaveBeenCalledTimes(1));
-  });
-
-  it.each(['pointerdown', 'touchstart', 'wheel', 'keydown'])(
-    'leaves the page where it is once the member has made a %s',
-    async (type) => {
-      const held = holdTheWait();
-      let release!: (reply: { body: unknown }) => void;
-      await openMenu({ meals: [LUNCH], before: (api) => void (release = api.hold('GET /api/notebook')) });
-      await screen.findByRole('region', { name: 'mercredi 23 décembre' });
-
-      document.getElementById('main-content')!.dispatchEvent(new Event(type, { bubbles: true }));
-      held.forEach((run) => run());
-      release({ body: BOOK });
-      await screen.findByText('bouclées d’affilée');
-
-      expect(scrolled).not.toHaveBeenCalled();
-    },
-  );
 });

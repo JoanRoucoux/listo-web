@@ -49,6 +49,12 @@ describe('WelcomePage', () => {
 
   const click = async (name: string | RegExp): Promise<void> =>
     userEvent.click(await screen.findByRole('button', { name }));
+  const move = async (way: 'Monter' | 'Descendre', name: string): Promise<void> => {
+    if (!screen.queryByRole('button', { name: `${way} ${name}` })) {
+      await click(new RegExp(`^Déplacer ${name}, position`));
+    }
+    await click(`${way} ${name}`);
+  };
   const next = (): Promise<void> => click(/^Continuer/);
   const title = (name: string): Promise<HTMLElement> => screen.findByRole('heading', { level: 1, name });
   const toAisles = async (): Promise<void> => {
@@ -127,15 +133,13 @@ describe('WelcomePage', () => {
     await toAisles();
 
     expect(screen.getAllByRole('checkbox', { checked: true })).toHaveLength(5);
-    expect(screen.getAllByRole('checkbox', { checked: false })).toHaveLength(3);
+    expect(screen.getByRole('heading', { name: 'Pas dans ce magasin' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /^Continuer/ })).toHaveTextContent('5 rayons');
-    expect(screen.getByRole('button', { name: 'Monter Fruits et légumes' })).toBeDisabled();
-    expect(screen.getByRole('button', { name: 'Descendre Hygiène' })).toBeDisabled();
 
-    await click('Monter Frais');
-    await click('Descendre Épicerie');
-    await userEvent.click(screen.getByRole('checkbox', { name: 'Cocher Boulangerie' }));
-    await userEvent.click(screen.getByRole('checkbox', { name: 'Décocher Hygiène' }));
+    await move('Monter', 'Frais');
+    await move('Descendre', 'Épicerie');
+    await click('Boulangerie');
+    await userEvent.click(screen.getByRole('checkbox', { name: 'Retirer Hygiène de ce magasin' }));
     await next();
 
     await title('Inviter le foyer');
@@ -153,11 +157,11 @@ describe('WelcomePage', () => {
     await renderPage();
     await toAisles();
     for (const name of ['Fruits et légumes', 'Frais', 'Épicerie', 'Surgelés']) {
-      await userEvent.click(screen.getByRole('checkbox', { name: `Décocher ${name}` }));
+      await userEvent.click(screen.getByRole('checkbox', { name: `Retirer ${name} de ce magasin` }));
     }
     expect(screen.getByRole('button', { name: /^Continuer/ })).toHaveTextContent('1 rayon');
 
-    await userEvent.click(screen.getByRole('checkbox', { name: 'Décocher Hygiène' }));
+    await userEvent.click(screen.getByRole('checkbox', { name: 'Retirer Hygiène de ce magasin' }));
 
     expect(screen.getByRole('button', { name: /^Continuer/ })).toBeDisabled();
   });
@@ -291,14 +295,14 @@ describe('WelcomePage', () => {
     await renderPage();
     await toAisles();
 
-    await click('Monter Frais');
+    await move('Monter', 'Frais');
 
     await vi.waitFor(() => expect(screen.getByRole('button', { name: 'Descendre Frais' })).toHaveFocus());
     expect(screen.getByText('Frais, position 1 sur 5')).toHaveAttribute('aria-live', 'polite');
-    await click('Descendre Frais');
+    await move('Descendre', 'Frais');
     await vi.waitFor(() => expect(screen.getByRole('button', { name: 'Descendre Frais' })).toHaveFocus());
     expect(screen.getByText('Frais, position 2 sur 5')).toBeInTheDocument();
-    await click('Monter Surgelés');
+    await move('Monter', 'Surgelés');
     await vi.waitFor(() => expect(screen.getByRole('button', { name: 'Monter Surgelés' })).toHaveFocus());
   });
 
@@ -306,7 +310,7 @@ describe('WelcomePage', () => {
     await renderPage();
     await toAisles();
 
-    await click('Descendre Surgelés');
+    await move('Descendre', 'Surgelés');
 
     await vi.waitFor(() => expect(screen.getByRole('button', { name: 'Monter Surgelés' })).toHaveFocus());
   });
@@ -314,13 +318,13 @@ describe('WelcomePage', () => {
   it('should keep the focus on an aisle that is ticked or unticked', async () => {
     await renderPage();
     await toAisles();
-    const box = (name: string): HTMLElement => screen.getByRole('checkbox', { name });
+    const box = (): HTMLElement => screen.getByRole('checkbox', { name: 'Retirer Frais de ce magasin' });
 
-    await userEvent.click(box('Décocher Frais'));
-    await vi.waitFor(() => expect(box('Cocher Frais')).toHaveFocus());
-    await userEvent.click(box('Cocher Frais'));
+    await userEvent.click(box());
+    await vi.waitFor(() => expect(screen.getByRole('button', { name: 'Frais' })).toHaveFocus());
+    await click('Frais');
 
-    await vi.waitFor(() => expect(box('Décocher Frais')).toHaveFocus());
+    await vi.waitFor(() => expect(box()).toHaveFocus());
   });
 
   it('should move the focus to the heading of each step', async () => {

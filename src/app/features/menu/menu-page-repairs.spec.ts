@@ -123,7 +123,7 @@ describe('MenuPage repairs', () => {
     expect(announced()).toHaveTextContent('Restes retirés');
   });
 
-  it('gives the focus back to the button once a week is taken again', async () => {
+  it('leads to the list once a blank week is filled from another', async () => {
     const { api } = await openMenu();
     api.on(WEEKS, { body: [{ week: LAST_WEEK, recipes: ['Curry'] }] });
     const release = api.hold(COPY);
@@ -133,7 +133,28 @@ describe('MenuPage repairs', () => {
     expect(screen.getByRole('button', { name: 'Reprendre une semaine' })).toBeDisabled();
     release({ body: menu(WEEK, DINNER) });
 
+    await waitFor(() => expect(screen.getByRole('button', { name: /^Mettre le menu sur la liste/ })).toHaveFocus());
+  });
+
+  it('gives the focus back to the button once a week is added to another', async () => {
+    const { api } = await openMenu({ meals: [LUNCH] });
+    api.on(WEEKS, { body: [{ week: LAST_WEEK, recipes: ['Curry'] }] });
+    api.on(COPY, { body: menu(WEEK, LUNCH, DINNER) });
+
+    await click('Reprendre une semaine');
+    await click(/^Semaine du 14 décembre/);
+
     await waitFor(() => expect(screen.getByRole('button', { name: 'Reprendre une semaine' })).toHaveFocus());
+  });
+
+  it('keeps the streak in sight without any recipe', async () => {
+    await openMenu({
+      recipes: [],
+      before: (api) =>
+        api.on('GET /api/notebook', { body: { streak: 5, weekListDone: true, weekMenuDone: true, stickers: [] } }),
+    });
+
+    expect(await screen.findByRole('img', { name: '5 semaines bouclées d’affilée' })).toBeInTheDocument();
   });
 
   it.each([[/^Mettre le menu sur la liste/], [/^Choisir une recette pour jeudi soir/], [/^Reprendre une semaine/]])(
@@ -195,14 +216,13 @@ describe('MenuPage repairs', () => {
   });
 
   it.each([
-    [new Date(2026, 11, 23, 14, 59), 'mercredi midi', 'Ce midi'],
-    [new Date(2026, 11, 23, 15, 0), 'mercredi soir', 'Ce soir'],
-  ])('offers at %s to cook the meal of %s', async (now, name, tag) => {
+    [new Date(2026, 11, 23, 14, 59), 'mercredi midi'],
+    [new Date(2026, 11, 23, 15, 0), 'mercredi soir'],
+  ])('offers at %s to cook the meal of %s', async (now, name) => {
     vi.setSystemTime(now);
     await openMenu({ meals: [LUNCH, DINNER] });
 
     const next = await slot(name);
-    expect(next.getByText(tag)).toBeInTheDocument();
     expect(next.getByRole('link', { name: /^Cuisiner/ })).toBeInTheDocument();
     expect(screen.getAllByRole('link', { name: /^Cuisiner/ })).toHaveLength(1);
     expect((await slot('mercredi midi')).getByRole('button', { name: /^J’ai cuisiné/ })).toBeInTheDocument();
@@ -212,7 +232,7 @@ describe('MenuPage repairs', () => {
     vi.setSystemTime(new Date(2026, 11, 23, 20, 0));
     await openMenu({ meals: [LUNCH] });
 
-    expect((await slot('mercredi midi')).getByText('Ce midi')).toBeInTheDocument();
+    expect((await slot('mercredi midi')).getByRole('link', { name: /^Cuisiner/ })).toBeInTheDocument();
   });
 
   it('does not propose next week what is planned this week', async () => {
@@ -291,5 +311,33 @@ describe('MenuPage repairs', () => {
     await openMenu({ url: `/menu?week=${NEXT_WEEK}`, before: (api) => api.on(read(WEEK), 'offline') });
 
     expect(await screen.findAllByRole('region')).toHaveLength(7);
+  });
+
+  it.each([
+    [new Date(2026, 11, 22, 10, 0), 'Lundi, 1 repas à noter'],
+    [new Date(2026, 11, 25, 10, 0), 'Lundi à jeudi, 2 repas à noter'],
+  ])('folds the days gone at %s', async (now, name) => {
+    vi.setSystemTime(now);
+    await openMenu({ meals: [meal('m0', '2026-12-21', 'evening'), LUNCH] });
+
+    expect(await screen.findByRole('button', { name })).toHaveAttribute('aria-expanded', 'false');
+  });
+
+  it('folds no day of another week, nor on a Monday', async () => {
+    vi.setSystemTime(new Date(2026, 11, 21, 10, 0));
+    await openMenu({ meals: [LUNCH] });
+    expect(await screen.findAllByRole('region')).toHaveLength(7);
+
+    await click(/^Semaine précédente/);
+
+    expect(await screen.findAllByRole('region')).toHaveLength(7);
+    expect(screen.queryByRole('button', { name: /^Lundi/ })).not.toBeInTheDocument();
+  });
+
+  it('puts the weeks to take again first while nothing is planned', async () => {
+    await openMenu();
+
+    expect(await screen.findByRole('button', { name: 'Reprendre une semaine' })).toBeEnabled();
+    expect(screen.queryByRole('button', { name: /^Mettre le menu sur la liste/ })).not.toBeInTheDocument();
   });
 });

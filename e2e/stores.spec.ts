@@ -44,7 +44,7 @@ test('adds a store, switches between the two and keeps their lists apart', async
 
   await expect(sheet).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Marché' })).toBeVisible();
-  await expect(page.getByRole('heading', { name: 'Rien à prendre pour l’instant.' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Rien à prendre pour l’instant' })).toBeVisible();
   await page.getByRole('link', { name: 'Ajouter un article' }).tap();
   await page.getByRole('textbox', { name: 'Ajouter un article' }).fill('beur');
   await page.getByRole('button', { name: 'Ajouter Beurre' }).tap();
@@ -97,7 +97,7 @@ test('renames a store, then removes it', async ({ page }) => {
   await expect(page.getByRole('heading', { level: 1, name: 'Lidl' })).toBeFocused();
   await checkScreen(page);
 
-  await page.getByRole('button', { name: /^Nom du magasin\s*Lidl$/ }).tap();
+  await page.getByRole('button', { name: 'Changer le nom du magasin' }).tap();
   await checkScreen(page);
   await page.getByRole('textbox', { name: 'Nom du magasin' }).fill('Auchan');
   await page.getByRole('button', { name: 'Enregistrer' }).tap();

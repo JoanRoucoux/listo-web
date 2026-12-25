@@ -18,7 +18,7 @@ import { RECIPES_PATHS } from '@features/recipes/contract/recipes-paths';
       ui-tab-bar
       [floating]="true"
       [label]="'tabs.label' | transloco"
-      [scroller]="follows() ? scroller : undefined"
+      [scroller]="scroller"
     >
       <a
         icon="list"
@@ -65,8 +65,6 @@ import { RECIPES_PATHS } from '@features/recipes/contract/recipes-paths';
 })
 export class TabBar {
   readonly current = input.required<'list' | 'articles' | 'recipes' | 'menu'>();
-
-  readonly follows = input(true);
 
   protected readonly scroller = inject(DOCUMENT).getElementById('main-content');
   protected readonly listPath = LIST_PATHS.home;

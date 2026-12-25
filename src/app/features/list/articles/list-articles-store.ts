@@ -1,27 +1,19 @@
 import { Injectable, computed, inject } from '@angular/core';
 
-import { CatalogueService } from '@core/api-client/catalogue/catalogue.service';
 import type { ListItem } from '@core/api-client/listoAPI.schemas';
 import { CatalogueStore } from '@core/catalogue/catalogue-store';
+import { UsualArticles } from '@core/catalogue/usual-articles';
 import type { AddRequest } from '@core/shopping-list/pending-writes';
 import { ShoppingListStore } from '@core/shopping-list/shopping-list-store';
-import { storeShelf } from '@core/storage/store-shelf';
 
 import type { Removal } from '../feedback/list-feedback-store';
-
-const REQUEST = { timeout: 10_000 };
 
 @Injectable()
 export class ListArticlesStore {
   #shoppingList = inject(ShoppingListStore);
   #catalogue = inject(CatalogueStore);
-  #catalogueService = inject(CatalogueService);
-  #usual = storeShelf('usual', (storeId) => this.#catalogueService.listUsualArticles({ storeId }, REQUEST));
 
-  readonly usual = computed(() =>
-    (this.#usual.value() ?? []).flatMap(({ id }) => this.articles().find((article) => article.id === id) ?? []),
-  );
-
+  readonly usual = inject(UsualArticles).articles;
   readonly articles = this.#catalogue.articles;
   readonly loaded = this.#catalogue.loaded;
   readonly failed = this.#catalogue.failed;

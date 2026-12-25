@@ -2,8 +2,6 @@
 
 <h1 class="type-title">{{ 'menu.title' | transloco }}</h1>
 
-<app-menu-streak />
-
 <app-menu-week-nav [heading]="heading()" [next]="next()" [previous]="previous()" (moved)="go($event)" />
 
 <div class="mt-3" role="status">
@@ -12,12 +10,23 @@
   }
 </div>
 
-@if (reusable()) {
+@if (planned()) {
+  <app-menu-send
+    class="mt-4"
+    [lines]="lineCount()"
+    [removed]="removedLeftOut()"
+    [sendable]="!!sendable().length"
+    [sent]="sent()"
+    [store]="storeName()"
+    (asked)="sending.set(true)"
+  />
+} @else if (blank()) {
   <app-menu-reuse
-    class="mt-3"
+    class="mt-4"
     [busy]="copying()"
     [failure]="failureOf('copy')"
     [offline]="offline()"
+    [prominent]="true"
     (asked)="reusing.set(true)"
   />
 }
@@ -27,19 +36,18 @@
   <div class="mt-4 flex justify-center">
     <a icon="plus" ui-button [routerLink]="createPath">{{ 'menu.newRecipe' | transloco }}</a>
   </div>
-} @else if (days(); as views) {
+} @else if (days()) {
+  <app-menu-gone [days]="gone()" [(open)]="showGone" />
   <div class="mt-6 flex flex-col gap-5">
-    @for (day of views; track day.day) {
-      <section
-        class="flex scroll-mt-(--page-top) items-start gap-3"
-        [attr.aria-label]="day.label"
-        [attr.data-today]="day.today ? '' : null"
-      >
-        <h2 aria-hidden="true" class="m-0 flex w-12 flex-none flex-col items-start gap-1 pt-4">
-          <span class="type-section">{{ day.short }}</span>
-          <span class="type-item text-(--muted) tabular-nums">{{ day.number }}</span>
-        </h2>
-        <div class="min-w-0 flex-1" ui-card>
+    @for (day of shownDays(); track day.day) {
+      <section [attr.aria-labelledby]="'day-' + day.day" [attr.data-today]="day.today ? '' : null">
+        <div class="flex min-h-7 items-center gap-3">
+          <h2 class="type-section" [id]="'day-' + day.day">{{ day.title }}</h2>
+          @if (day.today) {
+            <ui-tag tone="mark">{{ 'menu.today' | transloco }}</ui-tag>
+          }
+        </div>
+        <div class="mx-1 mt-3" ui-card>
           @for (view of day.slots; track view.key) {
             <app-menu-slot
               [busy]="busy(view)"
@@ -62,15 +70,13 @@
 
   <app-menu-redo [evening]="freeEveningName()" [offline]="offline()" [recipes]="redo()" (placed)="place($event)" />
 
-  @if (!past()) {
-    <app-menu-send
-      class="mt-10"
-      [lines]="lineCount()"
-      [removed]="removedLeftOut()"
-      [sendable]="!!sendable().length"
-      [sent]="sent()"
-      [store]="storeName()"
-      (asked)="sending.set(true)"
+  @if (repeatable()) {
+    <app-menu-reuse
+      class="mt-6"
+      [busy]="copying()"
+      [failure]="failureOf('copy')"
+      [offline]="offline()"
+      (asked)="reusing.set(true)"
     />
   }
 } @else if (failed()) {
@@ -82,7 +88,9 @@
   </div>
 }
 
-<app-tab-bar current="menu" [follows]="arrived()" />
+<app-menu-streak class="mt-10" [ready]="settled()" />
+
+<app-tab-bar current="menu" />
 
 @if (picking()) {
   <app-menu-pick-dialog

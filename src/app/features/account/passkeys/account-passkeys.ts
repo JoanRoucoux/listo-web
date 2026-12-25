@@ -1,8 +1,8 @@
 import { Component, ElementRef, Injector, afterNextRender, computed, inject, signal, viewChild } from '@angular/core';
 
-import { UiAisleBand } from '@joanroucoux/listo-ui/aisle-band';
 import { UiAlert } from '@joanroucoux/listo-ui/alert';
 import { UiButton } from '@joanroucoux/listo-ui/button';
+import { UiCard } from '@joanroucoux/listo-ui/card';
 import { UiCode } from '@joanroucoux/listo-ui/code';
 import { UiIconButton } from '@joanroucoux/listo-ui/icon-button';
 import { UiListRow } from '@joanroucoux/listo-ui/list-row';
@@ -29,7 +29,7 @@ const describePasskey = ({ current, createdAt, lastUsedAt }: Passkey): { key: st
   imports: [
     AccountDeleteDialog,
     TranslocoPipe,
-    UiAisleBand,
+    UiCard,
     UiAlert,
     UiButton,
     UiCode,

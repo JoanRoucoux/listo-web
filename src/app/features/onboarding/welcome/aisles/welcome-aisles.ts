@@ -1,18 +1,20 @@
 import { Component, ElementRef, Injector, afterNextRender, computed, inject, model, signal } from '@angular/core';
 
-import { UiAisleTag } from '@joanroucoux/listo-ui/aisle-tag';
+import { UiCard } from '@joanroucoux/listo-ui/card';
 import { UiCheck } from '@joanroucoux/listo-ui/check';
-import { UiIconButton } from '@joanroucoux/listo-ui/icon-button';
+import { UiSortHandle } from '@joanroucoux/listo-ui/sort-handle';
 import { TranslocoPipe } from '@jsverse/transloco';
 
 import type { Aisle } from '@core/api-client/listoAPI.schemas';
-import { aisleName, aisleTone, orderedAisles } from '@core/catalogue/aisle-tones';
+import { EVERY_AISLE, aisleName, namedAisle } from '@core/catalogue/aisle-tones';
+
+import { PickPill } from '@shared/pick-pill/pick-pill';
 
 @Component({
   selector: 'app-welcome-aisles',
-  imports: [TranslocoPipe, UiAisleTag, UiCheck, UiIconButton],
+  imports: [PickPill, TranslocoPipe, UiCard, UiCheck, UiSortHandle],
   templateUrl: './welcome-aisles.html',
-  host: { class: 'flex flex-col gap-3' },
+  host: { class: 'block' },
 })
 export class WelcomeAisles {
   #element = inject<ElementRef<HTMLElement>>(ElementRef);
@@ -21,43 +23,36 @@ export class WelcomeAisles {
   readonly selected = model.required<Aisle[]>();
   protected readonly moved = signal<{ name: string; position: number; count: number } | undefined>(undefined);
 
-  protected readonly rows = computed(() => {
-    const selected = this.selected();
+  protected readonly rows = computed(() => this.selected().map(namedAisle));
+  protected readonly others = computed(() =>
+    EVERY_AISLE.filter((aisle) => !this.selected().includes(aisle)).map(namedAisle),
+  );
 
-    return orderedAisles(selected).map((id, index) => ({
-      id,
-      tone: aisleTone(id),
-      name: aisleName(id),
-      on: index < selected.length,
-      first: index === 0,
-      last: index === selected.length - 1,
-    }));
-  });
-
-  protected toggle(aisle: Aisle, on: boolean): void {
-    this.selected.update((selected) => (on ? [...selected, aisle] : selected.filter((other) => other !== aisle)));
-    this.#focus(aisle, 'check');
+  protected add(aisle: Aisle): void {
+    this.selected.update((selected) => [...selected, aisle]);
+    this.#focus(aisle);
   }
 
-  protected move(aisle: Aisle, step: -1 | 1): void {
-    this.selected.update((selected) => {
-      const from = selected.indexOf(aisle);
-      const next = [...selected];
-      next.splice(from, 1);
-      next.splice(from + step, 0, aisle);
-      return next;
-    });
-
-    const count = this.selected().length;
-    const position = this.selected().indexOf(aisle) + 1;
-    const atEnd = position === (step < 0 ? 1 : count);
-    this.moved.set({ name: aisleName(aisle), position, count });
-    this.#focus(aisle, step < 0 === atEnd ? 'down' : 'up');
+  protected drop(aisle: Aisle): void {
+    this.selected.update((selected) => selected.filter((other) => other !== aisle));
+    this.#focus(aisle);
   }
 
-  #focus(aisle: Aisle, control: 'check' | 'up' | 'down'): void {
+  protected move(aisle: Aisle, by: number): void {
+    const next = [...this.selected()];
+    const from = next.indexOf(aisle);
+    next.splice(from, 1);
+    next.splice(from + by, 0, aisle);
+    this.selected.set(next);
+    this.moved.set({ name: aisleName(aisle), position: from + by + 1, count: next.length });
+  }
+
+  #focus(aisle: Aisle): void {
     afterNextRender(
-      () => this.#element.nativeElement.querySelector<HTMLElement>(`[data-control="${aisle}:${control}"]`)?.focus(),
+      () =>
+        this.#element.nativeElement
+          .querySelector<HTMLElement>(`button[data-control="${aisle}"], [data-control="${aisle}"] button`)
+          ?.focus(),
       { injector: this.#injector },
     );
   }

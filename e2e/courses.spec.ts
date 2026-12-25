@@ -5,23 +5,30 @@ import { checkScreen } from './fixtures/screen';
 
 test.use({ serviceWorkers: 'block', contextOptions: { reducedMotion: 'reduce' } });
 
-test('starts the first list from the usual articles', async ({ page }) => {
+test('offers on an empty list what the household takes most', async ({ page }) => {
+  const api = member();
+  api.list = emptyList({ first: false });
+  api.usual = api.articles.slice(0, 5);
+  await mockListoApi(page, api);
+  await page.goto('/');
+
+  await expect(page.getByRole('heading', { name: 'Vos habituels' })).toBeVisible();
+  await expect(page.locator('app-pick-pill')).toHaveText(api.usual.map(({ name }) => name));
+  await checkScreen(page);
+});
+
+test('starts the first list from a few articles', async ({ page }) => {
   await mockListoApi(page, member());
   await page.goto('/');
 
-  await expect(page.getByRole('heading', { level: 1, name: 'Courses' })).toBeVisible();
-  await expect(page.getByText('Première liste')).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Lait', exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: 'Rien à prendre pour l’instant' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Pour commencer' })).toBeVisible();
   await checkScreen(page);
-  const chip = page.getByRole('button', { name: 'Pain', exact: true });
-  const before = await chip.boundingBox();
 
   await page.getByRole('button', { name: 'Lait', exact: true }).click();
-  await expect(page.getByRole('button', { name: 'Voir la liste' })).toBeVisible();
-  expect(await chip.boundingBox()).toEqual(before);
-  await checkScreen(page);
-  await page.getByRole('button', { name: 'Voir la liste' }).click();
 
+  await expect(page.getByRole('heading', { level: 1, name: 'Courses' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Pour commencer' })).toHaveCount(0);
   await expect(page.getByRole('button', { name: /^Lait 1 L/ })).toBeVisible();
   await checkScreen(page);
 });
@@ -76,7 +83,7 @@ test('shows what the other phone did when the app comes back', async ({ page }) 
   await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
 
   await expect(page.getByText('Les courses ont été terminées sur un autre appareil.')).toBeVisible();
-  await expect(page.getByRole('heading', { name: 'Rien à prendre pour l’instant.' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Rien à prendre pour l’instant' })).toBeVisible();
   await checkScreen(page);
 });
 

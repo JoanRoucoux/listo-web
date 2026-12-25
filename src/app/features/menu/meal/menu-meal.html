@@ -1,85 +1,67 @@
-<div class="flex items-start gap-1">
-  <div class="flex min-w-0 flex-1 flex-col items-start gap-2">
-    @if (view().next) {
-      <ui-tag tone="mark">{{ (view().slot === 'noon' ? 'menu.thisNoon' : 'menu.tonight') | transloco }}</ui-tag>
-    }
-    @if (view().cooked) {
-      <ui-tag tone="mark" [check]="true">{{ 'menu.cooked' | transloco }}</ui-tag>
-    }
-    @if (view().removed) {
-      <span class="type-section wrap-anywhere">{{ view().name }}</span>
-    } @else {
-      <a class="type-section wrap-anywhere text-(--ink) no-underline" [routerLink]="recipePath(meal().recipeId)">{{
-        view().name
-      }}</a>
-    }
-    <span class="type-meta text-(--muted)">
-      {{ view().portions }}{{ meal().meals > 1 ? ('menu.times' | transloco: { count: meal().meals }) : '' }}
-    </span>
-    @if (view().strip.length) {
-      <span aria-hidden="true" class="flex h-2 gap-1 self-stretch">
-        @for (group of view().strip; track group.aisle) {
-          <span
-            class="rounded-(--radius-pill)"
-            [style.background]="'var(--' + group.tone + ')'"
-            [style.flex]="group.size"
-          ></span>
-        }
-      </span>
-    }
-    @if (view().removed) {
-      <span class="type-small text-(--muted)">{{ 'menu.removed' | transloco }}</span>
-    } @else if (!past()) {
-      <ui-stepper
-        #stepper
-        [decrementLabel]="'menu.less' | transloco: { when: view().when }"
-        [incrementLabel]="'menu.more' | transloco: { when: view().when }"
-        [label]="'menu.meals' | transloco: { when: view().when }"
-        [max]="offline() ? view().count : 3"
-        [min]="offline() ? view().count : 1"
-        [unit]="'menu.unit' | transloco"
-        [value]="view().count"
-        (valueChange)="change($event!, stepper)"
-      />
-      @if (blocked(); as reason) {
-        <span class="type-small text-(--muted)" role="status">{{ 'menu.blocked.' + reason | transloco }}</span>
-      }
-    }
-    @if (view().next) {
-      <a
-        size="m"
-        ui-button
-        variant="ink"
-        [attr.aria-label]="'menu.cookLabel' | transloco: { name: view().name, when: view().when }"
-        [queryParams]="{ servings: view().servings, meal: meal().id }"
-        [routerLink]="cookPath(meal().recipeId)"
-        [state]="cookState"
-        >{{ 'menu.cook' | transloco }}</a
-      >
-    }
-    @if (view().missed) {
-      <button
-        size="m"
-        type="button"
-        ui-button
-        variant="secondary"
-        [attr.aria-label]="'menu.didCookLabel' | transloco: { name: view().name, when: view().when }"
-        (click)="cooked.emit()"
-      >
-        {{ 'menu.didCook' | transloco }}
-      </button>
-    }
-  </div>
+<div class="flex items-start justify-between gap-2">
+  @if (view().removed) {
+    <span class="type-section min-w-0 wrap-anywhere">{{ view().name }}</span>
+  } @else {
+    <a
+      class="type-section min-w-0 wrap-anywhere text-(--ink) no-underline"
+      [routerLink]="recipePath(meal().recipeId)"
+      >{{ view().name }}</a
+    >
+  }
   @if (!past()) {
-    <button
-      icon="close"
-      type="button"
-      ui-icon-button
-      variant="plain"
-      [attr.aria-label]="'menu.remove' | transloco: { name: view().name, when: view().when }"
-      [disabled]="offline()"
-      [label]="'menu.remove' | transloco: { name: view().name, when: view().when }"
-      (click)="removed.emit()"
-    ></button>
+    <span class="-my-2.5 -mr-2.5 flex-none">
+      <button
+        icon="close"
+        type="button"
+        ui-icon-button
+        variant="plain"
+        [attr.aria-label]="'menu.remove' | transloco: { name: view().name, when: view().when }"
+        [disabled]="offline()"
+        [label]="'menu.remove' | transloco: { name: view().name, when: view().when }"
+        (click)="removed.emit()"
+      ></button>
+    </span>
   }
 </div>
+@if (view().strip.length) {
+  <span aria-hidden="true" class="flex h-2 gap-1">
+    @for (group of view().strip; track group.aisle) {
+      <span
+        class="rounded-(--radius-pill)"
+        [style.background]="'var(--' + group.tone + ')'"
+        [style.flex]="group.size"
+      ></span>
+    }
+  </span>
+}
+<div class="flex min-h-(--control) flex-wrap items-center justify-between gap-x-3">
+  <span class="type-meta text-(--muted)">
+    {{ view().portions }}{{ meal().meals > 1 ? ('menu.times' | transloco: { count: meal().meals }) : '' }}
+  </span>
+  @if (view().cooked) {
+    <ui-tag tone="mark" [check]="true">{{ 'menu.cooked' | transloco }}</ui-tag>
+  }
+  @if (!view().removed && !past()) {
+    <ui-stepper
+      #stepper
+      class="ml-auto"
+      [decrementLabel]="'menu.less' | transloco: { when: view().when }"
+      [incrementLabel]="'menu.more' | transloco: { when: view().when }"
+      [label]="'menu.meals' | transloco: { when: view().when }"
+      [max]="offline() ? view().count : 3"
+      [min]="offline() ? view().count : 1"
+      [unit]="'menu.unit' | transloco"
+      [value]="view().count"
+      (valueChange)="change($event!, stepper)"
+    />
+  }
+</div>
+@if (view().removed) {
+  <span class="type-small text-(--muted)">{{ 'menu.removed' | transloco }}</span>
+}
+@if (blocked(); as reason) {
+  <span class="type-small text-(--muted)" role="status">{{ 'menu.blocked.' + reason | transloco }}</span>
+}
+@if (view().next || view().missed) {
+  <app-menu-meal-actions class="mt-1" [view]="view()" (cooked)="cooked.emit()" />
+}
