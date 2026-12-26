@@ -39,7 +39,7 @@ test('puts the recipes of the menu on the list while it is prepared', async ({ p
   await row.tap();
   const sheet = page.getByRole('dialog', { name: 'Recettes du menu' });
   await checkScreen(page);
-  await sheet.getByRole('button', { name: /^Ajouter \d+ articles$/ }).tap();
+  await sheet.getByRole('button', { name: /^Ajouter \d+ articles à la liste$/ }).tap();
 
   await expect(page.getByRole('dialog', { name: 'Sur la liste' })).toBeVisible();
   expect(api.requests).toContain('POST /list/additions');
