@@ -14,7 +14,9 @@
 } @else if (!recipes().length) {
   <ui-empty class="mt-8" [text]="'recipes.emptyHint' | transloco" [title]="'recipes.empty' | transloco" />
   <div class="mt-4 flex justify-center">
-    <a icon="plus" ui-button [routerLink]="createPath">{{ 'recipes.newRecipe' | transloco }}</a>
+    <a data-control="new-recipe" icon="plus" ui-button [routerLink]="createPath">{{
+      'recipes.newRecipe' | transloco
+    }}</a>
   </div>
 } @else {
   <ui-field
@@ -67,6 +69,8 @@
             [own]="entry.recipe.author.id === member()?.id"
             [recipe]="entry.recipe"
             (added)="adding.set(entry.recipe.id)"
+            (edited)="edit(entry.recipe.id)"
+            (removed)="ask(entry.recipe)"
           />
         </li>
       }
@@ -77,6 +81,10 @@
 }
 
 <app-tab-bar current="recipes" />
+
+@if (doomed(); as recipe) {
+  <app-recipe-delete-dialog [name]="recipe.name" [recipeId]="recipe.id" (closed)="keep()" (removed)="removed()" />
+}
 
 @if (addedRecipe(); as recipe) {
   <app-recipe-cupboard

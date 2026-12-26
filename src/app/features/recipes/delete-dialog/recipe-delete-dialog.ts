@@ -19,6 +19,7 @@ export class RecipeDeleteDialog {
   #destroyRef = inject(DestroyRef);
 
   readonly recipeId = input.required<string>();
+  readonly name = input<string>();
   readonly closed = output<void>();
   readonly removed = output<void>();
 

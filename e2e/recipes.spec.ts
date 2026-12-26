@@ -230,13 +230,13 @@ test('keeps the draft when the network drops', async ({ page }) => {
   await checkScreen(page);
 });
 
-test('edits from the name, and only deletes inside the sheet', async ({ page }) => {
+test('edits from the name, and deletes inside the sheet', async ({ page }) => {
   const api = await open(page, '/recipes/curry/edit');
 
-  await expect(page.getByRole('button', { name: /Retirer|Supprimer l’étape/ })).toHaveCount(0);
   await page.getByRole('button', { name: /^Crème entière/ }).click();
   await checkScreen(page);
   await sheet(page, 'Crème entière').getByRole('button', { name: 'Retirer de la recette' }).click();
+  await expect(page.getByText('Retiré de la recette')).toBeVisible();
   await page.getByRole('button', { name: /^Modifier l’étape 1 / }).click();
   await checkScreen(page);
   await sheet(page, 'Étape 1').getByRole('button', { name: 'Supprimer l’étape' }).click();

@@ -108,7 +108,7 @@ describe('RecipeEditPage', () => {
     await userEvent.type(field, 'Saler.');
     await userEvent.click(dialog.getByRole('button', { name: 'Enregistrer' }));
 
-    await click(/^Modifier l’étape ?1(?!\d)/);
+    await click(/^Modifier l’étape ?1(?!\d)./);
     dialog = await sheet('Étape 1');
     await userEvent.clear(dialog.getByRole('textbox'));
     await userEvent.type(dialog.getByRole('textbox'), 'Trancher.');
@@ -126,10 +126,10 @@ describe('RecipeEditPage', () => {
     await click('Monter l’étape 4');
     await vi.waitFor(() => expect(screen.getByRole('button', { name: 'Monter l’étape 3' })).toHaveFocus());
 
-    await click(/^Modifier l’étape ?3(?!\d)/);
+    await click(/^Modifier l’étape ?3(?!\d)./);
     await click('Supprimer l’étape');
     expect(stepTexts()).toEqual(['Trancher.', 'Cuire.', 'Servir.']);
-    await click(/^Modifier l’étape ?1(?!\d)/);
+    await click(/^Modifier l’étape ?1(?!\d)./);
     await click('Fermer');
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
@@ -284,8 +284,8 @@ describe('RecipeEditPage', () => {
       }),
     ]);
 
-    expect(screen.queryByRole('button', { name: 'Ajouter un ingrédient' })).not.toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Ajouter une étape' })).not.toBeInTheDocument();
+    expect(screen.queryByText('Ajouter un ingrédient')).not.toBeInTheDocument();
+    expect(screen.queryByText('Ajouter une étape')).not.toBeInTheDocument();
     expect(screen.getByText('Une recette s’arrête à 60 ingrédients.')).toBeInTheDocument();
     expect(screen.getByText('Une recette s’arrête à 40 étapes.')).toBeInTheDocument();
   });

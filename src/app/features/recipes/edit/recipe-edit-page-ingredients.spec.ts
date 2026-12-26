@@ -25,10 +25,8 @@ const keep = async (): Promise<void> =>
   userEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Enregistrer' }));
 
 describe('RecipeEditPage, its ingredients', () => {
-  it('should remove an ingredient from its sheet, the only place where it can be', async () => {
+  it('should remove an ingredient from its sheet, then focus the next step of the form', async () => {
     await render();
-    expect(screen.queryByRole('button', { name: /Retirer/ })).not.toBeInTheDocument();
-
     await click(/^Riz/);
     await click('Retirer de la recette');
 

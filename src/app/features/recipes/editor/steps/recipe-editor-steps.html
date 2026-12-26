@@ -1,25 +1,35 @@
 <h2 class="type-section">{{ 'recipes.editor.steps' | transloco }}</h2>
 <ol class="mt-4 flex list-none flex-col gap-3 p-0">
   @for (step of steps(); track step.key; let index = $index) {
-    <li class="flex items-center gap-1 rounded-(--radius-tile) bg-(--card) pr-2 shadow-(--outline)" data-sort-row>
-      <button
-        class="box-border flex min-h-(--row) min-w-0 flex-1 cursor-pointer flex-col gap-1 rounded-(--radius-tile) border-0 bg-transparent py-3 pr-0 pl-4 text-left text-(--ink) focus-visible:outline-offset-[-3px] active:bg-(--paper-2)"
-        type="button"
-        (click)="edited.emit(index)"
-      >
-        <span class="sr-only">{{ 'recipes.editor.editStep' | transloco }}</span>
-        <span class="type-section">{{ index + 1 }}</span>
-        <span class="type-body wrap-anywhere whitespace-pre-line">{{ step.text }}</span>
-      </button>
-      <ui-sort-handle
-        class="flex flex-none gap-1"
-        [downLabel]="'recipes.editor.down' | transloco: { number: index + 1 }"
-        [first]="$first"
-        [label]="'recipes.editor.moveStep' | transloco: { number: index + 1, count: $count }"
-        [last]="$last"
-        [upLabel]="'recipes.editor.up' | transloco: { number: index + 1 }"
-        (moved)="moved.emit({ from: index, by: $event })"
-      />
+    <li class="rounded-(--radius-tile)" data-sort-row [attr.data-step]="step.key">
+      <div class="overflow-hidden rounded-[inherit]">
+        <ui-swipe-row
+          [actions]="actions"
+          [name]="'recipes.editor.stepName' | transloco: { number: index + 1 }"
+          (action)="act($event, index)"
+        >
+          <div class="flex items-center gap-1 rounded-(--radius-tile) bg-(--card) pr-2 shadow-(--outline)">
+            <button
+              class="box-border flex min-h-(--row) min-w-0 flex-1 cursor-pointer flex-col gap-1 rounded-(--radius-tile) border-0 bg-transparent py-3 pr-0 pl-4 text-left text-(--ink) focus-visible:outline-offset-[-3px] active:bg-(--paper-2)"
+              type="button"
+              (click)="edited.emit(index)"
+            >
+              <span class="sr-only">{{ 'recipes.editor.editStep' | transloco }}</span>
+              <span class="type-section">{{ index + 1 }}</span>
+              <span class="type-body wrap-anywhere whitespace-pre-line">{{ step.text }}</span>
+            </button>
+            <ui-sort-handle
+              class="flex flex-none gap-1"
+              [downLabel]="'recipes.editor.down' | transloco: { number: index + 1 }"
+              [first]="$first"
+              [label]="'recipes.editor.moveStep' | transloco: { number: index + 1, count: $count }"
+              [last]="$last"
+              [upLabel]="'recipes.editor.up' | transloco: { number: index + 1 }"
+              (moved)="moved.emit({ from: index, by: $event })"
+            />
+          </div>
+        </ui-swipe-row>
+      </div>
     </li>
   }
 </ol>

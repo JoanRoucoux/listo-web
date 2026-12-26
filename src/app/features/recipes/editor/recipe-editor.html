@@ -86,24 +86,41 @@
     [aisles]="aisles()"
     [ingredients]="form().ingredients"
     (added)="adding.set(true)"
+    (dropped)="dropIngredient($event)"
     (picked)="ingredient.set($event)"
   />
   <app-recipe-editor-steps
     class="mt-8"
     [steps]="form().steps"
     (added)="stepAt.set(form().steps.length)"
+    (dropped)="dropStep($event)"
     (edited)="stepAt.set($event)"
     (moved)="move($event.from, $event.by)"
   />
 
   @if (recipeId()) {
     <div class="mt-10">
-      <button type="button" ui-button variant="danger" [block]="true" (click)="removing.set(true)">
+      <button type="button" ui-button variant="danger-text" [block]="true" (click)="removing.set(true)">
         {{ 'recipes.editor.remove' | transloco }}
       </button>
     </div>
   }
 </div>
+
+@if (undo(); as removal) {
+  <ui-toast
+    class="wrap-anywhere"
+    [actionLabel]="'recipes.editor.undo' | transloco"
+    [appExpiringToast]="removal"
+    [detail]="(removal.kind === 'step' ? 'recipes.editor.droppedStep' : 'recipes.editor.droppedIngredient') | transloco"
+    [floating]="true"
+    [title]="
+      removal.kind === 'step' ? ('recipes.step.title' | transloco: { number: removal.at + 1 }) : removal.item.name
+    "
+    (action)="putBack(removal)"
+    (expired)="forget()"
+  />
+}
 
 <app-recipe-editor-bar
   [disabled]="!complete() || pending()"
@@ -133,7 +150,7 @@
     [text]="form().steps[stepAt()!]?.text"
     (closed)="closeStep()"
     (kept)="keepStep($event)"
-    (removed)="dropStep()"
+    (removed)="dropStep(stepAt()!)"
     (typing)="typedStep.set($event)"
   />
 }

@@ -3,7 +3,7 @@
   [closeLabel]="'recipes.leave.close' | transloco"
   [dismissible]="!pending()"
   [open]="true"
-  [title]="'recipes.delete.title' | transloco"
+  [title]="name() ? ('recipes.delete.named' | transloco: { name: name() }) : ('recipes.delete.title' | transloco)"
   (closed)="closed.emit()"
 >
   <p class="type-body mt-3 mb-6">{{ 'recipes.delete.text' | transloco }}</p>

@@ -285,6 +285,19 @@ describe('RecipeEditPage, what must not be lost', () => {
     expect(view.navigate).not.toHaveBeenCalled();
   });
 
+  it('should go back to the list after a removal when the list opened it', async () => {
+    vi.spyOn(SpyLocation.prototype, 'getState').mockReturnValue({ fromList: true });
+    const back = vi.spyOn(SpyLocation.prototype, 'back').mockReturnValue();
+    const view = await render();
+    view.api.on(REMOVE, { status: 204 });
+
+    await click('Supprimer la recette');
+    await click('Supprimer');
+
+    await waitFor(() => expect(back).toHaveBeenCalledTimes(1));
+    expect(view.navigate).not.toHaveBeenCalled();
+  });
+
   it.each([
     ['from the recipe of the list', { fromDetail: true, fromList: true }, [[-2]], []],
     ['from a recipe opened directly', { fromDetail: true }, [], [['/recipes', { replaceUrl: true }]]],

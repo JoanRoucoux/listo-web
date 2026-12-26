@@ -119,6 +119,8 @@ export class RecipeEditPage implements Leavable {
     const state = this.#location.getState() as PageState | null;
     if (this.fromDetail && state?.fromList) {
       this.#location.historyGo(-2);
+    } else if (state?.fromList) {
+      this.back();
     } else {
       this.#go(this.listPath);
     }
