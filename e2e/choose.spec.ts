@@ -37,7 +37,7 @@ test('puts the recipes of the menu on the list while it is prepared', async ({ p
   await expect(row).toContainText(`${LONG_NAME}, Gratin dauphinois`);
   await checkScreen(page);
   await row.tap();
-  const sheet = page.getByRole('dialog', { name: 'Menu de la semaine' });
+  const sheet = page.getByRole('dialog', { name: 'Recettes du menu' });
   await checkScreen(page);
   await sheet.getByRole('button', { name: /^Ajouter \d+ articles$/ }).tap();
 

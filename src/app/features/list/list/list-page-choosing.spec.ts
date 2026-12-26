@@ -102,7 +102,7 @@ describe('ListPage, choosing a recipe', () => {
 
     await userEvent.click(await screen.findByRole('button', { name: /du menu à ajouter/ }));
 
-    const sheet = await screen.findByRole('dialog', { name: 'Menu de la semaine' });
+    const sheet = await screen.findByRole('dialog', { name: 'Recettes du menu' });
     await userEvent.click(within(sheet).getByRole('button', { name: 'Fermer' }));
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
@@ -125,7 +125,7 @@ describe('ListPage, choosing a recipe', () => {
 
     await userEvent.click(within(sheet).getByRole('button', { name: 'Mettre ces 2 recettes sur la liste' }));
 
-    expect(await screen.findByRole('dialog', { name: 'Menu de la semaine' })).toBeInTheDocument();
+    expect(await screen.findByRole('dialog', { name: 'Recettes du menu' })).toBeInTheDocument();
   });
 
   it('should speak of this noon and of one recipe', async () => {
