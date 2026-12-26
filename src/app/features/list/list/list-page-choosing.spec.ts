@@ -242,10 +242,11 @@ describe('ListPage, choosing a recipe', () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
 
     await TestBed.inject(RecipesStore).load();
-    TestBed.tick();
+    const gone = 'Cette recette a été supprimée sur un autre appareil.';
+    await vi.waitFor(() => expect(screen.getByText(gone)).toBeInTheDocument());
     await vi.advanceTimersByTimeAsync(20_000);
 
-    expect(screen.queryByText('Cette recette a été supprimée sur un autre appareil.')).not.toBeInTheDocument();
+    await vi.waitFor(() => expect(screen.queryByText(gone)).not.toBeInTheDocument());
   });
 
   it('should show neither a heading nor a message when every recipe is already on the menu', async () => {

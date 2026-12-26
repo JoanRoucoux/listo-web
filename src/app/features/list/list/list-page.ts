@@ -32,6 +32,7 @@ import { WakeLock } from '@core/wake-lock/wake-lock';
 import { HISTORY_PATHS } from '@features/history/contract/history-paths';
 
 import { Fold } from '@shared/fold/fold';
+import { Stillness } from '@shared/stillness/stillness';
 
 import { ListArticleSheet } from '../article-sheet/list-article-sheet';
 import { ListFeedback } from '../feedback/list-feedback';
@@ -94,6 +95,7 @@ type Part = keyof typeof PARTS;
 export class ListPage {
   #sessionStore = inject(SessionStore);
   #shoppingList = inject(ShoppingListStore);
+  #stillness = inject(Stillness);
   #feedback = inject(ListFeedbackStore);
   #element = inject<ElementRef<HTMLElement>>(ElementRef);
   #injector = inject(Injector);
@@ -117,7 +119,7 @@ export class ListPage {
   protected readonly total = this.#shoppingList.total;
   protected readonly left = this.#shoppingList.left;
   protected readonly offline = this.#shoppingList.offline;
-  protected readonly shownOffline = this.#shoppingList.shownOffline;
+  protected readonly shownOffline = this.#stillness.held(this.#shoppingList.shownOffline);
   protected readonly pending = this.#shoppingList.pending;
   protected readonly startedAt = computed(() => this.list()?.startedAt);
   protected readonly recipes = computed(() => listedRecipes(this.list()));
@@ -146,7 +148,7 @@ export class ListPage {
     source: this.#adding,
     computation: (recipeId) => this.#recipesStore.find(recipeId!)!.servings,
   });
-  protected readonly present = computed(() => (this.shownOffline() ? [] : this.trolley()));
+  protected readonly present = this.#stillness.held(computed(() => (this.shownOffline() ? [] : this.trolley())));
   protected readonly empty = computed(() => this.total() === 0);
   protected readonly unreachable = computed(() => this.failure() && !this.offline());
   protected readonly muted = computed(

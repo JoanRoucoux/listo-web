@@ -170,7 +170,7 @@ test('stores what is written after the connection to the storage is gone', async
   await expect.poll(() => queueOf(page)).toHaveLength(1);
 
   await page.evaluate(() => (window as unknown as { closeStorage: () => void }).closeStorage());
-  await round(page, 'Pain').tap();
+  await round(page, 'Pain').press('Enter');
 
   await expect.poll(() => queueOf(page)).toHaveLength(2);
   await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));

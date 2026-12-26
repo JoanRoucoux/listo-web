@@ -1,4 +1,5 @@
 import { Component, signal } from '@angular/core';
+import { TestBed } from '@angular/core/testing';
 
 import { render, screen } from '@testing-library/angular';
 import { vi } from 'vitest';
@@ -28,7 +29,8 @@ type Played = {
   frames: Keyframe[];
   finish: () => void;
   cancel: ReturnType<typeof vi.fn>;
-  running: boolean;
+  state: string;
+  animation: { currentTime: number };
 };
 
 describe('Fold', () => {
@@ -40,13 +42,23 @@ describe('Fold', () => {
     window.matchMedia = vi.fn().mockReturnValue({ matches: false });
     Element.prototype.animate = function (this: Element, frames) {
       const cancel = vi.fn();
-      let one!: Played;
-      const finished = new Promise<void>((finish) => {
-        one = { text: this.textContent!, frames: frames as Keyframe[], finish, cancel, running: true };
-        played.push(one);
+      const animation = { cancel, currentTime: 0 } as unknown as Animation;
+      const finished = new Promise<void>((finish) =>
+        played.push({
+          text: this.textContent!,
+          frames: frames as Keyframe[],
+          finish,
+          cancel,
+          state: 'running',
+          animation: animation as unknown as { currentTime: number },
+        }),
+      );
+      const one = played.at(-1)!;
+      return Object.assign(animation, {
+        finished,
+        pause: () => void (one.state = 'paused'),
+        play: () => void (one.state = 'running'),
       });
-      const run = (running: boolean) => (): void => void (one.running = running);
-      return { finished, cancel, pause: run(false), play: run(true) } as unknown as Animation;
     };
   });
 
@@ -125,76 +137,74 @@ describe('Fold', () => {
   });
 
   describe('while it waits', () => {
-    const running = (): boolean[] => played.map((one) => one.running);
-    const point = (type: string): boolean => document.dispatchEvent(new Event(type));
+    const states = (): string[] => played.map((one) => one.state);
+    const point = (type: string): void => {
+      document.dispatchEvent(new Event(type));
+      TestBed.tick();
+    };
+    const wait = (time: number): void => {
+      vi.advanceTimersByTime(time);
+      TestBed.tick();
+    };
+    const tap = (): void => {
+      point('pointerdown');
+      point('pointerup');
+    };
 
     beforeEach(() => vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] }));
     afterEach(() => vi.useRealTimers());
 
-    const remove = async (...lists: string[][]): Promise<() => void> => {
+    const open = async (): Promise<(...names: string[]) => Promise<void>> => {
       const { fixture } = await render(Host);
       fixture.componentInstance.waits.set(true);
-      for (const names of lists) {
+      return async (...names) => {
         fixture.componentInstance.names.set(names);
         fixture.detectChanges();
         await Promise.resolve();
-        vi.advanceTimersByTime(300);
-      }
-      return () => fixture.destroy();
+      };
     };
 
-    it('should keep the rows still until nothing has left for a moment, then fold them together', async () => {
-      await remove(['Lait', 'Beurre'], ['Beurre']);
+    it('should keep the rows still until nothing is touched for a moment, then fold them together', async () => {
+      const keep = await open();
+      tap();
+      await keep('Lait', 'Beurre');
+      wait(1900);
+      tap();
+      await keep('Beurre');
 
-      expect(running()).toEqual([false, false]);
-      vi.advanceTimersByTime(149);
-      expect(running()).toEqual([false, false]);
-      vi.advanceTimersByTime(1);
-      expect(running()).toEqual([true, true]);
+      wait(1999);
+      expect(states()).toEqual(['paused', 'paused']);
+      wait(1);
+      expect(states()).toEqual(['running', 'running']);
     });
 
-    it.each(['pointerup', 'pointercancel'])('should stand still under a finger until %s', async (type) => {
-      await remove(['Lait', 'Beurre']);
-      vi.advanceTimersByTime(150);
-      expect(running()).toEqual([true]);
+    it('should fold at once when nothing was touched', async () => {
+      const keep = await open();
+      await keep('Lait', 'Beurre');
+
+      expect(states()).toEqual(['running']);
+    });
+
+    it.each(['pointerup', 'pointercancel'])('should stop under a finger and go on after %s', async (type) => {
+      const keep = await open();
+      await keep('Lait', 'Beurre');
+      played[0]!.animation.currentTime = 80;
 
       point('pointerdown');
-      vi.advanceTimersByTime(2000);
-      expect(running()).toEqual([false]);
-
+      wait(5000);
+      expect(states()).toEqual(['paused']);
       point(type);
-      vi.advanceTimersByTime(449);
-      expect(running()).toEqual([false]);
-      vi.advanceTimersByTime(1);
-      expect(running()).toEqual([true]);
+      expect(states()).toEqual(['running']);
     });
 
-    it('should wait for the finger when an element leaves under it', async () => {
-      const { fixture } = await render(Host);
-      fixture.componentInstance.waits.set(true);
-      point('pointerdown');
-      fixture.componentInstance.names.set(['Lait', 'Beurre']);
-      fixture.detectChanges();
-      await Promise.resolve();
-      vi.advanceTimersByTime(2000);
-
-      expect(running()).toEqual([false]);
-      point('pointerup');
-      vi.advanceTimersByTime(450);
-      expect(running()).toEqual([true]);
-    });
-
-    it('should let go of what has folded, and of the page once destroyed', async () => {
-      const destroy = await remove(['Lait', 'Beurre']);
-      vi.advanceTimersByTime(150);
+    it('should let go of what has folded', async () => {
+      const keep = await open();
+      await keep('Lait', 'Beurre');
       played[0]!.finish();
       await vi.waitFor(() => expect(texts()).toEqual(['Lait', 'Beurre']));
 
       point('pointerdown');
-      expect(running()).toEqual([true]);
-      point('pointerup');
-      destroy();
-      expect(vi.getTimerCount()).toBe(0);
+      expect(states()).toEqual(['running']);
     });
   });
 

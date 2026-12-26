@@ -1,10 +1,11 @@
-import { DestroyRef, Directive, ElementRef, inject, input } from '@angular/core';
+import { DestroyRef, Directive, ElementRef, effect, inject, input } from '@angular/core';
 
 import { playMotion, sendOff } from '@joanroucoux/listo-ui/motion';
 
+import { Stillness } from '@shared/stillness/stillness';
+
 const MOTION = { duration: '--dur-medium', easing: '--ease-move' } as const;
 const CLIP = 'inset(-8px -8px 0)';
-const QUIET = 450;
 
 @Directive({ selector: '[appFold]' })
 export class Fold {
@@ -13,44 +14,20 @@ export class Fold {
   readonly appFoldWaits = input(false);
 
   readonly #closing = new Set<Animation>();
-  #pressed = false;
-  #quiet: ReturnType<typeof setTimeout> | undefined;
+  #stillness = inject(Stillness);
 
   constructor() {
     const host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
     const observer = new MutationObserver((changes) => this.#follow(changes));
     observer.observe(host, { childList: true, subtree: true });
-    const document = host.ownerDocument;
-    const press = (): void => this.#press();
-    const release = (): void => this.#release();
-    document.addEventListener('pointerdown', press);
-    document.addEventListener('pointerup', release);
-    document.addEventListener('pointercancel', release);
-    inject(DestroyRef).onDestroy(() => {
-      observer.disconnect();
-      clearTimeout(this.#quiet);
-      document.removeEventListener('pointerdown', press);
-      document.removeEventListener('pointerup', release);
-      document.removeEventListener('pointercancel', release);
+    inject(DestroyRef).onDestroy(() => observer.disconnect());
+    effect(() => {
+      const pressed = this.#stillness.pressed();
+      const touched = this.#stillness.touched();
+      this.#closing.forEach((animation) =>
+        pressed || (touched && !animation.currentTime) ? animation.pause() : animation.play(),
+      );
     });
-  }
-
-  #press(): void {
-    this.#pressed = true;
-    clearTimeout(this.#quiet);
-    this.#closing.forEach((animation) => animation.pause());
-  }
-
-  #release(): void {
-    if (this.#pressed) {
-      this.#pressed = false;
-      this.#rest();
-    }
-  }
-
-  #rest(): void {
-    clearTimeout(this.#quiet);
-    this.#quiet = setTimeout(() => this.#closing.forEach((animation) => animation.play()), QUIET);
   }
 
   #wait(animation: Animation | undefined): Animation | undefined {
@@ -58,9 +35,8 @@ export class Fold {
       const drop = (): boolean => this.#closing.delete(animation);
       animation.finished.then(drop, drop);
       this.#closing.add(animation);
-      this.#closing.forEach((other) => other.pause());
-      if (!this.#pressed) {
-        this.#rest();
+      if (this.#stillness.touched()) {
+        animation.pause();
       }
     }
     return animation;
