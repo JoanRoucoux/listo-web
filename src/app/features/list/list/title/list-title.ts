@@ -13,10 +13,7 @@ export type ListCount = { total: number; left: number };
   selector: 'app-list-title',
   imports: [HeadingFocus, ListCourseSince, TranslocoPipe, UiCounter],
   templateUrl: './list-title.html',
-  host: {
-    class: 'flex items-center',
-    '[class]': "empty() ? 'flex-col text-center' : 'justify-between gap-3'",
-  },
+  host: { class: 'flex min-h-16 items-center justify-between gap-3' },
 })
 export class ListTitle {
   readonly count = input<ListCount>();

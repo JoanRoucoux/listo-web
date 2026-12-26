@@ -1,6 +1,7 @@
 import { expect, test } from './fixtures/base-test';
 import { member, mockListoApi } from './fixtures/listo-api';
 import { shopping } from './fixtures/listo-list';
+import { slide, slidingRow } from './fixtures/slide';
 
 test.use({ serviceWorkers: 'block', contextOptions: { reducedMotion: 'no-preference' } });
 
@@ -32,10 +33,11 @@ test('keeps the rows where they were while articles are taken in a row', async (
   const api = Object.assign(member(), { list: { ...shopping(), startedAt: undefined, first: true } });
   await mockListoApi(page, api);
   await page.goto('/');
-  const hint = page.getByText(/^Le rond prend l’article/).first();
+  const hint = page.getByText(/^Glissez un article vers la gauche/);
   await expect(hint).toBeVisible();
   const rounds = page.getByRole('button', { name: /^Prendre/ });
   await expect(rounds.nth(2)).toBeInViewport();
+  await page.waitForTimeout(2000);
   const spots = await Promise.all([0, 1, 2].map((index) => rounds.nth(index).boundingBox()));
   const count = await rounds.count();
 
@@ -44,7 +46,7 @@ test('keeps the rows where they were while articles are taken in a row', async (
   for (const spot of spots) {
     const point = { x: spot!.x + spot!.width / 2, y: spot!.y + spot!.height / 2 };
     await finger.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [point] });
-    await page.waitForTimeout(600);
+    await page.waitForTimeout(300);
     await finger.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
   }
   await expect(rounds).toHaveCount(count - 3);
@@ -55,6 +57,23 @@ test('keeps the rows where they were while articles are taken in a row', async (
   await expect(hint).toHaveCount(0);
   await expect(rounds).toHaveCount(count - 3);
   expect(api.list.items.filter(({ takenAt }) => takenAt)).toHaveLength(3);
+});
+
+test('folds a removed row at once, without waiting for the screen to be left alone', async ({ page }) => {
+  await mockListoApi(page, Object.assign(member(), { list: shopping() }));
+  await page.goto('/');
+  await expect(page.getByRole('button', { name: /^Lait/ })).toBeVisible();
+  await slide(page, 'Lait');
+  await page.addStyleTag({ content: SLOW });
+
+  await slidingRow(page, 'Lait')
+    .getByRole('button', { name: /^Retirer/ })
+    .tap();
+
+  await expect(page.locator(leaving)).toHaveCount(1);
+  expect(await page.locator(leaving).evaluate((row) => row.getAnimations().map(({ playState }) => playState))).toEqual([
+    'running',
+  ]);
 });
 
 test('gives the page back as soon as a sheet closes', async ({ page }) => {

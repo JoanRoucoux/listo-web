@@ -56,11 +56,9 @@ describe('ListPage, the courses', () => {
       expect(screen.getByRole('link', { name: 'Mon compte' })).toHaveAttribute('href', '/account');
     });
 
-    it('should explain the round and the name on the first list, with words for a pointer too', async () => {
+    it('should show nothing of the shopping on a first list', async () => {
       await renderPage([MILK], { first: true });
 
-      expect(screen.getByText(/Touchez son nom pour changer sa quantité ou le retirer/)).toBeInTheDocument();
-      expect(screen.getByText(/Cliquez sur son nom pour changer sa quantité ou le retirer/)).toBeInTheDocument();
       expect(screen.queryByRole('button', { name: 'Terminer les courses' })).not.toBeInTheDocument();
       expect(screen.queryByText('Dans le caddie')).not.toBeInTheDocument();
     });
@@ -74,15 +72,18 @@ describe('ListPage, the courses', () => {
     it('should say that a later empty list has nothing', async () => {
       await renderPage([]);
 
-      expect(screen.getByRole('heading', { name: 'Rien à prendre pour l’instant' })).toBeInTheDocument();
-      expect(screen.queryByText(/prend l’article/)).not.toBeInTheDocument();
+      expect(screen.getByRole('heading', { level: 1, name: 'Courses' })).toBeInTheDocument();
+      expect(screen.getByText('Rien à prendre pour l’instant')).toBeInTheDocument();
+      expect(screen.queryByText(/Glissez un article/)).not.toBeInTheDocument();
+      expect(screen.getByRole('link', { name: 'Listes passées' }).closest('.hidden')).toBeNull();
     });
 
     it('should still say who is shopping once nothing is left on the list', async () => {
       await renderPage([], { startedAt: '2026-12-22T09:00:00Z' });
 
-      expect(screen.getByRole('heading', { name: 'Rien à prendre pour l’instant' })).toBeInTheDocument();
+      expect(screen.getByRole('heading', { level: 1, name: 'Courses' })).toBeInTheDocument();
       expect(screen.getByText(/^En course depuis/)).toBeInTheDocument();
+      expect(screen.queryByText('Tout est dans le caddie.')).not.toBeInTheDocument();
     });
   });
 

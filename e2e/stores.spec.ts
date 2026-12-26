@@ -44,7 +44,7 @@ test('adds a store, switches between the two and keeps their lists apart', async
 
   await expect(sheet).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Marché' })).toBeVisible();
-  await expect(page.getByRole('heading', { name: 'Rien à prendre pour l’instant' })).toBeVisible();
+  await expect(page.getByText('Rien à prendre pour l’instant')).toBeVisible();
   await page.getByRole('link', { name: 'Ajouter un article' }).tap();
   await page.getByRole('textbox', { name: 'Ajouter un article' }).fill('beur');
   await page.getByRole('button', { name: 'Mettre Beurre sur la liste' }).tap();

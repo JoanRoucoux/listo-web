@@ -21,14 +21,15 @@ test('starts the first list from a few articles', async ({ page }) => {
   await mockListoApi(page, member());
   await page.goto('/');
 
-  await expect(page.getByRole('heading', { level: 1, name: 'Rien à prendre pour l’instant' })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: 'Courses' })).toBeVisible();
+  await expect(page.getByText('Rien à prendre pour l’instant')).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Pour commencer' })).toBeVisible();
   await checkScreen(page);
 
   await page.getByRole('button', { name: 'Lait', exact: true }).click();
 
-  await expect(page.getByRole('heading', { level: 1, name: 'Courses' })).toBeVisible();
-  await expect(page.getByRole('heading', { name: 'Pour commencer' })).toHaveCount(0);
+  await expect(page.getByText('1 article au total')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Lait', exact: true, pressed: true })).toBeVisible();
   await expect(page.getByRole('button', { name: /^Lait 1 L/ })).toBeVisible();
   await checkScreen(page);
 });
@@ -40,7 +41,7 @@ test('takes, puts back, changes, removes and undoes', async ({ page }) => {
   await page.goto('/');
 
   await expect(page.getByText('4 articles au total')).toBeVisible();
-  await expect(page.getByText(/Touchez son nom pour changer sa quantité/)).toBeVisible();
+  await expect(page.getByText('Glissez un article vers la gauche pour le modifier ou le retirer.')).toBeVisible();
   await expect(page.getByRole('heading', { level: 2 })).toHaveText([
     'Fruits et légumes',
     'Frais',
@@ -84,7 +85,7 @@ test('shows what the other phone did when the app comes back', async ({ page }) 
   await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
 
   await expect(page.getByText('Les courses ont été terminées sur un autre appareil.')).toBeVisible();
-  await expect(page.getByRole('heading', { name: 'Rien à prendre pour l’instant' })).toBeVisible();
+  await expect(page.getByText('Rien à prendre pour l’instant')).toBeVisible();
   await checkScreen(page);
 });
 

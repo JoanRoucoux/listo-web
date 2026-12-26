@@ -14,8 +14,7 @@ const openList = async (page: Page, recipes = member().recipes): Promise<ListoAp
   Object.assign(api, { list: { ...shopping(), first: true }, recipes });
   await mockListoApi(page, api);
   await page.goto('/');
-  await expect(page.getByText(/Cliquez sur son nom/)).toBeVisible();
-  await expect(page.getByText(/Touchez son nom/)).toBeHidden();
+  await expect(page.getByText(/^Glissez un article vers la gauche/)).toBeVisible();
   return api;
 };
 

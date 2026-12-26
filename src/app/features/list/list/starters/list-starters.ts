@@ -1,21 +1,18 @@
 import { Component, computed, inject, linkedSignal, output } from '@angular/core';
-import { RouterLink } from '@angular/router';
 
 import { UiCard } from '@joanroucoux/listo-ui/card';
-import { UiListRow } from '@joanroucoux/listo-ui/list-row';
 import { TranslocoPipe } from '@jsverse/transloco';
 
-import type { Article } from '@core/api-client/listoAPI.schemas';
+import type { Article, ListItem } from '@core/api-client/listoAPI.schemas';
 import { aisleTone } from '@core/catalogue/aisle-tones';
 import { byUses } from '@core/catalogue/article-search';
 import { CatalogueStore } from '@core/catalogue/catalogue-store';
 import { UsualArticles } from '@core/catalogue/usual-articles';
 import { ShoppingListStore } from '@core/shopping-list/shopping-list-store';
 
-import { MENU_PATHS } from '@features/menu/contract/menu-paths';
-
 import { PickPill } from '@shared/pick-pill/pick-pill';
 
+import { SameRowClick } from '../../same-row/same-row-click';
 import { ListUnreachable } from '../../unreachable/list-unreachable';
 
 const SHOWN = 10;
@@ -25,20 +22,20 @@ type Proposal = { article: Article; often: boolean; tone: string };
 
 @Component({
   selector: 'app-list-starters',
-  imports: [ListUnreachable, PickPill, RouterLink, TranslocoPipe, UiCard, UiListRow],
+  imports: [ListUnreachable, PickPill, TranslocoPipe, UiCard],
   providers: [UsualArticles],
   templateUrl: './list-starters.html',
   host: { class: 'block' },
+  hostDirectives: [SameRowClick],
 })
 export class ListStarters {
   #catalogue = inject(CatalogueStore);
   #shoppingList = inject(ShoppingListStore);
   #usual = inject(UsualArticles);
 
-  readonly added = output<void>();
-  readonly recipeAsked = output<void>();
+  readonly takingOff = output<ListItem>();
 
-  protected readonly menuPath = MENU_PATHS.home;
+  protected readonly listed = computed(() => new Set(this.#shoppingList.list()?.items.map((item) => item.articleId)));
   protected readonly failed = this.#catalogue.failed;
 
   readonly #proposed = computed(() => {
@@ -66,8 +63,13 @@ export class ListStarters {
     this.#catalogue.reload();
   }
 
-  protected add(article: Article): void {
-    this.#shoppingList.add({ articleId: article.id, quantity: article.usualQuantity });
-    this.added.emit();
+  protected toggle(article: Article): void {
+    const line = this.#shoppingList.list()?.items.find(({ articleId }) => articleId === article.id);
+    if (!line) {
+      this.#shoppingList.add({ articleId: article.id, quantity: article.usualQuantity });
+      return;
+    }
+    this.takingOff.emit(line);
+    this.#shoppingList.remove(line.id);
   }
 }

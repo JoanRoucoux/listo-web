@@ -56,8 +56,7 @@ import { ListStarters } from './starters/list-starters';
 import { ListTitle } from './title/list-title';
 import { ListTrolley } from './trolley/list-trolley';
 
-const SETTLED_MS = 350;
-const ROWS = 'ui-item-row:not([data-leaving]):not([data-leaving] *)';
+const ROWS = 'ui-swipe-row:not([data-leaving]):not([data-leaving] *)';
 const PARTS = { round: 'button[aria-pressed]', name: 'button:not([aria-pressed])' } as const;
 
 type Part = keyof typeof PARTS;
@@ -150,6 +149,10 @@ export class ListPage {
   });
   protected readonly present = this.#stillness.held(computed(() => (this.shownOffline() ? [] : this.trolley())));
   protected readonly empty = computed(() => this.total() === 0);
+  protected readonly proposing = linkedSignal<{ listId?: string; empty: boolean }, boolean>({
+    source: () => ({ listId: this.list()?.id, empty: this.empty() }),
+    computation: ({ listId, empty }, previous) => empty || (previous?.source.listId === listId && !!previous?.value),
+  });
   protected readonly unreachable = computed(() => this.failure() && !this.offline());
   protected readonly muted = computed(
     () =>
@@ -161,7 +164,6 @@ export class ListPage {
       !!this.addedRecipe(),
   );
   protected readonly freshId = signal<string | undefined>(undefined);
-  protected readonly settling = signal(false);
   protected readonly shopper = computed(
     () => this.trolley().find(({ takenBy }) => takenBy && takenBy.id !== this.member()?.id)?.takenBy?.firstName,
   );
@@ -215,6 +217,25 @@ export class ListPage {
     this.editing.set(item);
   }
 
+  protected editFromRow(item: ListItem): void {
+    this.#releaseFocus();
+    this.edit(item);
+  }
+
+  protected remove(item: ListItem): void {
+    const position = this.#position(item);
+    const listId = this.list()!.id;
+    this.#releaseFocus();
+    this.foldAtOnce(item);
+    this.#shoppingList.remove(item.id);
+    this.#feedback.itemRemoved({ item, listId });
+    this.refocus(position, 'name');
+  }
+
+  protected foldAtOnce({ id }: ListItem): void {
+    this.#element.nativeElement.querySelector(`ui-swipe-row[data-row="${id}"]`)?.setAttribute('data-at-once', '');
+  }
+
   protected closeSheet(): void {
     this.editing.set(undefined);
     this.refocus(this.#editedAt, 'name');
@@ -246,12 +267,6 @@ export class ListPage {
     this.refocus(0);
   }
 
-  protected started(): void {
-    this.settling.set(true);
-    setTimeout(() => this.settling.set(false), SETTLED_MS);
-    this.refocus(0);
-  }
-
   protected refocus(position: number, part: Part = 'round'): void {
     if (this.#destroyRef.destroyed) {
       return;
@@ -261,7 +276,7 @@ export class ListPage {
 
   protected remember({ target }: FocusEvent): void {
     const element = target as Element;
-    const row = element.closest('ui-item-row, [ui-sticker]');
+    const row = element.closest('ui-swipe-row, [ui-sticker]');
     const rows = [...this.#element.nativeElement.querySelectorAll(ROWS)];
     const part: Part = element.matches(PARTS.name) && !element.matches('[ui-sticker]') ? 'name' : 'round';
     this.#held = row ? { element, part, position: Math.max(0, rows.indexOf(row)) } : undefined;
@@ -280,7 +295,12 @@ export class ListPage {
   }
 
   protected removedFromSheet(removal: Removal): void {
+    this.foldAtOnce(removal.item);
     this.#feedback.itemRemoved(removal);
+  }
+
+  #releaseFocus(): void {
+    (this.#element.nativeElement.ownerDocument.activeElement as HTMLElement).blur();
   }
 
   #refocusMoved(element: HTMLElement): void {

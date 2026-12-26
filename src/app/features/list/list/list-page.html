@@ -17,50 +17,48 @@
     }
 
     @if (list(); as current) {
-      <app-list-recipes
-        class="mt-4"
-        [class.hidden]="empty()"
-        [recipes]="recipes()"
-        (opened)="choosingRecipe.set(true)"
-      />
+      <app-list-recipes class="mt-4" [recipes]="recipes()" [week]="proposing()" (opened)="choosingRecipe.set(true)" />
 
       <div appFold="app-list-menu-row" [appFoldWaits]="true">
-        @if (!current.startedAt && waiting().length && !(current.first && empty())) {
+        @if (!current.startedAt && waiting().length && !(current.first && proposing())) {
           <app-list-menu-row class="pt-3" [names]="waiting()" (opened)="shopMeals()" />
         }
       </div>
 
       <app-list-add-bar class="mt-1.5" />
 
-      @if (empty()) {
-        <app-list-starters class="mt-3" (added)="started()" (recipeAsked)="choosingRecipe.set(true)" />
-      } @else {
-        <app-list-sections
-          [allTaken]="left() === 0"
-          [class.pointer-events-none]="settling()"
-          [first]="current.first"
-          [memberId]="member()?.id"
-          [recipes]="current.recipes"
-          [sections]="sections()"
-          [shopping]="!!current.startedAt"
-          (finished)="finishing.set(true)"
-          (opened)="edit($event)"
-          (taken)="take($event)"
-        />
-        @if (current.startedAt) {
-          <app-list-trolley
-            class="mt-8.5"
-            [allTaken]="left() === 0"
-            [freshId]="freshId()"
-            [items]="trolley()"
-            [memberId]="member()?.id"
-            (finished)="finishing.set(true)"
-            (putBack)="putBack($event)"
-          />
-        }
+      @if (proposing()) {
+        <app-list-starters class="mt-2" (takingOff)="foldAtOnce($event)" />
       }
 
-      <app-list-links class="mt-7" [class.hidden]="current.startedAt || (current.first && empty())" />
+      <app-list-sections
+        [allTaken]="!empty() && left() === 0"
+        [class.mt-4]="proposing()"
+        [first]="current.first"
+        [memberId]="member()?.id"
+        [proposing]="proposing()"
+        [recipes]="current.recipes"
+        [sections]="sections()"
+        [shopping]="!!current.startedAt"
+        (edited)="editFromRow($event)"
+        (finished)="finishing.set(true)"
+        (opened)="edit($event)"
+        (removed)="remove($event)"
+        (taken)="take($event)"
+      />
+      @if (current.startedAt && !empty()) {
+        <app-list-trolley
+          class="mt-8.5"
+          [allTaken]="left() === 0"
+          [freshId]="freshId()"
+          [items]="trolley()"
+          [memberId]="member()?.id"
+          (finished)="finishing.set(true)"
+          (putBack)="putBack($event)"
+        />
+      }
+
+      <app-list-links class="mt-7" [class.hidden]="current.startedAt || (current.first && proposing())" />
     }
   </div>
 

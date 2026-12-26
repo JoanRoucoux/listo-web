@@ -7,6 +7,7 @@ import { TranslocoPipe } from '@jsverse/transloco';
 
 import type { ListedRecipe } from '@core/shopping-list/listed-recipes';
 
+import { MENU_PATHS } from '@features/menu/contract/menu-paths';
 import { RECIPES_PATHS } from '@features/recipes/contract/recipes-paths';
 
 @Component({
@@ -17,9 +18,11 @@ import { RECIPES_PATHS } from '@features/recipes/contract/recipes-paths';
 })
 export class ListRecipes {
   readonly recipes = input.required<readonly ListedRecipe[]>();
+  readonly week = input(false);
 
   readonly opened = output<void>();
 
+  protected readonly menuPath = MENU_PATHS.home;
   protected readonly pills = computed(() =>
     this.recipes().map(({ recipeId, name, total, missing }) => ({
       recipeId,

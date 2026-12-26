@@ -7,9 +7,10 @@
   "total": "{{count}} articles au total",
   "empty": "Rien à prendre pour l’instant",
   "addField": "Ajouter un article",
-  "consigne": {
-    "touch": "Le rond prend l’article. Touchez son nom pour changer sa quantité ou le retirer.",
-    "pointer": "Le rond prend l’article. Cliquez sur son nom pour changer sa quantité ou le retirer."
+  "consigne": "Glissez un article vers la gauche pour le modifier ou le retirer.",
+  "row": {
+    "edit": "Modifier",
+    "remove": "Retirer"
   },
   "allTaken": "Tout est dans le caddie.",
   "trolley": {
@@ -22,14 +23,7 @@
   "notebook": "Trophées",
   "finishHint": "Ce qui reste à prendre peut passer sur la prochaine liste.",
   "starters": {
-    "title": "Pour commencer",
-    "touch": "Touchez ceux qu’il vous faut.",
-    "pointer": "Cliquez sur ceux qu’il vous faut.",
-    "learn": "Listo apprend vos habitudes au fil des courses.",
-    "recipe": "Choisir une recette",
-    "recipeHint": "Ses ingrédients vont sur la liste.",
-    "menu": "Prévoir la semaine",
-    "menuHint": "Un repas par soir, puis tout sur la liste d’un coup."
+    "title": "Pour commencer"
   },
   "feedback": {
     "removed": "Retiré de la liste",
@@ -156,6 +150,7 @@
   "recipes": {
     "label": "Recettes sur la liste",
     "add": "Recette",
+    "week": "Prévoir la semaine",
     "note": "Pour : {{names}}",
     "missing": "{{name}} : il manque {{items}}",
     "missingCount": "{{name}} : il manque {{count}} ingrédients"
@@ -199,7 +194,6 @@
     "back": "Retour",
     "offlineRows": "Hors connexion : l’unité, le nom et le rayon se changent quand le réseau revient."
   },
-  "emptyHint": "Ajoutez un premier article.",
   "course": {
     "since": "En course depuis {{time}}",
     "by": "{{name}} est en course depuis {{time}}"

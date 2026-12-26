@@ -73,7 +73,8 @@ export class Fold {
         const { height, paddingBlock, marginBottom } = getComputedStyle(node);
         const gap = parseFloat(getComputedStyle(target as Element).rowGap) || 0;
         const open = { height, paddingBlock, marginBottom, opacity: 1, clipPath: CLIP };
-        return this.#wait(playMotion(node, [open, this.#shut(gap)], MOTION));
+        const played = playMotion(node, [open, this.#shut(gap)], MOTION);
+        return node.matches('[data-at-once]') || node.querySelector('[data-at-once]') ? played : this.#wait(played);
       },
     );
   }

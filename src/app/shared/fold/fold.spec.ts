@@ -12,7 +12,7 @@ import { Fold } from './fold';
     <div appFold="[data-panel]" [appFoldOpens]="opens()" [appFoldWaits]="waits()">
       <ul style="row-gap: 16px">
         @for (name of names(); track name) {
-          <li data-panel>{{ name }}</li>
+          <li data-panel [attr.data-at-once]="name === atOnce() ? '' : undefined">{{ name }}</li>
         }
       </ul>
     </div>
@@ -22,6 +22,7 @@ class Host {
   readonly names = signal(['Lait', 'Pain', 'Beurre']);
   readonly opens = signal(false);
   readonly waits = signal(false);
+  readonly atOnce = signal('');
 }
 
 type Played = {
@@ -136,6 +137,17 @@ describe('Fold', () => {
     await vi.waitFor(() => expect(texts()).toEqual(['Beurre']));
   });
 
+  it('should play nothing for an element whose container left with it', async () => {
+    await render(Host);
+    const list = document.querySelector('ul')!;
+
+    list.children[1]!.remove();
+    list.remove();
+    await Promise.resolve();
+
+    expect(played).toEqual([]);
+  });
+
   describe('while it waits', () => {
     const states = (): string[] => played.map((one) => one.state);
     const point = (type: string): void => {
@@ -194,6 +206,20 @@ describe('Fold', () => {
       wait(5000);
       expect(states()).toEqual(['paused']);
       point(type);
+      expect(states()).toEqual(['running']);
+    });
+
+    it('should fold at once, under a finger, what was removed on purpose', async () => {
+      const { fixture } = await render(Host);
+      fixture.componentInstance.waits.set(true);
+      fixture.componentInstance.atOnce.set('Pain');
+      fixture.detectChanges();
+      tap();
+
+      fixture.componentInstance.names.set(['Lait', 'Beurre']);
+      fixture.detectChanges();
+      await Promise.resolve();
+
       expect(states()).toEqual(['running']);
     });
 
