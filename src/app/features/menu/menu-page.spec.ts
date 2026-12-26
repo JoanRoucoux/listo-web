@@ -334,7 +334,8 @@ describe('MenuPage', () => {
     TestBed.tick();
 
     expect(await screen.findByText('Hors connexion')).toBeInTheDocument();
-    for (const name of [/^Retirer/, /^Un repas/, /^Choisir/, /^Reprendre/]) {
+    expect(screen.queryByRole('button', { name: /^(Retirer|Changer)/ })).not.toBeInTheDocument();
+    for (const name of [/^Un repas/, /^Choisir/, /^Reprendre/]) {
       for (const control of screen.getAllByRole('button', { name })) {
         expect(control).toBeDisabled();
       }

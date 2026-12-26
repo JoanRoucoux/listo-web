@@ -92,7 +92,7 @@ export class WelcomePage {
     if (step === 'store') {
       return this.form.store().invalid();
     }
-    return this.pending() || this.aisles().length === 0;
+    return this.pending();
   });
 
   protected back(): void {

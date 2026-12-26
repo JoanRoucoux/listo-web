@@ -11,8 +11,10 @@
   "cookLabel": "Cuisiner pas à pas : {{name}}, {{when}}",
   "didCook": "J’ai cuisiné",
   "didCookLabel": "J’ai cuisiné {{name}}, {{when}}",
-  "remove": "Retirer {{name}}, {{when}}",
-  "removeLeftovers": "Retirer les restes de « {{name}} », {{when}}",
+  "change": "Changer",
+  "removeAction": "Retirer",
+  "rowName": "{{name}}, {{when}}",
+  "leftoversRow": "les restes de « {{name}} », {{when}}",
   "meals": "Nombre de repas, {{when}}",
   "less": "Un repas de moins, {{when}}",
   "more": "Un repas de plus, {{when}}",
@@ -58,7 +60,9 @@
     "slot": "Ce créneau vient d’être pris. Le menu est à jour.",
     "meal": "Ce repas a été retiré sur un autre appareil.",
     "recipe": "Cette recette a été supprimée sur un autre appareil.",
-    "refused": "Le menu n’a pas pu être changé."
+    "refused": "Le menu n’a pas pu être changé.",
+    "kept": "La recette n’a pas été changée : « {{name}} » reste au menu.",
+    "lost": "La recette n’a pas été changée, et « {{name}} » n’a pas pu être remise au menu."
   },
   "said": {
     "added": "Au menu, {{when}} : {{name}}.",

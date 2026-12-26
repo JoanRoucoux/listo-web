@@ -78,7 +78,7 @@
   @if (signOutFailed()) {
     <ui-alert class="mb-3">{{ 'account.unreachable' | transloco }}</ui-alert>
   }
-  <button type="button" ui-button variant="danger" [block]="true" [disabled]="signingOut()" (click)="signOut()">
+  <button type="button" ui-button variant="danger-text" [block]="true" [disabled]="signingOut()" (click)="signOut()">
     {{ 'account.signOut' | transloco }}
   </button>
 </div>

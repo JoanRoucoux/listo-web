@@ -65,7 +65,7 @@ describe('ListStorePage', () => {
 
   const shown = async (setup?: (next: FakeApi) => void, options?: { previous?: string }): Promise<void> => {
     await renderPage(setup, options);
-    await screen.findByRole('button', { name: 'Retirer Frais de ce magasin' });
+    await screen.findByRole('button', { name: /^Déplacer Frais, position/ });
   };
 
   const two = (next: FakeApi, left = 3): void => {
@@ -92,7 +92,8 @@ describe('ListStorePage', () => {
   };
   const click = async (name: string | RegExp): Promise<void> =>
     userEvent.click(await screen.findByRole('button', { name }));
-  const order = (): (string | null)[] => screen.getAllByRole('listitem').map((row) => row.textContent?.trim() ?? null);
+  const order = (): (string | null)[] =>
+    screen.getAllByRole('listitem').map((row) => row.querySelector('.type-item')!.textContent!.trim());
   const sent = (route = PUT): unknown[] => api.calls.filter((call) => call.route === route).map(({ body }) => body);
   const heading = (): HTMLElement => screen.getByRole('heading', { level: 1 });
 
@@ -139,8 +140,7 @@ describe('ListStorePage', () => {
 
   it('should play the arrival of an aisle that is added, not of one that moves', async () => {
     await shown((next) => void next.hold(PUT));
-    const row = (name: string): HTMLElement =>
-      screen.getByRole('button', { name: `Retirer ${name} de ce magasin` }).closest('li')!;
+    const row = (name: string): HTMLElement => screen.getByRole('button', { name: `Retirer ${name}` }).closest('li')!;
 
     await move('Monter', 'Frais');
     expect(row('Frais')).not.toHaveClass('rise');
@@ -184,12 +184,23 @@ describe('ListStorePage', () => {
 
     await click('Surgelés');
     await vi.waitFor(() => expect(order()).toEqual(['Fruits et légumes', 'Frais', 'Épicerie', 'Surgelés']));
-    await userEvent.click(screen.getByRole('button', { name: 'Retirer Épicerie de ce magasin' }));
-    await userEvent.click(screen.getByRole('button', { name: 'Retirer Fruits et légumes de ce magasin' }));
-    await userEvent.click(screen.getByRole('button', { name: 'Retirer Frais de ce magasin' }));
+    await click('Retirer Épicerie');
+    await click('Retirer Fruits et légumes');
+    await click('Retirer Frais');
 
     await vi.waitFor(() => expect(order()).toEqual(['Surgelés']));
-    expect(screen.getByRole('button', { name: 'Retirer Surgelés de ce magasin' })).toBeDisabled();
+    expect(screen.queryByRole('button', { name: /^Retirer / })).not.toBeInTheDocument();
+  });
+
+  it('should move the focus to the new aisle, then to a neighbour of the one removed', async () => {
+    await shown((next) => void next.hold(PUT));
+    const grip = (name: string): HTMLElement => screen.getByRole('button', { name: new RegExp(`^Déplacer ${name},`) });
+    await click('Surgelés');
+    await vi.waitFor(() => expect(grip('Surgelés')).toHaveFocus());
+    await click('Retirer Frais');
+    await vi.waitFor(() => expect(grip('Épicerie')).toHaveFocus());
+    await click('Retirer Surgelés');
+    await vi.waitFor(() => expect(grip('Épicerie')).toHaveFocus());
   });
 
   it('should hide the other aisles when the store has them all', async () => {
@@ -204,7 +215,7 @@ describe('ListStorePage', () => {
 
     await userEvent.click(await screen.findByRole('button', { name: 'Réessayer' }));
 
-    expect(await screen.findByRole('button', { name: 'Retirer Frais de ce magasin' })).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: /^Déplacer Frais, position/ })).toBeInTheDocument();
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
 

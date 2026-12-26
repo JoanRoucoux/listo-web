@@ -76,8 +76,8 @@
   "aisles": {
     "backToList": "Retour à la liste",
     "title": "Ordre des rayons",
-    "text": "Glissez-les par leur poignée, dans l’ordre de votre parcours. La croix retire un rayon que ce magasin n’a pas.",
-    "drop": "Retirer {{name}} de ce magasin",
+    "text": "Rangez-les par la poignée, dans l’ordre de votre parcours. Glissez vers la gauche un rayon que ce magasin n’a pas.",
+    "drop": "Retirer",
     "up": "Monter {{name}}",
     "down": "Descendre {{name}}",
     "off": "Pas dans ce magasin",

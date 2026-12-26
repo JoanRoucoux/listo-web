@@ -164,17 +164,16 @@ describe('WelcomePage', () => {
     expect(screen.queryByRole('heading', { name: 'Pas dans ce magasin' })).not.toBeInTheDocument();
   });
 
-  it('should need one aisle at least, and count a single one', async () => {
+  it('should keep one aisle at least, and count a single one', async () => {
     await renderPage();
     await toAisles();
     for (const name of ['Fruits et légumes', 'Frais', 'Épicerie', 'Surgelés']) {
-      await userEvent.click(screen.getByRole('button', { name: `Retirer ${name}` }));
+      await click(`Retirer ${name}`);
     }
+
     expect(screen.getByRole('button', { name: /^Continuer/ })).toHaveTextContent('1 rayon');
-
-    await userEvent.click(screen.getByRole('button', { name: 'Retirer Hygiène' }));
-
-    expect(screen.getByRole('button', { name: /^Continuer/ })).toBeDisabled();
+    expect(screen.getByRole('button', { name: /^Continuer/ })).toBeEnabled();
+    expect(screen.queryByRole('button', { name: /^Retirer / })).not.toBeInTheDocument();
   });
 
   it('should create the household once, even on a double tap', async () => {
@@ -326,16 +325,18 @@ describe('WelcomePage', () => {
     await vi.waitFor(() => expect(screen.getByRole('button', { name: 'Monter Surgelés' })).toHaveFocus());
   });
 
-  it('should keep the focus on an aisle that is ticked or unticked', async () => {
+  it('should move the focus to a neighbour of a removed aisle, then to the one added back', async () => {
     await renderPage();
     await toAisles();
-    const box = (): HTMLElement => screen.getByRole('button', { name: 'Retirer Frais' });
+    const grip = (name: string): HTMLElement => screen.getByRole('button', { name: new RegExp(`^Déplacer ${name},`) });
 
-    await userEvent.click(box());
-    await vi.waitFor(() => expect(screen.getByRole('button', { name: 'Frais' })).toHaveFocus());
+    await click('Retirer Frais');
+    await vi.waitFor(() => expect(grip('Épicerie')).toHaveFocus());
+    await click('Retirer Hygiène');
+    await vi.waitFor(() => expect(grip('Surgelés')).toHaveFocus());
     await click('Frais');
 
-    await vi.waitFor(() => expect(box()).toHaveFocus());
+    await vi.waitFor(() => expect(grip('Frais')).toHaveFocus());
   });
 
   it('should move the focus to the heading of each step', async () => {

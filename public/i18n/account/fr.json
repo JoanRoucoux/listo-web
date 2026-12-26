@@ -24,7 +24,7 @@
     "add": "Ajouter une clé d’accès",
     "exists": "Cet appareil a déjà une clé d’accès.",
     "failed": "La clé d’accès n’a pas pu être créée. Réessayez.",
-    "remove": "Supprimer {{name}}"
+    "remove": "Supprimer"
   },
   "code": {
     "label": "Code de secours",
@@ -32,10 +32,10 @@
     "warning": "Notez-le en lieu sûr. L’ancien ne fonctionne plus."
   },
   "delete": {
-    "title": "Supprimer cette clé ?",
-    "text": "{{name}} devra créer une nouvelle clé pour rouvrir Listo.",
-    "confirm": "Supprimer la clé",
-    "keep": "Garder la clé",
+    "title": "Supprimer {{name}} ?",
+    "text": "Sans cette clé, cet appareil devra en créer une nouvelle pour rouvrir Listo.",
+    "confirm": "Supprimer",
+    "keep": "Annuler",
     "close": "Fermer",
     "last": "C’est la dernière clé d’accès, elle reste."
   },

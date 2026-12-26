@@ -2,6 +2,7 @@ import { addVirtualAuthenticator } from './fixtures/authenticator';
 import { expect, test } from './fixtures/base-test';
 import { member, mockListoApi } from './fixtures/listo-api';
 import { checkScreen } from './fixtures/screen';
+import { slideAnd, slidingRow } from './fixtures/slide';
 
 test.use({ serviceWorkers: 'block', contextOptions: { reducedMotion: 'reduce' } });
 
@@ -16,15 +17,18 @@ test('shows the account and manages the passkeys and the recovery code', async (
   await expect(page.getByText('Cet appareil, clé créée le 15 nov.')).toBeVisible();
   await checkScreen(page);
 
-  await page.getByRole('button', { name: 'Supprimer iPad d’Alex' }).click();
-  await expect(page.getByRole('dialog', { name: 'Supprimer cette clé ?' })).toBeVisible();
+  await expect(slidingRow(page, 'iPhone d’Alex')).toHaveCount(0);
+  await slideAnd(page, 'iPad d’Alex', 'Supprimer');
+  await expect(page.getByRole('dialog', { name: /^Supprimer iPad d’Alex\s\?$/ })).toBeVisible();
   await checkScreen(page);
-  await page.getByRole('button', { name: 'Supprimer la clé' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Annuler' }).click();
+  await page.getByRole('button', { name: /^iPad d’Alex/ }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Supprimer', exact: true }).click();
   await expect(page.getByText('iPad d’Alex')).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Ajouter une clé d’accès' })).toBeFocused();
 
   await page.getByRole('button', { name: 'Ajouter une clé d’accès' }).click();
-  await expect(page.getByText('Ordinateur d’Alex')).toBeVisible();
+  await expect(page.getByRole('button', { name: /^Ordinateur d’Alex/ })).toBeVisible();
   await page.getByRole('button', { name: 'Ajouter une clé d’accès' }).click();
   await expect(page.getByRole('alert')).toHaveText('Cet appareil a déjà une clé d’accès.');
   expect(api.passkeys).toHaveLength(2);

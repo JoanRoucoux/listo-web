@@ -61,22 +61,29 @@
             <ui-tag tone="mark">{{ 'menu.today' | transloco }}</ui-tag>
           }
         </div>
-        <div class="mx-1 mt-3" ui-card>
-          @for (view of day.slots; track view.key) {
-            <app-menu-slot
-              [busy]="busy(view)"
-              [class]="$first ? 'block' : 'mt-3 block border-t-2 border-dashed border-(--rule) pt-3'"
-              [failure]="failureOf(view.key)"
-              [offline]="offline()"
-              [past]="past()"
-              [view]="view"
-              (chosen)="picking.set(view)"
-              (cooked)="cook(view)"
-              (removed)="remove(view)"
-              (shortened)="shorten(view)"
-              (stretched)="stretch(view, $event)"
-            />
-          }
+        <div class="mx-1 mt-3" padding="none" ui-card>
+          <div class="overflow-hidden rounded-[inherit]">
+            @for (view of day.slots; track view.key) {
+              <app-menu-slot
+                [busy]="busy(view)"
+                [class]="
+                  $first
+                    ? 'block'
+                    : 'block before:mx-4 before:block before:border-t-2 before:border-dashed before:border-(--rule)'
+                "
+                [failure]="failureOf(view.key)"
+                [former]="formerOf(view.key)"
+                [offline]="offline()"
+                [past]="past()"
+                [view]="view"
+                (chosen)="picking.set(view)"
+                (cooked)="cook(view)"
+                (removed)="remove(view)"
+                (shortened)="shorten(view)"
+                (stretched)="stretch(view, $event)"
+              />
+            }
+          </div>
         </div>
       </section>
     }

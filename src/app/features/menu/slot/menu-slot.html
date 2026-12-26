@@ -1,5 +1,5 @@
 <div
-  class="relative flex flex-col gap-2 outline-offset-4"
+  class="relative -outline-offset-[3px]"
   role="group"
   tabindex="-1"
   [attr.aria-busy]="busy() || null"
@@ -7,65 +7,62 @@
   [attr.data-slot]="view().key"
   [class.opacity-60]="busy()"
 >
-  <h3
-    class="type-label m-0 text-(--muted)"
-    [class]="
-      !view().meal && !past() ? 'pointer-events-none absolute top-0 left-4 flex h-(--control-l) items-center' : ''
-    "
-  >
-    {{ (view().slot === 'noon' ? 'menu.noon' : 'menu.evening') | transloco }}
-  </h3>
-
   @if (view().meal; as meal) {
-    @if (view().offset) {
-      <div
-        class="box-border flex min-h-(--control-l) items-center gap-1 rounded-(--radius-tile) border-2 border-dashed border-(--ink) py-1 pr-1 pl-3"
-      >
-        <span class="flex min-w-0 flex-1 flex-col gap-1">
-          <span class="type-small underline underline-offset-4">{{ 'menu.leftovers' | transloco }}</span>
-          <span class="type-body wrap-anywhere text-(--muted)">{{ view().name }}</span>
-        </span>
-        @if (!past()) {
-          <button
-            icon="close"
-            type="button"
-            ui-icon-button
-            variant="plain"
-            [attr.aria-label]="'menu.removeLeftovers' | transloco: { name: view().name, when: view().when }"
-            [disabled]="offline()"
-            [label]="'menu.removeLeftovers' | transloco: { name: view().name, when: view().when }"
-            (click)="shorten()"
-          ></button>
-        }
-      </div>
-    } @else {
-      <app-menu-meal
-        [busy]="busy()"
-        [offline]="offline()"
-        [past]="past()"
-        [view]="view()"
-        (cooked)="cooked.emit()"
-        (removed)="remove()"
-        (stretched)="stretched.emit($event)"
-      />
+    @for (id of [meal.id]; track id) {
+      <ui-swipe-row [actions]="actions()" [name]="rowName()" (action)="act($event)">
+        <div class="flex flex-col gap-2 p-4">
+          <h3 class="type-label m-0 text-(--muted)">
+            {{ (view().slot === 'noon' ? 'menu.noon' : 'menu.evening') | transloco }}
+          </h3>
+          @if (view().offset) {
+            <div
+              class="box-border flex min-h-(--control-l) flex-col justify-center gap-1 rounded-(--radius-tile) border-2 border-dashed border-(--ink) py-1 pr-1 pl-3"
+            >
+              <span class="type-small underline underline-offset-4">{{ 'menu.leftovers' | transloco }}</span>
+              <span class="type-body wrap-anywhere text-(--muted)">{{ view().name }}</span>
+            </div>
+          } @else {
+            <app-menu-meal
+              [busy]="busy()"
+              [offline]="offline()"
+              [past]="past()"
+              [view]="view()"
+              (cooked)="cooked.emit()"
+              (stretched)="stretched.emit($event)"
+            />
+          }
+          @if (failure()) {
+            <ui-alert>{{ 'menu.failure.' + failure() | transloco: { name: former() } }}</ui-alert>
+          }
+        </div>
+      </ui-swipe-row>
     }
-  } @else if (past()) {
-    <p class="type-small m-0 text-(--muted)">{{ 'menu.nothing' | transloco }}</p>
   } @else {
-    <button
-      class="type-button-s box-border flex min-h-(--control-l) w-full cursor-pointer items-center justify-end gap-2 rounded-(--radius-tile) border-2 border-dashed border-(--ink) bg-transparent px-4 text-(--ink) disabled:cursor-default disabled:opacity-45"
-      data-choose
-      type="button"
-      [attr.aria-label]="'menu.chooseFor' | transloco: { when: view().when }"
-      [disabled]="offline()"
-      (click)="choose()"
-    >
-      <ui-icon name="plus" [size]="18" />
-      {{ 'menu.choose' | transloco }}
-    </button>
-  }
-
-  @if (failure()) {
-    <ui-alert>{{ 'menu.failure.' + failure() | transloco }}</ui-alert>
+    <div class="relative flex flex-col gap-2 p-4">
+      <h3
+        class="type-label m-0 text-(--muted)"
+        [class]="past() ? '' : 'pointer-events-none absolute top-4 left-8 flex h-(--control-l) items-center'"
+      >
+        {{ (view().slot === 'noon' ? 'menu.noon' : 'menu.evening') | transloco }}
+      </h3>
+      @if (past()) {
+        <p class="type-small m-0 text-(--muted)">{{ 'menu.nothing' | transloco }}</p>
+      } @else {
+        <button
+          class="type-button-s box-border flex min-h-(--control-l) w-full cursor-pointer items-center justify-end gap-2 rounded-(--radius-tile) border-2 border-dashed border-(--ink) bg-transparent px-4 text-(--ink) disabled:cursor-default disabled:opacity-45"
+          data-choose
+          type="button"
+          [attr.aria-label]="'menu.chooseFor' | transloco: { when: view().when }"
+          [disabled]="offline()"
+          (click)="choose()"
+        >
+          <ui-icon name="plus" [size]="18" />
+          {{ 'menu.choose' | transloco }}
+        </button>
+      }
+      @if (failure()) {
+        <ui-alert>{{ 'menu.failure.' + failure() | transloco: { name: former() } }}</ui-alert>
+      }
+    </div>
   }
 </div>

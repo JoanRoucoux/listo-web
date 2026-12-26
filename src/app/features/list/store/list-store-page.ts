@@ -16,7 +16,8 @@ import { UiButton } from '@joanroucoux/listo-ui/button';
 import { UiCard } from '@joanroucoux/listo-ui/card';
 import { UiIconButton } from '@joanroucoux/listo-ui/icon-button';
 import { UiSortHandle } from '@joanroucoux/listo-ui/sort-handle';
-import { TranslocoPipe } from '@jsverse/transloco';
+import { type SwipeAction, UiSwipeRow } from '@joanroucoux/listo-ui/swipe-row';
+import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 
 import type { Aisle } from '@core/api-client/listoAPI.schemas';
 import { EVERY_AISLE, aisleName, namedAisle } from '@core/catalogue/aisle-tones';
@@ -25,6 +26,7 @@ import { AislesLater } from '@core/shopping-list/aisles-later';
 
 import { HeadingFocus } from '@shared/heading-focus/heading-focus';
 import { PickPill } from '@shared/pick-pill/pick-pill';
+import { removeAction } from '@shared/row-actions/row-actions';
 
 import { LIST_PATHS } from '../contract/list-paths';
 import { ListUnreachable } from '../unreachable/list-unreachable';
@@ -47,6 +49,7 @@ import { ListRenameStoreDialog } from './rename-dialog/list-rename-store-dialog'
     UiCard,
     UiIconButton,
     UiSortHandle,
+    UiSwipeRow,
   ],
   providers: [ListStoreStore],
   templateUrl: './list-store-page.html',
@@ -58,6 +61,7 @@ export class ListStorePage {
   #element = inject<ElementRef<HTMLElement>>(ElementRef);
   #injector = inject(Injector);
   #aislesLater = inject(AislesLater);
+  #translocoService = inject(TranslocoService);
 
   protected readonly listPath = LIST_PATHS.home;
   protected readonly name = this.#store.name;
@@ -75,6 +79,10 @@ export class ListStorePage {
     const aisles = this.#store.aisles();
     return aisles.length ? EVERY_AISLE.filter((id) => !aisles.includes(id)).map(namedAisle) : [];
   });
+
+  protected readonly actions = computed<readonly SwipeAction[]>(() =>
+    this.rows().length > 1 ? [removeAction(this.#translocoService.translate('list.aisles.drop'))] : [],
+  );
 
   constructor() {
     followSession();
@@ -109,8 +117,10 @@ export class ListStorePage {
   }
 
   protected drop(aisle: Aisle): void {
-    this.#store.order(this.#store.aisles().filter((other) => other !== aisle));
-    this.#focus(this.#store.aisles()[0]!);
+    const at = this.#store.aisles().indexOf(aisle);
+    const next = this.#store.aisles().filter((other) => other !== aisle);
+    this.#store.order(next);
+    this.#focus(next[at] ?? next.at(-1)!);
   }
 
   protected move(aisle: Aisle, by: number): void {
@@ -138,7 +148,8 @@ export class ListStorePage {
 
   #focus(aisle: Aisle): void {
     afterNextRender(
-      () => this.#element.nativeElement.querySelector<HTMLElement>(`[data-control="${aisle}:drop"]`)?.focus(),
+      () =>
+        this.#element.nativeElement.querySelector<HTMLElement>(`[data-row="${aisle}"] ui-sort-handle button`)?.focus(),
       { injector: this.#injector },
     );
   }

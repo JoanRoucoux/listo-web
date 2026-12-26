@@ -20,7 +20,7 @@
   },
   "aisles": {
     "title": "Vos rayons",
-    "text": "Glissez-les par leur poignée, dans l’ordre de votre parcours. La croix retire ceux que votre magasin n’a pas.",
+    "text": "Rangez-les par la poignée, dans l’ordre de votre parcours. Glissez vers la gauche ceux que votre magasin n’a pas.",
     "up": "Monter {{name}}",
     "down": "Descendre {{name}}",
     "position": "{{name}}, position {{position}} sur {{count}}",
@@ -29,7 +29,7 @@
     "addTouch": "Touchez un rayon pour l’ajouter à la fin du parcours.",
     "addPointer": "Cliquez sur un rayon pour l’ajouter à la fin du parcours.",
     "later": "Plus tard",
-    "remove": "Retirer {{name}}"
+    "remove": "Retirer"
   },
   "invite": {
     "title": "Inviter le foyer",

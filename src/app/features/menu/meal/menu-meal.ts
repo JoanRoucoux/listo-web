@@ -11,7 +11,6 @@ import {
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
 
-import { UiIconButton } from '@joanroucoux/listo-ui/icon-button';
 import { UiStepper } from '@joanroucoux/listo-ui/stepper';
 import { UiTag } from '@joanroucoux/listo-ui/tag';
 import { TranslocoPipe } from '@jsverse/transloco';
@@ -25,7 +24,7 @@ import { MenuMealActions } from './actions/menu-meal-actions';
 
 @Component({
   selector: 'app-menu-meal',
-  imports: [MenuMealActions, RouterLink, TranslocoPipe, UiIconButton, UiStepper, UiTag],
+  imports: [MenuMealActions, RouterLink, TranslocoPipe, UiStepper, UiTag],
   templateUrl: './menu-meal.html',
   host: { class: 'flex flex-col gap-2' },
 })
@@ -39,7 +38,6 @@ export class MenuMeal {
   readonly busy = input.required<boolean>();
 
   readonly stretched = output<number>();
-  readonly removed = output<void>();
   readonly cooked = output<void>();
 
   protected readonly meal = computed(() => this.view().meal!);

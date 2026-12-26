@@ -11,27 +11,32 @@
 <div class="mx-1 mt-3" padding="none" ui-card>
   <p class="type-body border-b-2 border-dashed border-(--rule) px-4 py-3">{{ 'account.passkeys.text' | transloco }}</p>
   @for (row of rows(); track row.passkey.id) {
-    <div class="flex items-center pr-2">
+    @if (row.deletable) {
+      <div>
+        <ui-swipe-row [actions]="actions()" [name]="row.passkey.label" (action)="doomed.set(row.passkey)">
+          <button
+            icon="key"
+            type="button"
+            ui-list-row
+            [chevron]="true"
+            [description]="row.key | transloco: row.values"
+            [label]="row.passkey.label"
+            [separator]="!$first"
+            (click)="doomed.set(row.passkey)"
+          >
+            <ng-container />
+          </button>
+        </ui-swipe-row>
+      </div>
+    } @else {
       <div
-        class="min-w-0 flex-1"
         icon="key"
         ui-list-row
         [description]="row.key | transloco: row.values"
         [label]="row.passkey.label"
         [separator]="!$first"
       ></div>
-      @if (row.deletable) {
-        <button
-          icon="trash"
-          type="button"
-          ui-icon-button
-          variant="plain"
-          [attr.aria-label]="'account.passkeys.remove' | transloco: { name: row.passkey.label }"
-          [label]="'account.passkeys.remove' | transloco: { name: row.passkey.label }"
-          (click)="doomed.set(row.passkey)"
-        ></button>
-      }
-    </div>
+    }
   }
   <button
     #addButton
