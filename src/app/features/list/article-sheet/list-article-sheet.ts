@@ -18,15 +18,15 @@ import { FormField, form, maxLength, pattern, required } from '@angular/forms/si
 import { UiAisleTag } from '@joanroucoux/listo-ui/aisle-tag';
 import { UiAlert } from '@joanroucoux/listo-ui/alert';
 import { UiButton } from '@joanroucoux/listo-ui/button';
+import { UiChip } from '@joanroucoux/listo-ui/chip';
 import { UiField } from '@joanroucoux/listo-ui/field';
 import { UiInput } from '@joanroucoux/listo-ui/input';
 import { UiListRow } from '@joanroucoux/listo-ui/list-row';
-import { type SegmentedValue, UiSegmented } from '@joanroucoux/listo-ui/segmented';
 import { UiSheet, UiSheetActions } from '@joanroucoux/listo-ui/sheet';
 import { UiTag } from '@joanroucoux/listo-ui/tag';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 
-import type { Aisle, Article, ArticleChange, ListItem } from '@core/api-client/listoAPI.schemas';
+import type { Aisle, Article, ArticleChange, ListItem, Unit } from '@core/api-client/listoAPI.schemas';
 import { AisleChoice } from '@core/catalogue/aisle-choice/aisle-choice';
 import { aisleName, aisleTone } from '@core/catalogue/aisle-tones';
 import { foldName, tidyName } from '@core/catalogue/article-search';
@@ -44,32 +44,14 @@ import { LOCAL } from '@core/shopping-list/pending-writes';
 
 import type { Removal } from '../feedback/list-feedback-store';
 import { ListQuantityPicker } from '../quantity-picker/list-quantity-picker';
+import { type Draft, articleOfLine, counted, followed } from './list-article-draft';
 import { ListArticleSheetStore } from './list-article-sheet-store';
 
 const MAX_NAME = 60;
 
 export type ArticleSheetView = 'main' | 'unit' | 'name' | 'delete';
 
-type Draft = { name: string; aisle: Aisle };
 type Lost = ArticleChange | 'removal';
-
-const followed = (live: Article, previous: { source: Article; value: Draft } | undefined): Draft => {
-  const typed = (field: keyof Draft): boolean => !!previous && previous.value[field] !== previous.source[field];
-  return {
-    name: typed('name') ? previous!.value.name : live.name,
-    aisle: typed('aisle') ? previous!.value.aisle : live.aisle,
-  };
-};
-
-const articleOfLine = ({ articleId, name, aisle, unit, packWord, quantity }: ListItem): Article => ({
-  id: articleId,
-  name,
-  aisle,
-  unit,
-  packWord,
-  usualQuantity: quantity,
-  uses: 0,
-});
 
 @Component({
   selector: 'app-list-article-sheet',
@@ -81,10 +63,10 @@ const articleOfLine = ({ articleId, name, aisle, unit, packWord, quantity }: Lis
     UiAisleTag,
     UiAlert,
     UiButton,
+    UiChip,
     UiField,
     UiInput,
     UiListRow,
-    UiSegmented,
     UiSheet,
     UiSheetActions,
     UiTag,
@@ -149,11 +131,17 @@ export class ListArticleSheet {
   protected readonly unit = computed(() => this.line()?.unit ?? this.live().unit);
   protected readonly packWord = computed(() => (this.line() ?? this.live()).packWord);
   readonly #quantityBase = computed(() => this.line()?.quantity ?? this.live().usualQuantity);
-  readonly #counted = computed(() => `${this.unit()} ${!!this.line()}`);
-  protected readonly quantity = linkedSignal<string, number>({
-    source: this.#counted,
-    computation: () => untracked(this.#quantityBase),
+  readonly #counting = computed(() => ({ unit: this.unit(), listed: !!this.line() }), {
+    equal: (one, other) => one.unit === other.unit && one.listed === other.listed,
   });
+  readonly #amount = linkedSignal<{ unit: Unit; listed: boolean }, { value: number; picked: boolean }>({
+    source: this.#counting,
+    computation: ({ unit, listed }, previous) =>
+      previous?.value.picked && previous.source.listed === listed && counted(unit) && counted(previous.source.unit)
+        ? previous.value
+        : { value: untracked(this.#quantityBase), picked: false },
+  });
+  protected readonly quantity = computed(() => this.#amount().value);
   protected readonly shownQuantity = computed(() => formatQuantity(this.quantity(), this.unit(), this.packWord()));
 
   protected readonly tone = computed(() => aisleTone(this.live().aisle));
@@ -228,7 +216,7 @@ export class ListArticleSheet {
     effect(() => {
       const lost = this.#lost();
       if (lost && !this.pending() && this.#shows(lost)) {
-        untracked(() => this.#settle(lost));
+        untracked(() => void this.#settle(lost));
       }
     });
   }
@@ -285,8 +273,15 @@ export class ListArticleSheet {
     this.#model.update((draft) => ({ ...draft, aisle: aisle! }));
   }
 
-  protected async pickUnit(value: SegmentedValue | undefined): Promise<void> {
-    const chosen = value as UnitChoice;
+  protected setQuantity(value: number): void {
+    this.#amount.set({ value, picked: true });
+  }
+
+  protected async pickUnit(chosen: UnitChoice): Promise<void> {
+    if (chosen === this.chosenUnit()) {
+      this.back();
+      return;
+    }
     this.picking.set(chosen);
     await this.#write(unitAnswerOf(chosen));
     this.picking.set(undefined);
@@ -358,12 +353,14 @@ export class ListArticleSheet {
     return !this.gone() && Object.entries(lost).every(([field, value]) => live[field as keyof Article] === value);
   }
 
-  #settle(lost: Lost): void {
+  async #settle(lost: Lost): Promise<void> {
     this.#lost.set(undefined);
     if (lost === 'removal') {
       this.#forgotten();
-    } else {
-      this.#store.spread();
+      return;
+    }
+    await this.#store.spread(lost);
+    if (!this.#destroyRef.destroyed) {
       this.#written(this.live());
     }
   }

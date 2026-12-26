@@ -4,7 +4,6 @@ import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 
 import type { Meal, Recipe } from '@core/api-client/listoAPI.schemas';
 import { CatalogueStore } from '@core/catalogue/catalogue-store';
-import { ShoppingListStore } from '@core/shopping-list/shopping-list-store';
 
 import { CupboardSheet } from '../cupboard-sheet';
 import { menuLines, menuPortions, menuRecipes } from './menu-lines';
@@ -13,7 +12,7 @@ import { menuLines, menuPortions, menuRecipes } from './menu-lines';
   selector: 'app-menu-cupboard',
   imports: [CupboardSheet, TranslocoPipe],
   template: `<app-cupboard-sheet
-    [aisles]="aisles()"
+    [byAisle]="true"
     [chips]="chips()"
     [chipsLabel]="'cupboard.menu.recipes' | transloco"
     [lines]="lines()"
@@ -27,7 +26,6 @@ import { menuLines, menuPortions, menuRecipes } from './menu-lines';
 })
 export class MenuCupboard {
   #catalogue = inject(CatalogueStore);
-  #shoppingList = inject(ShoppingListStore);
   #translocoService = inject(TranslocoService);
 
   readonly meals = input.required<readonly Meal[]>();
@@ -37,7 +35,6 @@ export class MenuCupboard {
   readonly closed = output<void>();
 
   readonly #portions = computed(() => menuPortions(this.meals(), this.recipes()));
-  protected readonly aisles = computed(() => this.#shoppingList.store()?.aisles ?? []);
   protected readonly drafts = computed(() => menuRecipes(this.#portions()));
   protected readonly lines = computed(() =>
     menuLines(

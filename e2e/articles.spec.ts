@@ -261,7 +261,7 @@ test('corrects the unit of an article on the list, and the line follows', async 
   await sheet.getByRole('button', { name: /^Unité/ }).tap();
   await expect(sheet).toHaveAccessibleName(/^Ça se compte en quoi/);
   await checkScreen(page);
-  await sheet.getByRole('radio', { name: 'Bouteille' }).tap();
+  await sheet.getByRole('button', { name: 'Bouteille' }).tap();
 
   await expect(sheet).toHaveAccessibleName('Lait');
   await expect(sheet.getByRole('button', { name: 'Enregistrer 1 bouteille' })).toBeVisible();

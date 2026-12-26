@@ -1,5 +1,13 @@
 import { Location } from '@angular/common';
-import { Component, afterNextRender, computed, inject } from '@angular/core';
+import {
+  Component,
+  afterNextRender,
+  afterRenderEffect,
+  computed,
+  inject,
+  linkedSignal,
+  untracked,
+} from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 
 import { UiAlert } from '@joanroucoux/listo-ui/alert';
@@ -86,13 +94,18 @@ export class PastListDetailPage {
     };
   });
 
-  protected readonly aislesOffer = computed(() => {
+  readonly #offer = computed(() => {
     const storeId = this.#store.recap()?.storeId;
     const store = this.#store.stores().find(({ id }) => id === storeId);
     return this.finished && store && this.#aislesLater.store() === storeId
       ? { path: LIST_PATHS.store(store.id), of: ofStore(store.name) }
       : undefined;
   });
+
+  protected readonly aislesOffer = linkedSignal<
+    { path: string; of: string } | undefined,
+    { path: string; of: string } | undefined
+  >({ source: this.#offer, computation: (offer, previous) => offer ?? previous?.value });
 
   protected readonly streak = computed(() => {
     const notebook = this.#store.notebook();
@@ -106,6 +119,11 @@ export class PastListDetailPage {
 
   constructor() {
     followSession();
+    afterRenderEffect(() => {
+      if (this.aislesOffer()) {
+        untracked(() => this.#aislesLater.forget());
+      }
+    });
     if (!this.finished) {
       this.#store.loadNotebook();
     } else {
@@ -123,10 +141,6 @@ export class PastListDetailPage {
     } else {
       void this.#router.navigateByUrl(LIST_PATHS.home, { replaceUrl: true });
     }
-  }
-
-  protected orderAisles(): void {
-    this.#aislesLater.forget();
   }
 
   protected reload(): void {

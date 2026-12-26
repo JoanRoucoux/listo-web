@@ -63,7 +63,7 @@ describe('ListArticleSheet', () => {
     api = listApi(items);
     api.on(ARTICLES, { body: [MILK] });
     setup?.(api);
-    await render(Host, {
+    const view = await render(Host, {
       inputs,
       on: { closed, saved },
       imports: [getTranslocoTestingModule({ langs: { fr: {}, 'list/fr': french } })],
@@ -73,15 +73,18 @@ describe('ListArticleSheet', () => {
         { provide: SessionStore, useValue: sessionStub() },
       ],
     });
+    leave = () => view.fixture.destroy();
     await screen.findByRole('dialog');
     await vi.waitFor(() => expect(TestBed.inject(CatalogueStore).loaded()).toBe(true));
     TestBed.tick();
   };
 
+  let leave = (): void => undefined;
+
   const click = async (name: string | RegExp): Promise<void> =>
     userEvent.click(await screen.findByRole('button', { name }));
   const units = async (): Promise<void> => click(/^Unité/);
-  const pick = async (name: string): Promise<void> => userEvent.click(screen.getByRole('radio', { name }));
+  const pick = async (name: string): Promise<void> => userEvent.click(screen.getByRole('button', { name }));
   const edits = (): unknown[] => api.calls.filter(({ route }) => route === EDIT).map(({ body }) => body);
   const sheet = (name: string): HTMLElement => screen.getByRole('dialog', { name });
 
@@ -128,7 +131,7 @@ describe('ListArticleSheet', () => {
 
     await units();
     expect(sheet('Ça se compte en quoi\u202f?')).toBeInTheDocument();
-    expect(screen.getByRole('radio', { name: 'Au volume' })).toBeChecked();
+    expect(screen.getByRole('button', { name: 'Au volume', pressed: true })).toBeInTheDocument();
     await pick('Au poids');
 
     expect(edits()).toEqual([{ unit: 'weight' }]);
@@ -157,7 +160,6 @@ describe('ListArticleSheet', () => {
     TestBed.tick();
 
     expect(edits()).toEqual([]);
-    await click('Retour');
     expect(sheet('Lait')).toBeInTheDocument();
   });
 
@@ -169,8 +171,10 @@ describe('ListArticleSheet', () => {
 
     expect(await screen.findByRole('alert')).toHaveTextContent('Le changement n’a pas pu être enregistré.');
     expect(sheet('Ça se compte en quoi\u202f?')).toBeInTheDocument();
-    expect(screen.getByRole('radio', { name: 'Au volume' })).toBeChecked();
+    expect(screen.getByRole('button', { name: 'Au volume', pressed: true })).toBeInTheDocument();
     expect(saved).not.toHaveBeenCalled();
+    await click('Retour');
+    expect(sheet('Lait')).toBeInTheDocument();
   });
 
   it('should keep the quantity chosen when someone else changes the line', async () => {
@@ -242,5 +246,71 @@ describe('ListArticleSheet', () => {
     expect(closed).not.toHaveBeenCalled();
     await click('Fermer');
     expect(closed).toHaveBeenCalled();
+  });
+
+  const packed = { ...MILK, unit: 'pack', packWord: 'bouteille', usualQuantity: 1 };
+  const PACKED_LINE = { ...LINE, unit: 'pack', packWord: 'bouteille', quantity: 1 };
+  const list = (revision: number, line: object): { body: object } => ({
+    body: { id: 'l1', revision, first: false, items: [line] },
+  });
+
+  it.each([
+    ['another counted unit', 'À la pièce', { unit: 'piece', packWord: undefined }, 'Enregistrer ×2'],
+    ['a measured unit', 'Au poids', { unit: 'weight', packWord: undefined, quantity: 250 }, 'Enregistrer 250 g'],
+  ])('should keep or drop the quantity picked for %s', async (_, unit, change, button) => {
+    await open({ item: PACKED_LINE as unknown as ListItem }, (next) => next.on(ARTICLES, { body: [packed] }), [
+      PACKED_LINE,
+    ]);
+    await userEvent.click(screen.getByRole('button', { name: 'Plus' }));
+    expect(screen.getByRole('button', { name: 'Enregistrer 2 bouteilles' })).toBeInTheDocument();
+    api.on(EDIT, { body: { ...packed, ...change } });
+    api.on(LIST, list(2, { ...PACKED_LINE, ...change }));
+    api.on(ARTICLES, { body: [{ ...packed, ...change }] });
+
+    await units();
+    await pick(unit);
+
+    expect(await screen.findByRole('button', { name: button })).toBeInTheDocument();
+  });
+
+  it('should stay on the units until the list is read again', async () => {
+    await open({ item: LINE }, (next) => next.on(EDIT, { body: { ...MILK, unit: 'weight' } }));
+    const answer = api.hold(LIST);
+    await units();
+    await pick('Au poids');
+    await vi.waitFor(() => expect(saved).not.toHaveBeenCalled());
+    await new Promise((resolve) => setTimeout(resolve));
+
+    expect(sheet('Ça se compte en quoi\u202f?')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Retour' })).toBeDisabled();
+    answer(list(2, { ...LINE, unit: 'weight', quantity: 250 }));
+
+    expect(await screen.findByRole('button', { name: 'Enregistrer 250 g' })).toBeInTheDocument();
+  });
+
+  it('should go back all the same when the list cannot be read', async () => {
+    await open({ item: LINE }, (next) => next.on(EDIT, { body: { ...MILK, unit: 'weight' } }));
+    api.on(LIST, 'offline');
+
+    await units();
+    await pick('Au poids');
+
+    await vi.waitFor(() => expect(sheet('Lait')).toBeInTheDocument());
+    expect(saved).toHaveBeenCalled();
+  });
+
+  it('should say nothing more once closed while the list is read after a lost answer', async () => {
+    await open({ item: LINE }, (next) => next.on(EDIT, 'offline'));
+    api.on(ARTICLES, { body: [{ ...MILK, unit: 'weight' }] });
+    const answer = api.hold(LIST);
+    await units();
+    await pick('Au poids');
+    await vi.waitFor(() => expect(api.routes().filter((route) => route === LIST).length).toBeGreaterThan(1));
+
+    leave();
+    answer(list(2, LINE));
+    await new Promise((resolve) => setTimeout(resolve));
+
+    expect(saved).not.toHaveBeenCalled();
   });
 });

@@ -281,6 +281,15 @@ describe('ShoppingListStore', () => {
     expect(store.trolley()).toHaveLength(1);
   });
 
+  it('should not wait for a read held back by writes without network', async () => {
+    await ready();
+    api.on(TAKE, 'offline');
+    store.take('i1', true);
+    await vi.waitFor(() => expect(store.offline()).toBe(true));
+
+    await expect(store.readAgain()).resolves.toBeUndefined();
+  });
+
   it('should say that a change was refused and take it back', async () => {
     await ready();
     api.on(CHANGE, { status: 400 });

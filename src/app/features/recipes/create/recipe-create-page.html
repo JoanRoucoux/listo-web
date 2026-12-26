@@ -13,7 +13,7 @@
     appUpdateHold
     [closeLabel]="'recipes.leave.close' | transloco"
     [dismissible]="!sending()"
-    [open]="!question() && !offer() && !adding()"
+    [open]="shown()"
     [title]="phase() === 'ask' ? ('recipes.create.title' | transloco) : form().name"
     (closed)="leave()"
   >
@@ -103,7 +103,9 @@
   <app-recipe-cupboard
     [recipe]="recipe"
     [servings]="servings()"
+    (added)="listed.set(true)"
     (closed)="closeCupboard()"
+    (seen)="leaving.set(true)"
     (servingsChange)="servings.set($event)"
   />
 }

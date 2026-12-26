@@ -48,9 +48,10 @@ import { RECIPES_PATHS } from '@features/recipes/contract/recipes-paths';
 
 import { MENU_PATHS } from './contract/menu-paths';
 import { MenuEveningDialog } from './evening/menu-evening-dialog';
-import { type Loose, looseRecipes, plannedRecipes } from './loose/loose-recipes';
+import { type Loose, looseRecipes } from './loose/loose-recipes';
 import { MenuLoose } from './loose/menu-loose';
 import { type SlotView, freeEvenings, menuDays, stripDays, takenSlots } from './menu-days';
+import { focusFirst } from './menu-focus';
 import { MenuPastDays } from './past/menu-past-days';
 import { MenuPickDialog } from './pick-dialog/menu-pick-dialog';
 import { MenuRedo } from './redo/menu-redo';
@@ -195,17 +196,7 @@ export class MenuPage {
   );
 
   protected readonly loose = computed(() =>
-    this.away() || !this.days()
-      ? []
-      : looseRecipes(this.#menus.unplanned(this.week()), {
-          recipes: this.recipes(),
-          listed: this.#listed(),
-          planned: plannedRecipes(
-            [this.#current(), addDays(this.#current(), 7)].flatMap((week) => this.#menus.meals(week) ?? []),
-            this.today(),
-            (meal) => this.#menus.cooked(meal),
-          ),
-        }),
+    this.away() || !this.days() ? [] : looseRecipes(this.#menus.unplanned(this.week()), this.recipes()),
   );
   protected readonly redo = computed(() => {
     const planned = [...this.#meals(), ...(this.#menus.meals(this.#current()) ?? [])];
@@ -232,6 +223,7 @@ export class MenuPage {
   protected readonly reusing = signal(false);
   protected readonly copying = computed(() => this.#menus.busy('copy'));
   protected readonly said = signal('');
+  protected readonly gone = signal<string | undefined>(undefined);
 
   constructor() {
     followSession();
@@ -244,11 +236,19 @@ export class MenuPage {
         this.reusing.set(false);
         this.sending.set(undefined);
         this.dating.set(undefined);
+        this.gone.set(undefined);
         this.#menus.watch(week);
-        if (week === this.#current()) {
-          this.#menus.read(addDays(week, 7));
-        }
       });
+    });
+    effect(() => {
+      const dating = this.dating();
+      if (dating && this.#recipes.loaded() && !this.#recipes.find(dating.recipeId)) {
+        untracked(() => {
+          this.dating.set(undefined);
+          this.#sayGone();
+          this.#focus('[data-date]', 'h2[tabindex]');
+        });
+      }
     });
   }
 
@@ -276,6 +276,9 @@ export class MenuPage {
   }
 
   protected failureOf(key: string): string | undefined {
+    if (this.gone() === key) {
+      return 'recipe';
+    }
     const failure = this.#menus.failure();
     return failure?.key === key ? failure.reason : undefined;
   }
@@ -363,11 +366,14 @@ export class MenuPage {
   }
 
   async #plan(view: SlotView, recipeId: string): Promise<void> {
-    const { name } = this.#recipes.find(recipeId)!;
+    const recipe = this.#recipes.find(recipeId);
     this.said.set('');
-    const planned = await this.#menus.plan({ recipeId, day: view.day, slot: view.slot, meals: 1 });
-    if (planned) {
-      this.#say('menu.said.added', name, view.when);
+    this.gone.set(undefined);
+    if (!recipe) {
+      this.gone.set(slotKey(view));
+      this.#sayGone();
+    } else if (await this.#menus.plan({ recipeId, day: view.day, slot: view.slot, meals: 1 })) {
+      this.#say('menu.said.added', recipe.name, view.when);
     }
     this.#focus(`[data-slot="${slotKey(view)}"] a`, `[data-slot="${slotKey(view)}"]`);
   }
@@ -376,22 +382,14 @@ export class MenuPage {
     this.said.set(this.#translocoService.translate(key, { name, when }));
   }
 
+  #sayGone(): void {
+    this.said.set(this.#translocoService.translate('menu.failure.recipe'));
+  }
+
   #focus(...selectors: string[]): void {
     if (this.#destroyRef.destroyed) {
       return;
     }
-    afterNextRender(
-      () => {
-        const host = this.#element.nativeElement;
-        const { activeElement, body } = host.ownerDocument;
-        if (activeElement === body) {
-          selectors
-            .map((selector) => host.querySelector<HTMLElement>(selector))
-            .find((element) => element)
-            ?.focus();
-        }
-      },
-      { injector: this.#injector },
-    );
+    afterNextRender(() => focusFirst(this.#element.nativeElement, selectors), { injector: this.#injector });
   }
 }

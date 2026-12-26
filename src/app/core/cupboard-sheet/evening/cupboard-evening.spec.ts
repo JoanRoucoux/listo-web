@@ -33,12 +33,14 @@ const other = (id: string, day: string): Meal => ({ ...meal(id, day, 'evening'),
 
 const answered = (...meals: Meal[]): { body: object } => ({ body: menu(WEEK, ...meals) });
 
+let leave = (): void => undefined;
+
 const open = async (before: (api: FakeApi) => void = () => undefined): Promise<FakeApi> => {
   const api = fakeApi();
   api.on(THIS_WEEK, answered(other('m1', '2026-12-24')));
   api.on(NEXT_WEEK, { body: menu('2026-12-28') });
   before(api);
-  await render(CupboardEvening, {
+  const view = await render(CupboardEvening, {
     imports: [getTranslocoTestingModule({ langs: { fr: {}, 'cupboard/fr': french } })],
     providers: [
       provideHttpClient(),
@@ -47,12 +49,14 @@ const open = async (before: (api: FakeApi) => void = () => undefined): Promise<F
     ],
     inputs: { recipeId: 'curry' },
   });
+  leave = () => view.fixture.destroy();
   TestBed.tick();
   return api;
 };
 
-const evening = (name: string): HTMLElement => screen.getByRole('radio', { name });
-const pick = async (name: string): Promise<void> => userEvent.click(await screen.findByRole('radio', { name }));
+const evening = (name: string): HTMLElement => screen.getByRole('button', { name });
+const pick = async (name: string): Promise<void> => userEvent.click(await screen.findByRole('button', { name }));
+const isChosen = (name: string): void => expect(evening(name)).toHaveAttribute('aria-pressed', 'true');
 const writes = (api: FakeApi): string[] => api.routes().filter((route) => !route.startsWith('GET'));
 
 describe('CupboardEvening', () => {
@@ -66,15 +70,15 @@ describe('CupboardEvening', () => {
   it('offers the free evenings from today to sunday, then no day', async () => {
     await open();
 
-    await screen.findByRole('radiogroup', { name: /Vous la cuisinez quel soir/ });
-    expect(screen.getAllByRole('radio').map((radio) => radio.textContent!.trim())).toEqual([
+    await screen.findByRole('group', { name: /Vous la cuisinez quel soir/ });
+    expect(screen.getAllByRole('button').map((button) => button.textContent!.trim())).toEqual([
       'Mercredi',
       'Vendredi',
       'Samedi',
       'Dimanche',
       'Pas de jour',
     ]);
-    expect(evening('Pas de jour')).toBeChecked();
+    isChosen('Pas de jour');
     expect(screen.getByText('Facultatif. Sans jour, elle vous attend dans le menu.')).toBeInTheDocument();
   });
 
@@ -112,7 +116,7 @@ describe('CupboardEvening', () => {
 
     await pick('Pas de jour');
     await vi.waitFor(() => expect(writes(api)).toContain('DELETE /api/menu/meals/m3'));
-    expect(evening('Pas de jour')).toBeChecked();
+    isChosen('Pas de jour');
   });
 
   it('ends on the last evening picked when several are picked in a row', async () => {
@@ -128,7 +132,7 @@ describe('CupboardEvening', () => {
     answer(answered(planned('m2', '2026-12-25')));
 
     await vi.waitFor(() => expect(writes(api)).toEqual([PLAN, PLAN, 'DELETE /api/menu/meals/m2']));
-    expect(evening('Samedi')).toBeChecked();
+    isChosen('Samedi');
   });
 
   it('keeps asking while the meal is being moved', async () => {
@@ -148,7 +152,7 @@ describe('CupboardEvening', () => {
 
     expect(screen.getByRole('heading', { name: /Vous la cuisinez quel soir/ })).toBeInTheDocument();
     expect(evening('Vendredi')).toBeInTheDocument();
-    expect(evening('Samedi')).toBeChecked();
+    isChosen('Samedi');
     expect(screen.getByText('C’est au menu, samedi soir.')).toBeInTheDocument();
 
     answer({ status: 204 });
@@ -160,7 +164,7 @@ describe('CupboardEvening', () => {
     await pick('Vendredi');
 
     expect(await screen.findByRole('alert')).toHaveTextContent('Ce soir-là est déjà pris.');
-    await vi.waitFor(() => expect(evening('Pas de jour')).toBeChecked());
+    await vi.waitFor(() => isChosen('Pas de jour'));
     expect(TestBed.inject(MenuStore).failure()).toBeUndefined();
   });
 
@@ -181,7 +185,7 @@ describe('CupboardEvening', () => {
     await pick('Samedi');
 
     expect(await screen.findByRole('alert')).toHaveTextContent('Le menu n’a pas pu être changé.');
-    await vi.waitFor(() => expect(evening('Vendredi')).toBeChecked());
+    await vi.waitFor(() => isChosen('Vendredi'));
     expect(writes(api)).toContain('DELETE /api/menu/meals/m3');
   });
 
@@ -192,7 +196,7 @@ describe('CupboardEvening', () => {
     await open((next) => next.on(route, { body: menu(WEEK, planned('m9', day, { slot })) }));
 
     expect(await screen.findByText(said)).toBeInTheDocument();
-    expect(screen.queryByRole('radio')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button')).not.toBeInTheDocument();
   });
 
   it('says the nearest of the meals already planned', async () => {
@@ -213,7 +217,7 @@ describe('CupboardEvening', () => {
     await pick('Pas de jour');
 
     expect(await screen.findByRole('alert')).toHaveTextContent('Le menu n’a pas pu être changé.');
-    await vi.waitFor(() => expect(evening('Vendredi')).toBeChecked());
+    await vi.waitFor(() => isChosen('Vendredi'));
   });
 
   it('asks nothing when no evening is left, or when the menu cannot be read', async () => {
@@ -232,5 +236,84 @@ describe('CupboardEvening', () => {
     await vi.waitFor(() => expect(TestBed.inject(MenuStore).meals(WEEK)).toBeDefined());
 
     expect(screen.queryByRole('heading')).not.toBeInTheDocument();
+  });
+
+  it('moves the meal of sunday night after midnight instead of adding a second one', async () => {
+    vi.setSystemTime(new Date(2026, 11, 27, 23, 50));
+    const api = await open((next) => {
+      next.on(THIS_WEEK, answered(), answered(planned('m2', '2026-12-27')));
+      next.on(PLAN, answered(planned('m2', '2026-12-27')), {
+        body: menu('2026-12-28', planned('m3', '2026-12-29')),
+      });
+      next.on('DELETE /api/menu/meals/m2', { status: 204 });
+    });
+    await pick('Dimanche');
+    await vi.waitFor(() => expect(TestBed.inject(MenuStore).meals(WEEK)).toHaveLength(1));
+
+    vi.setSystemTime(new Date(2026, 11, 28, 0, 10));
+    document.dispatchEvent(new Event('visibilitychange'));
+    TestBed.tick();
+    await pick('Mardi');
+
+    await vi.waitFor(() => expect(writes(api)).toEqual([PLAN, PLAN, 'DELETE /api/menu/meals/m2']));
+    await vi.waitFor(() => isChosen('Mardi'));
+  });
+
+  it('finishes the move under way once closed, and starts no other', async () => {
+    const api = await open((next) => {
+      next.on(
+        PLAN,
+        answered(planned('m2', '2026-12-25')),
+        answered(planned('m2', '2026-12-25'), planned('m3', '2026-12-26')),
+      );
+      next.on('DELETE /api/menu/meals/m2', { status: 204 });
+    });
+    await pick('Vendredi');
+    await vi.waitFor(() => expect(TestBed.inject(MenuStore).meals(WEEK)).toHaveLength(1));
+    const answer = api.hold(PLAN);
+    await pick('Samedi');
+    await pick('Dimanche');
+
+    leave();
+    answer(answered(planned('m2', '2026-12-25'), planned('m3', '2026-12-26')));
+
+    await vi.waitFor(() => expect(writes(api)).toEqual([PLAN, PLAN, 'DELETE /api/menu/meals/m2']));
+    await new Promise((resolve) => setTimeout(resolve));
+    expect(writes(api)).toHaveLength(3);
+  });
+
+  it('leaves the failure to the menu once closed', async () => {
+    const api = await open();
+    const answer = api.hold(PLAN);
+    await pick('Vendredi');
+
+    leave();
+    answer({ status: 409, body: { code: 'slot-taken' } });
+
+    await vi.waitFor(() => expect(TestBed.inject(MenuStore).failure()?.reason).toBe('slot'));
+    await new Promise((resolve) => setTimeout(resolve));
+    expect(TestBed.inject(MenuStore).failure()?.reason).toBe('slot');
+  });
+
+  it('takes back the new evening when the old one stays, even once closed', async () => {
+    const api = await open((next) => {
+      next.on(THIS_WEEK, answered(), answered(planned('m2', '2026-12-25')));
+      next.on(
+        PLAN,
+        answered(planned('m2', '2026-12-25')),
+        answered(planned('m2', '2026-12-25'), planned('m3', '2026-12-26')),
+      );
+      next.on('DELETE /api/menu/meals/m3', { status: 204 });
+    });
+    await pick('Vendredi');
+    await vi.waitFor(() => expect(TestBed.inject(MenuStore).meals(WEEK)).toHaveLength(1));
+    const answer = api.hold('DELETE /api/menu/meals/m2');
+    await pick('Samedi');
+    await vi.waitFor(() => expect(writes(api)).toContain('DELETE /api/menu/meals/m2'));
+
+    leave();
+    answer({ status: 400, body: {} });
+
+    await vi.waitFor(() => expect(writes(api)).toContain('DELETE /api/menu/meals/m3'));
   });
 });

@@ -144,10 +144,6 @@ export class MenuStore {
     void this.#load(week);
   }
 
-  read(week: string): void {
-    void this.#load(week);
-  }
-
   retry(week: string): void {
     if (this.#owner.doubted()) {
       void this.#sessionStore.refresh();

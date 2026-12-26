@@ -325,16 +325,17 @@ describe('PastListDetailPage', () => {
 
     afterEach(() => localStorage.clear());
 
-    it('should lead the device that skipped the aisles to the page of the store, once', async () => {
+    it('should offer it once, forgotten as soon as it shows, and keep it until the page is left', async () => {
       const { router } = await finish('s1', { finished: true });
       const link = await screen.findByRole('link', { name: 'Ranger les rayons de Lidl' });
+      await vi.waitFor(() => expect(localStorage.getItem('listo.aisles-later')).toBeNull());
+      TestBed.tick();
+      expect(offer()).toBeInTheDocument();
       const navigate = vi.spyOn(router, 'navigateByUrl').mockResolvedValue(true);
 
       await userEvent.click(link);
 
       expect(navigate.mock.calls[0]![0].toString()).toBe('/stores/s1');
-      expect(localStorage.getItem('listo.aisles-later')).toBeNull();
-      expect(offer()).not.toBeInTheDocument();
     });
 
     it.each([
@@ -345,6 +346,7 @@ describe('PastListDetailPage', () => {
       await finish(skipped, state);
 
       expect(offer()).not.toBeInTheDocument();
+      expect(localStorage.getItem('listo.aisles-later')).toBe(skipped ?? null);
     });
   });
 });

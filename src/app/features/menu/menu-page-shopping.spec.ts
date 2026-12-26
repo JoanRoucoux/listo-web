@@ -7,7 +7,7 @@ import { recipe } from '@core/recipes/recipe-fixtures';
 
 import { listItem, shoppingList } from '@shared/testing/list-fixtures';
 
-import { CURRY, PLAN, SOUP, WEEK, bodyOf, click, openMenu, read, slot } from './menu-page-harness';
+import { CURRY, NEXT_WEEK, PLAN, SOUP, WEEK, bodyOf, click, openMenu, read, slot } from './menu-page-harness';
 
 const LUNCH = meal('m1', '2026-12-23', 'noon');
 const DINNER = meal('m2', '2026-12-23', 'evening', { recipeId: 'soup', name: 'Soupe' });
@@ -66,7 +66,6 @@ describe('MenuPage and the shopping', () => {
             unplanned: [
               { recipeId: 'quiche', name: 'Quiche', servings: 4, shopping: 'bought' },
               { recipeId: 'gone', name: 'Partie', servings: 4, shopping: 'bought' },
-              { recipeId: 'soup', name: 'Soupe', servings: 4, shopping: 'listed' },
             ],
           },
         }),
@@ -75,7 +74,6 @@ describe('MenuPage and the shopping', () => {
 
     expect(await screen.findByRole('heading', { name: 'Sans jour' })).toBeInTheDocument();
     expect(screen.getByText('Courses faites. Donnez-leur un soir, ou laissez-les là.')).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: /^Soupe$/ })).not.toBeInTheDocument();
     await click('Quiche');
     const sheet = within(await screen.findByRole('dialog', { name: 'Quiche' }));
     expect(sheet.getByRole('heading', { name: /^Vous la cuisinez quel soir/ })).toBeInTheDocument();
@@ -87,6 +85,8 @@ describe('MenuPage and the shopping', () => {
     );
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     await waitFor(() => expect(screen.queryByRole('heading', { name: 'Sans jour' })).not.toBeInTheDocument());
+    expect(api.calls.filter(({ route }) => route === read(WEEK))).toHaveLength(1);
+    expect(api.calls.some(({ route }) => route === read(NEXT_WEEK))).toBe(false);
   });
 
   it('gives the focus back when an evening is not chosen', async () => {
@@ -112,7 +112,7 @@ describe('MenuPage and the shopping', () => {
     await waitFor(() => expect(screen.getByRole('button', { name: /^Soupe.*Courses faites$/ })).toHaveFocus());
   });
 
-  it('counts a recipe of the list on screen as listed, planned or without a day', async () => {
+  it('counts a planned recipe of the list on screen as listed, and takes those without a day from the server', async () => {
     const held = listItem('Riz', { recipeIds: ['curry', 'soup'] });
     const recipes = ['curry', 'soup'].map((recipeId) => ({ recipeId, name: recipeId, servings: 4 }));
     await openMenu({
@@ -128,8 +128,7 @@ describe('MenuPage and the shopping', () => {
     const gone = within(screen.getByRole('group', { name: 'lundi soir' }));
     expect(gone.getByText('Ancienne tarte')).toBeInTheDocument();
     expect(gone.queryByRole('link')).not.toBeInTheDocument();
-    expect(await screen.findByRole('button', { name: /^Soupe$/ })).toBeInTheDocument();
-    expect(screen.getByText('Déjà sur la liste. Donnez-leur un soir, ou laissez-les là.')).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Sans jour' })).not.toBeInTheDocument();
   });
 
   it('tells a day with two meals on the strip', async () => {

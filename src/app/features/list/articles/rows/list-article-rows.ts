@@ -38,7 +38,7 @@ export class ListArticleRows {
         article,
         item,
         listed: quantity !== undefined,
-        quantity: formatQuantity(quantity ?? usualQuantity, unit, packWord),
+        quantity: formatQuantity(quantity ?? usualQuantity, item?.unit ?? unit, item ? item.packWord : packWord),
         range: this.section() === 'match' ? ([before.length, before.length + match.length] as const) : undefined,
         tone: this.section() === 'aisle' ? undefined : aisleTone(article.aisle),
       };

@@ -73,7 +73,10 @@ describe('ListArticlesPage, the usual articles', () => {
   const USUAL = 'GET /api/articles/usual?storeId=s1';
   const usual = (next: FakeApi): void => {
     next.on(USUAL, { body: [CRESS, CREAM] });
-    next.on(ADD, added(2, listItem('i2', { articleId: 'cress', name: 'Cresson', unit: 'pack', quantity: 1 })));
+    next.on(
+      ADD,
+      added(2, listItem('i2', { articleId: 'cress', name: 'Cresson', unit: 'pack', packWord: 'botte', quantity: 1 })),
+    );
   };
 
   it('should offer those that are not on the list, with their usual quantity', async () => {

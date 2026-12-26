@@ -215,4 +215,49 @@ describe('ListPage, choosing a recipe', () => {
 
     expect(await within(sheet).findByRole('button', { name: /^Quiche/ })).toBeInTheDocument();
   });
+
+  it('should close and say so when the recipe being added is removed meanwhile', async () => {
+    await renderPage([MILK], {}, household([], [CHILI, PESTO]));
+    await userEvent.click(within(await choose()).getByRole('button', { name: /^Chili/ }));
+    expect(await screen.findByRole('dialog', { name: 'Chili' })).toBeInTheDocument();
+    harness.api().on(RECIPES, { body: [PESTO] });
+
+    await TestBed.inject(RecipesStore).load();
+    TestBed.tick();
+
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(screen.getByText('Cette recette a été supprimée sur un autre appareil.')).toBeInTheDocument();
+    harness.api().on(RECIPES, { body: [CHILI, PESTO] });
+    await TestBed.inject(RecipesStore).load();
+    TestBed.tick();
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Fermer' }));
+    expect(screen.queryByText('Cette recette a été supprimée sur un autre appareil.')).not.toBeInTheDocument();
+  });
+
+  it('should drop by itself the word of a removed recipe', async () => {
+    await renderPage([MILK], {}, household([], [CHILI, PESTO]));
+    await userEvent.click(within(await choose()).getByRole('button', { name: /^Chili/ }));
+    harness.api().on(RECIPES, { body: [PESTO] });
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+
+    await TestBed.inject(RecipesStore).load();
+    TestBed.tick();
+    await vi.advanceTimersByTimeAsync(20_000);
+
+    expect(screen.queryByText('Cette recette a été supprimée sur un autre appareil.')).not.toBeInTheDocument();
+  });
+
+  it('should show neither a heading nor a message when every recipe is already on the menu', async () => {
+    await renderPage([MILK], {}, household(WEEK, [DAHL, PESTO]));
+    await screen.findByRole('button', { name: /du menu à ajouter/ });
+
+    const sheet = await choose();
+
+    expect(within(sheet).getByRole('heading', { name: 'Déjà au menu de la semaine' })).toBeInTheDocument();
+    expect(within(sheet).queryByRole('heading', { name: 'Une autre recette' })).not.toBeInTheDocument();
+    expect(within(sheet).queryByText('Aucune recette ne correspond.')).not.toBeInTheDocument();
+    await userEvent.type(within(sheet).getByRole('textbox'), 'zzz');
+    expect(within(sheet).getByText('Aucune recette ne correspond.')).toBeInTheDocument();
+  });
 });

@@ -94,14 +94,14 @@ test('asks which list, then which evening, and follows the choice', async ({ pag
   await cupboard.getByRole('button', { name: 'Ajouter 3 articles à la liste' }).click();
 
   const added = sheet(page, 'Sur la liste Marché');
-  await expect(added.getByRole('radio', { name: 'Pas de jour' })).toBeChecked();
-  await added.getByRole('radio', { name: 'Vendredi' }).click();
+  await expect(added.getByRole('button', { name: 'Pas de jour' })).toHaveAttribute('aria-pressed', 'true');
+  await added.getByRole('button', { name: 'Vendredi' }).click();
   await expect(added.getByText('C’est au menu, vendredi soir.')).toBeVisible();
   await expect.poll(() => api.meals.map(({ day, slot }) => `${day} ${slot}`)).toEqual(['2026-12-25 evening']);
   await checkScreen(page);
-  await added.getByRole('radio', { name: 'Samedi' }).click();
+  await added.getByRole('button', { name: 'Samedi' }).click();
   await expect.poll(() => api.meals.map(({ day }) => day)).toEqual(['2026-12-26']);
-  await added.getByRole('radio', { name: 'Pas de jour' }).click();
+  await added.getByRole('button', { name: 'Pas de jour' }).click();
   await expect.poll(() => api.meals).toEqual([]);
   expect(market.list.recipes).toHaveLength(1);
   expect(api.list.recipes ?? []).toEqual([]);

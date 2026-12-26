@@ -6,10 +6,24 @@ import { vi } from 'vitest';
 
 import { meal, menu } from '@core/menu/menu-fixtures';
 import { recipe } from '@core/recipes/recipe-fixtures';
+import { RecipesStore } from '@core/recipes/recipes-store';
 
 import { SAM } from '@shared/testing/list-fixtures';
 
-import { COPY, CURRY, LAST_WEEK, NEXT_WEEK, PLAN, WEEK, WEEKS, click, openMenu, read, slot } from './menu-page-harness';
+import {
+  COPY,
+  CURRY,
+  LAST_WEEK,
+  NEXT_WEEK,
+  PLAN,
+  SOUP,
+  WEEK,
+  WEEKS,
+  click,
+  openMenu,
+  read,
+  slot,
+} from './menu-page-harness';
 
 const LUNCH = meal('m1', '2026-12-23', 'noon');
 const DINNER = meal('m2', '2026-12-23', 'evening', { recipeId: 'soup', name: 'Soupe' });
@@ -189,5 +203,44 @@ describe('MenuPage at its edges', () => {
     expect(screen.queryByRole('region')).not.toBeInTheDocument();
     release({ body: menu(WEEK) });
     expect(await screen.findAllByRole('region')).toHaveLength(7);
+  });
+
+  it('closes the evening sheet and says so when its recipe is removed meanwhile', async () => {
+    const { api } = await openMenu({
+      before: (fake) =>
+        fake.on(read(WEEK), {
+          body: {
+            week: WEEK,
+            meals: [],
+            unplanned: [{ recipeId: 'curry', name: 'Curry', servings: 4, shopping: 'listed' }],
+          },
+        }),
+    });
+    await click(/^Curry/);
+    expect(await screen.findByRole('dialog', { name: 'Curry' })).toBeInTheDocument();
+    api.on('GET /api/recipes', { body: [SOUP] });
+
+    await TestBed.inject(RecipesStore).load();
+    TestBed.tick();
+
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(screen.getByTestId('menu-announcer')).toHaveTextContent(
+      'Cette recette a été supprimée sur un autre appareil.',
+    );
+    expect(api.routes()).not.toContain(PLAN);
+  });
+
+  it('says on the slot, without planning, that the recipe picked is gone', async () => {
+    const { api } = await openMenu();
+    await click('Choisir une recette pour jeudi soir');
+    const curry = await screen.findByRole('button', { name: /^Curry/ });
+    vi.spyOn(TestBed.inject(RecipesStore), 'find').mockReturnValue(undefined);
+
+    await userEvent.click(curry);
+
+    expect((await slot('jeudi soir')).getByRole('alert')).toHaveTextContent(
+      'Cette recette a été supprimée sur un autre appareil.',
+    );
+    expect(api.routes()).not.toContain(PLAN);
   });
 });

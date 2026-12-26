@@ -122,6 +122,21 @@ describe('ListArticlesPage', () => {
     expect(api.routes().filter((route) => route.startsWith('DELETE'))).toEqual([]);
   });
 
+  it('should not add twice on a double press of the keyboard', async () => {
+    const { api } = await shown((next) => void next.hold(ADD));
+    await vi.waitFor(() => expect(TestBed.inject(ShoppingListStore).list()).toBeDefined());
+    TestBed.tick();
+    plus('Crème entière').focus();
+
+    await userEvent.keyboard('{Enter}');
+    TestBed.tick();
+    await userEvent.keyboard('{Enter}');
+    TestBed.tick();
+
+    expect(api.routes().filter((route) => route === ADD)).toHaveLength(1);
+    expect(listed()).toEqual([]);
+  });
+
   describe('with an article on the list', () => {
     const CHANGE = 'PATCH /api/list/items/i1';
     const REMOVE = 'DELETE /api/list/items/i1';

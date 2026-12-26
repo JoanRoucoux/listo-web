@@ -87,7 +87,7 @@
           </button>
         }
       </div>
-    } @else {
+    } @else if (!any() || query()) {
       <ui-empty class="mt-6" [title]="(any() ? 'list.chooser.none' : 'list.chooser.empty') | transloco" />
     }
   }

@@ -20,7 +20,7 @@
         [packWord]="packWord()"
         [unit]="unit()"
         [value]="quantity()"
-        (valueChange)="quantity.set($event)"
+        (valueChange)="setQuantity($event)"
       />
       <div class="mt-6 mb-4 border-t-2 border-dashed border-(--rule)">
         <button
@@ -58,13 +58,21 @@
     @case ('unit') {
       <p class="type-small mt-2 mb-5 text-(--muted)">{{ 'list.article.remembered' | transloco }}</p>
       <div class="mb-4" [attr.inert]="pending() || unwritable() ? '' : null">
-        <ui-segmented
-          layout="pills"
-          [label]="'list.article.unit' | transloco"
-          [options]="unitChoices"
-          [value]="chosenUnit()"
-          (valueChange)="pickUnit($event)"
-        />
+        <div class="flex flex-wrap gap-2" role="group" [attr.aria-label]="'list.article.unit' | transloco">
+          @for (choice of unitChoices; track choice.value) {
+            <button
+              #chip
+              class="min-w-[56px]"
+              type="button"
+              ui-chip
+              [pressed]="choice.value === chosenUnit()"
+              [toggle]="true"
+              (click)="chip.pressed.set(true); pickUnit(choice.value)"
+            >
+              {{ choice.label }}
+            </button>
+          }
+        </div>
       </div>
     }
     @case ('name') {

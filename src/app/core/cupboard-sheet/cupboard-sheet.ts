@@ -21,7 +21,7 @@ import { UiSheet, UiSheetActions } from '@joanroucoux/listo-ui/sheet';
 import { UiStepper } from '@joanroucoux/listo-ui/stepper';
 import { TranslocoPipe } from '@jsverse/transloco';
 
-import type { Aisle, ListRecipeDraft } from '@core/api-client/listoAPI.schemas';
+import type { ListRecipeDraft } from '@core/api-client/listoAPI.schemas';
 import { aisleTone } from '@core/catalogue/aisle-tones';
 import { boughtRange, formatQuantity } from '@core/catalogue/quantity-format';
 import { UpdateHoldDirective } from '@core/pwa/update-hold-directive';
@@ -71,13 +71,14 @@ export class CupboardSheet {
   readonly lines = input.required<readonly CupboardLine[]>();
   readonly recipes = input.required<ListRecipeDraft[]>();
   readonly servings = model<number>();
-  readonly aisles = input<readonly Aisle[]>();
+  readonly byAisle = input(false);
   readonly names = input<ReadonlyMap<string, string>>(new Map());
   readonly chips = input<readonly string[]>([]);
   readonly chipsLabel = input<string>();
   readonly planned = input<string>();
 
   readonly added = output<void>();
+  readonly seen = output<void>();
   readonly closed = output<void>();
 
   protected readonly listPath = LIST_PATHS.home;
@@ -133,19 +134,17 @@ export class CupboardSheet {
   });
 
   protected readonly groups = computed(() => {
-    const aisles = this.aisles();
     const names = this.names();
-    return (
-      aisles &&
-      groupByAisle(
-        this.view().rows.map((row) => ({
-          ...row,
-          aisle: row.line.aisle,
-          from: row.line.needs.flatMap(({ recipeId }) => names.get(recipeId!)!).join(', '),
-        })),
-        aisles,
-      )
-    );
+    return this.byAisle()
+      ? groupByAisle(
+          this.view().rows.map((row) => ({
+            ...row,
+            aisle: row.line.aisle,
+            from: row.line.needs.flatMap(({ recipeId }) => names.get(recipeId!)!).join(', '),
+          })),
+          this.store()?.aisles ?? [],
+        )
+      : undefined;
   });
 
   protected readonly summary = computed(() => {
@@ -202,6 +201,7 @@ export class CupboardSheet {
 
   protected see(): void {
     this.#store.show();
+    this.seen.emit();
     this.closed.emit();
   }
 

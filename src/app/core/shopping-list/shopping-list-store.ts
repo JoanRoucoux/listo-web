@@ -105,6 +105,13 @@ export class ShoppingListStore {
     return this.#lane.load();
   }
 
+  async readAgain(): Promise<void> {
+    const read = this.load();
+    if (await this.#lane.idle()) {
+      await read;
+    }
+  }
+
   listOf(storeId: string | undefined): ShoppingList | undefined {
     const list = storeId ? this.#lists.of(storeId).list() : undefined;
     if (!list) {

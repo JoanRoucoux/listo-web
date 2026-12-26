@@ -166,6 +166,16 @@ export class ListPage {
   constructor() {
     followSession();
 
+    effect(() => {
+      if (this.#adding() && !this.addedRecipe()) {
+        untracked(() => {
+          this.#adding.set(undefined);
+          this.#feedback.recipeRemoved();
+          this.refocus(0);
+        });
+      }
+    });
+
     effect((onCleanup) => {
       if (this.#shopping()) {
         onCleanup(untracked(() => this.#wakeLock.hold()));

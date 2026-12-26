@@ -1,7 +1,7 @@
-import { Component, Injector, afterNextRender, computed, inject, input, signal } from '@angular/core';
+import { Component, DestroyRef, Injector, afterNextRender, computed, inject, input, signal } from '@angular/core';
 
 import { UiAlert } from '@joanroucoux/listo-ui/alert';
-import { type SegmentedValue, UiSegmented } from '@joanroucoux/listo-ui/segmented';
+import { UiChip } from '@joanroucoux/listo-ui/chip';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 
 import type { Meal } from '@core/api-client/listoAPI.schemas';
@@ -16,7 +16,7 @@ const capitalised = (word: string): string => word.charAt(0).toLocaleUpperCase('
 
 @Component({
   selector: 'app-cupboard-evening',
-  imports: [TranslocoPipe, UiAlert, UiSegmented],
+  imports: [TranslocoPipe, UiAlert, UiChip],
   templateUrl: './cupboard-evening.html',
 })
 export class CupboardEvening {
@@ -24,18 +24,22 @@ export class CupboardEvening {
   #today = inject(Today);
   #translocoService = inject(TranslocoService);
   #injector = inject(Injector);
+  #destroyRef = inject(DestroyRef);
 
   readonly recipeId = input.required<string>();
 
   readonly #week = computed(() => mondayOf(this.#today.day()));
-  readonly #planned = signal<string | undefined>(undefined);
+  readonly #planned = signal<Pick<Meal, 'id' | 'day'> | undefined>(undefined);
   readonly #asked = signal<ReadonlySet<string>>(new Set());
   protected readonly chosen = signal(NO_DAY);
   protected readonly failure = signal<string | undefined>(undefined);
   #sending = false;
 
   readonly #meals = computed(() => this.#menu.meals(this.#week()));
-  readonly #mine = computed(() => this.#meals()?.find(({ id }) => id === this.#planned()));
+  readonly #mine = computed(() => {
+    const planned = this.#planned();
+    return planned && this.#menu.meals(mondayOf(planned.day))?.find(({ id }) => id === planned.id);
+  });
 
   protected readonly already = computed(() => {
     const today = this.#today.day();
@@ -85,15 +89,19 @@ export class CupboardEvening {
     });
   }
 
-  protected async choose(value: SegmentedValue | undefined): Promise<void> {
-    this.chosen.set(value as string);
+  protected async choose(value: string): Promise<void> {
+    this.chosen.set(value);
     this.failure.set(undefined);
     if (this.#sending) {
       return;
     }
     this.#sending = true;
     while (this.chosen() !== (this.#mine()?.day ?? NO_DAY)) {
-      if (!(await this.#move(this.chosen()))) {
+      const moved = await this.#move(this.chosen());
+      if (this.#destroyRef.destroyed) {
+        return;
+      }
+      if (!moved) {
         await this.#back();
         break;
       }
@@ -110,7 +118,9 @@ export class CupboardEvening {
       if (!(await this.#menu.plan({ recipeId, day, slot: 'evening', meals: 1 }))) {
         return false;
       }
-      after = this.#meals()!.find((meal) => meal.recipeId === recipeId && meal.day === day && meal.slot === 'evening');
+      after = this.#menu
+        .meals(mondayOf(day))!
+        .find((meal) => meal.recipeId === recipeId && meal.day === day && meal.slot === 'evening');
     }
     if (before && !(await this.#menu.remove(before))) {
       this.#said();
@@ -119,7 +129,7 @@ export class CupboardEvening {
       }
       return false;
     }
-    this.#planned.set(after?.id);
+    this.#planned.set(after);
     return true;
   }
 
@@ -134,6 +144,9 @@ export class CupboardEvening {
   }
 
   #said(): void {
+    if (this.#destroyRef.destroyed) {
+      return;
+    }
     const reason = this.#menu.failure()?.reason;
     if (reason) {
       this.failure.set(SAID.includes(reason) ? reason : 'refused');

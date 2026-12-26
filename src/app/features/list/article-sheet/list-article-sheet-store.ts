@@ -60,14 +60,19 @@ export class ListArticleSheetStore {
       const sentFrom = this.find(articleId);
       const article = await firstValueFrom(this.#catalogueService.editArticle(articleId, change, REQUEST));
       this.#catalogue.put(article, sentFrom);
-      this.spread();
+      await this.spread(change);
       return article;
     });
   }
 
-  spread(): void {
-    void this.#shoppingList.load();
+  async spread(change: ArticleChange): Promise<void> {
     void this.#recipes.load();
+    const read = this.#shoppingList.readAgain();
+    if (change.unit) {
+      this.pending.set(true);
+      await read;
+      this.pending.set(false);
+    }
   }
 
   async remove(articleId: string): Promise<boolean> {

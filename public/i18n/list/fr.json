@@ -98,7 +98,6 @@
     "text": "Chaque magasin a sa propre liste, partagée avec le foyer.",
     "empty": "Liste vide",
     "left": "{{count}} à prendre",
-    "settings": "Réglages",
     "settingsOf": "Réglages {{of}}",
     "add": "Ajouter un magasin",
     "new": "Nouveau magasin"

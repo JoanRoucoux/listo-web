@@ -20,6 +20,15 @@
     (closed)="dismiss('Forgotten')"
     (expired)="store.dismissForgotten()"
   />
+} @else if (store.recipeGone(); as gone) {
+  <ui-toast
+    [appExpiringToast]="gone"
+    [closable]="true"
+    [floating]="floating()"
+    [title]="'cupboard.failure.gone' | transloco"
+    (closed)="dismiss('RecipeGone')"
+    (expired)="store.dismissRecipeGone()"
+  />
 } @else if (store.notice(); as notice) {
   <ui-toast
     [closable]="true"

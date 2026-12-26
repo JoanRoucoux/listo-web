@@ -17,6 +17,7 @@ import { recipeLines } from './recipe-lines';
     [title]="recipe().name"
     (added)="added.emit()"
     (closed)="closed.emit()"
+    (seen)="seen.emit()"
     (servingsChange)="servings.set($event!)"
   />`,
   host: { class: 'contents' },
@@ -28,6 +29,7 @@ export class RecipeCupboard {
   readonly servings = model.required<number>();
 
   readonly added = output<void>();
+  readonly seen = output<void>();
   readonly closed = output<void>();
 
   protected readonly lines = computed(() => recipeLines(this.recipe(), this.servings(), this.#catalogue.articles()));

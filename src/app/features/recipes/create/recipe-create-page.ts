@@ -123,6 +123,9 @@ export class RecipeCreatePage implements Leavable {
     steps: stepCount(this.form().steps.length),
   }));
   protected readonly adding = signal(false);
+  protected readonly listed = signal(false);
+  protected readonly leaving = signal(false);
+  protected readonly shown = computed(() => !this.question() && !this.offer() && !this.adding() && !this.leaving());
   protected readonly added = computed(() => this.#recipes.find(this.#recipeId()));
   protected readonly servings = linkedSignal(() => this.added()!.servings);
   protected readonly wayOut = computed(() => this.phase() === 'ask' && this.mode() === 'link' && !!this.failure());
@@ -144,6 +147,9 @@ export class RecipeCreatePage implements Leavable {
           run: () => this.edit(this.form()),
         },
       ];
+    }
+    if (phase === 'added' && this.listed()) {
+      return [{ label: 'recipes.create.see', variant: 'primary', run: () => this.see() }];
     }
     if (phase === 'added') {
       return [
@@ -188,6 +194,11 @@ export class RecipeCreatePage implements Leavable {
       const phase = this.phase();
       if (phase === 'preview' || phase === 'added') {
         untracked(() => this.#focus('[role="dialog"]'));
+      }
+    });
+    effect(() => {
+      if (this.adding() && !this.added()) {
+        untracked(() => this.closeCupboard());
       }
     });
   }
