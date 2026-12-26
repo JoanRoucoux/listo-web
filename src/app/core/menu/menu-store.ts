@@ -4,7 +4,13 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 
 import { filter, firstValueFrom } from 'rxjs';
 
-import { ErrorCode, type Meal, type MealDraft, type Menu } from '@core/api-client/listoAPI.schemas';
+import {
+  ErrorCode,
+  type Meal,
+  type MealDraft,
+  type Menu,
+  type UnplannedRecipe,
+} from '@core/api-client/listoAPI.schemas';
 import { MenuService } from '@core/api-client/menu/menu.service';
 import { problemCode } from '@core/api-problem/problem-code';
 import { UpdateHold } from '@core/pwa/update-hold';
@@ -23,7 +29,9 @@ export type MenuFailure = 'offline' | 'unreachable' | 'slot' | 'meal' | 'recipe'
 
 export type MealPlanning = Omit<MealDraft, 'mutationId'>;
 
-type Menus = Readonly<Record<string, readonly Meal[]>>;
+type Week = { meals: readonly Meal[]; unplanned: readonly UnplannedRecipe[] };
+
+type Menus = Readonly<Record<string, Week>>;
 
 type Stretch = {
   timer: ReturnType<typeof setTimeout> | undefined;
@@ -103,7 +111,11 @@ export class MenuStore {
   }
 
   meals(week: string): readonly Meal[] | undefined {
-    return this.#menus()[week];
+    return this.#menus()[week]?.meals;
+  }
+
+  unplanned(week: string): readonly UnplannedRecipe[] {
+    return this.#menus()[week]?.unplanned ?? [];
   }
 
   failed(week: string): boolean {
@@ -179,24 +191,25 @@ export class MenuStore {
     const failure = await this.#write([key], week, async () => {
       await firstValueFrom(this.#menuService.removeMeal(meal.id, REQUEST));
       this.#attempts.delete(contentKey(meal));
-      return { week, meals: this.#menus()[week]!.filter(({ id }) => id !== meal.id) };
+      const { meals, unplanned } = this.#menus()[week]!;
+      return { week, meals: meals.filter(({ id }) => id !== meal.id), unplanned: [...unplanned] };
     });
     return !failure;
   }
 
   async copy(from: string, to: string): Promise<number | MenuFailure> {
-    const before = this.#menus()[to]?.length ?? 0;
+    const before = this.meals(to)?.length ?? 0;
     const failure = await this.#write(['copy'], to, () =>
       firstValueFrom(this.#menuService.copyWeek({ from, to }, REQUEST)),
     );
-    return failure ?? this.#menus()[to]!.length - before;
+    return failure ?? this.meals(to)!.length - before;
   }
 
   async #sendStretch(meal: Meal): Promise<void> {
     const key = slotKey(meal);
     const week = mondayOf(meal.day);
     const count = this.wanted(meal);
-    const current = this.#menus()[week]?.find(({ id }) => id === meal.id);
+    const current = this.meals(week)?.find(({ id }) => id === meal.id);
     let sent = false;
     if (current && current.meals !== count) {
       sent = !(await this.#write([key], week, () =>
@@ -233,7 +246,7 @@ export class MenuStore {
         generation === this.#generation ? send() : Promise.reject(new Error('The session changed'));
       const menu = await this.#updateHold.during(() => this.#inTurn(sendIfStillMine));
       if (generation === this.#generation) {
-        this.#set(menu.week, menu.meals);
+        this.#set(menu);
       }
       return undefined;
     } catch (error) {
@@ -281,9 +294,9 @@ export class MenuStore {
     return this.#inTurn(async () => {
       this.#queued.delete(week);
       try {
-        const { meals } = await firstValueFrom(this.#menuService.getMenu({ week }, REQUEST));
+        const menu = await firstValueFrom(this.#menuService.getMenu({ week }, REQUEST));
         if (generation === this.#generation) {
-          this.#set(week, meals);
+          this.#set({ ...menu, week });
           this.#mark(week, false);
         }
       } catch {
@@ -306,12 +319,12 @@ export class MenuStore {
     });
   }
 
-  #set(week: string, meals: readonly Meal[]): void {
+  #set({ week, meals, unplanned }: Menu): void {
     for (const meal of meals) {
       this.#attempts.delete(contentKey(meal));
     }
     const entries = Object.entries(this.#menus()).filter(([other]) => other !== week);
-    entries.push([week, meals]);
+    entries.push([week, { meals, unplanned }]);
     const current = this.#current();
     const near = this.#shown ? [-7, 0, 7].map((days) => addDays(this.#shown!, days)) : [];
     const held = new Set([current, ...near]);

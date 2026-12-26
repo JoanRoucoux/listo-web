@@ -1,72 +1,16 @@
-<ng-template #about let-row>
-  <span class="flex min-w-0 flex-1 flex-col justify-center gap-1">
-    <app-article-match-name class="wrap-anywhere" [match]="row.match" />
-    @if (section() !== 'aisle' || row.pack) {
-      <span class="flex flex-wrap items-center gap-x-2">
-        @if (section() !== 'aisle') {
-          <ui-aisle-tag variant="dot" [aisle]="row.tone" />
-        }
-        @if (row.pack) {
-          <span class="type-small text-(--muted)">{{ row.pack }}</span>
-        }
-      </span>
-    }
-  </span>
-</ng-template>
-
 @for (row of rows(); track row.article.id) {
-  <ui-swipe-row
-    [actions]="actions"
-    [appSwipeTeacher]="false"
+  <ui-item-row
+    mode="add"
+    [aisle]="row.tone"
     [attr.data-row]="row.key"
-    [class]="$first ? '' : 'border-t-2 border-dashed border-(--rule)'"
+    [checked]="row.listed"
+    [disabled]="row.listed && !row.item"
+    [match]="row.range"
     [name]="row.article.name"
-    (action)="corrected.emit({ key: row.key, article: row.article, removing: $event === 'remove' })"
-  >
-    @if (row.listed) {
-      <div
-        class="box-border flex min-h-(--row) items-center gap-2 py-2 pr-(--row-end,var(--space-3)) pl-4 text-(--ink) select-none"
-      >
-        <ng-container [ngTemplateOutlet]="about" [ngTemplateOutletContext]="{ $implicit: row }" />
-        @if (row.item; as item) {
-          <ui-stepper
-            [decrementIcon]="item.quantity > row.step ? 'minus' : 'trash'"
-            [decrementLabel]="
-              (item.quantity > row.step ? 'list.articles.less' : 'list.articles.takeOff')
-                | transloco: { name: row.article.name }
-            "
-            [format]="row.format"
-            [incrementLabel]="'list.articles.more' | transloco: { name: row.article.name }"
-            [label]="'list.articles.quantity' | transloco: { name: row.article.name }"
-            [max]="most"
-            [min]="item.quantity - row.step"
-            [step]="row.step"
-            [value]="item.quantity"
-            (valueChange)="
-              changed.emit({ key: row.key, article: row.article, item, quantity: $event!, step: row.step })
-            "
-          />
-        } @else {
-          <ui-tag class="slap" size="m" tone="mark" [check]="true"
-            >{{ row.listed }}<span class="sr-only"> {{ 'list.articles.listed' | transloco }}</span></ui-tag
-          >
-        }
-      </div>
-    } @else {
-      <button
-        class="m-0 box-border flex min-h-(--row) w-full cursor-pointer items-center gap-2 border-0 bg-transparent py-2 pr-(--row-end,var(--space-3)) pl-4 text-left text-(--ink) select-none focus-visible:outline-offset-[-3px] active:bg-(--paper-2)"
-        data-add
-        type="button"
-        (click)="added.emit({ key: row.key, article: row.article, quantity: row.step })"
-      >
-        <span class="sr-only">{{ 'list.articles.add' | transloco }}</span>&ngsp;
-        <ng-container [ngTemplateOutlet]="about" [ngTemplateOutletContext]="{ $implicit: row }" />
-        <span
-          class="press grid size-(--control) shrink-0 place-items-center rounded-(--radius-round) text-(--ink) shadow-(--outline)"
-        >
-          <ui-icon name="plus" [size]="22" />
-        </span>
-      </button>
-    }
-  </ui-swipe-row>
+    [openable]="true"
+    [quantity]="row.quantity"
+    [separator]="!$first"
+    (checkedChange)="toggled.emit(row)"
+    (opened)="opened.emit(row)"
+  />
 }

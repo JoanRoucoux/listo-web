@@ -9,14 +9,14 @@
     class="mt-3"
     layout="pills"
     [label]="'list.add.unit' | transloco"
-    [options]="units"
-    [value]="unit()"
+    [options]="choices"
+    [value]="choice()"
     (valueChange)="pickUnit($event)"
   />
   <app-list-quantity-picker
     class="mt-4 gap-4"
-    screen="add"
-    [unit]="unit()"
+    [packWord]="answer().packWord"
+    [unit]="answer().unit"
     [value]="quantity()"
     (valueChange)="quantity.set($event)"
   />
@@ -27,5 +27,5 @@
   </div>
 </div>
 <div class="mt-4">
-  <button icon="chevron-left" type="button" ui-chip (click)="back.emit()">{{ 'list.add.back' | transloco }}</button>
+  <button type="button" ui-button variant="text" (click)="back.emit()">{{ 'list.add.back' | transloco }}</button>
 </div>

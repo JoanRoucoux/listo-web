@@ -19,6 +19,7 @@ export class ListArticlesStore {
   readonly failed = this.#catalogue.failed;
   readonly items = computed(() => this.#shoppingList.list()?.items);
   readonly storeId = this.#shoppingList.storeId;
+  readonly storeName = computed(() => this.#shoppingList.store()?.name);
   readonly aisleOrder = computed(() => this.#shoppingList.store()?.aisles ?? []);
 
   search(query: string): ReturnType<CatalogueStore['search']> {
@@ -37,9 +38,5 @@ export class ListArticlesStore {
 
   add(request: AddRequest): void {
     this.#shoppingList.add(request);
-  }
-
-  change(itemId: string, quantity: number): void {
-    this.#shoppingList.change(itemId, quantity);
   }
 }

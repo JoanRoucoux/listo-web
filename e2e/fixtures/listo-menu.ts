@@ -1,5 +1,6 @@
 import { type Route } from '@playwright/test';
 
+import { type ShoppingList } from './listo-list';
 import { type Recipe } from './listo-recipes';
 
 export type Meal = {
@@ -11,9 +12,19 @@ export type Meal = {
   slot: 'noon' | 'evening';
   meals: number;
   cookedAt?: string;
+  shopping?: Shopping;
 };
 
-export type MenuState = { meals: Meal[]; recipes: Recipe[]; sequence: number };
+type Shopping = 'listed' | 'bought';
+
+export type MenuState = {
+  meals: Meal[];
+  recipes: Recipe[];
+  sequence: number;
+  list: ShoppingList;
+  extra?: { list: ShoppingList }[];
+  bought: Set<string>;
+};
 
 const TODAY = '2026-12-23';
 
@@ -29,8 +40,34 @@ const mealsOf = (state: MenuState, week: string): Meal[] =>
     .filter(({ day }) => mondayOf(day) === week)
     .sort((one, other) => `${one.day}${other.slot}`.localeCompare(`${other.day}${one.slot}`));
 
-const menuOf = (state: MenuState, route: Route, week: string): Promise<void> =>
-  route.fulfill({ json: { week, meals: mealsOf(state, week) } });
+const shoppingOf = (state: MenuState, recipeId: string): Shopping | undefined => {
+  const lists = [state.list, ...(state.extra ?? []).map(({ list }) => list)];
+  if (lists.some(({ items }) => items.some(({ recipeIds }) => recipeIds?.includes(recipeId)))) {
+    return 'listed';
+  }
+  return state.bought.has(recipeId) ? 'bought' : undefined;
+};
+
+const unplannedOf = (state: MenuState, week: string): object[] => {
+  if (week !== mondayOf(TODAY)) {
+    return [];
+  }
+  return state.recipes
+    .filter(({ id }) => !state.meals.some((meal) => meal.recipeId === id && !meal.cookedAt && meal.day >= TODAY))
+    .flatMap(({ id, name, servings }) => {
+      const shopping = shoppingOf(state, id);
+      return shopping ? [{ recipeId: id, name, servings, shopping }] : [];
+    })
+    .sort((one, other) => one.name.localeCompare(other.name, 'fr'));
+};
+
+const menuOf = (state: MenuState, route: Route, week: string): Promise<void> => {
+  const meals = mealsOf(state, week).map((meal) => ({
+    ...meal,
+    shopping: meal.cookedAt ? undefined : shoppingOf(state, meal.recipeId),
+  }));
+  return route.fulfill({ json: { week, meals, unplanned: unplannedOf(state, week) } });
+};
 
 export const planned = (
   state: MenuState,

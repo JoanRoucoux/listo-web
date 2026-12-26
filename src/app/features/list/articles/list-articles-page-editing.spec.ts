@@ -19,7 +19,10 @@ import {
   UNREACHABLE,
   click,
   correct,
-  plus,
+  edited,
+  line,
+  open as openSheet,
+  problem,
   reset,
   restore,
   rows,
@@ -31,10 +34,8 @@ const REMOVE = 'DELETE /api/articles/cream';
 const TAKEN = 'Un autre article porte déjà ce nom.';
 const GONE = 'Cet article a été supprimé par un autre membre du foyer.';
 const OFFLINE = 'Hors connexion';
+const MAIN = 'Crème entière';
 const CONFIRM = 'Supprimer «\u202fCrème entière\u202f»\u202f?';
-
-const problem = (status: number, code: string): { status: number; body: object } => ({ status, body: { code } });
-const edited = (overrides: object): { body: object } => ({ body: { ...CREAM, ...overrides } });
 
 describe('ListArticlesPage editing', () => {
   let api: FakeApi;
@@ -44,11 +45,15 @@ describe('ListArticlesPage editing', () => {
     api = next.api;
     return next;
   };
-  const sheet = (name = 'Modifier l’article'): HTMLElement => screen.getByRole('dialog', { name });
+  const sheet = (name = 'Nom et rayon'): HTMLElement => screen.getByRole('dialog', { name });
   const name = (): HTMLInputElement => screen.getByRole('textbox', { name: 'Nom de l’article' });
   const rename = (value: string): boolean => fireEvent.input(name(), { target: { value } });
   const save = (): HTMLElement => within(sheet()).getByRole('button', { name: 'Enregistrer' });
   const sent = (route = EDIT): unknown[] => api.calls.filter((call) => call.route === route).map(({ body }) => body);
+  const saved = async (): Promise<void> =>
+    vi.waitFor(() => expect(screen.queryByRole('textbox', { name: 'Nom de l’article' })).not.toBeInTheDocument());
+  const close = async (): Promise<void> =>
+    userEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Fermer' }));
   const open = async (article = 'Crème entière'): Promise<void> => {
     await rendered();
     await correct(article);
@@ -63,26 +68,29 @@ describe('ListArticlesPage editing', () => {
 
   afterEach(restore);
 
-  it('should open an article with its name and aisle, and nothing to save yet', async () => {
+  it('should open an article with its name and aisle', async () => {
     await open();
 
     expect(name()).toHaveValue('Crème entière');
     expect(name()).toHaveAttribute('maxlength', '60');
     expect(within(sheet()).getByRole('button', { name: 'Frais' })).toHaveAttribute('aria-pressed', 'true');
     expect(within(sheet()).getByText('Le changement vaut aussi pour vos listes et vos recettes.')).toBeInTheDocument();
-    expect(save()).toBeDisabled();
+    expect(save()).toBeEnabled();
   });
 
-  it('should not save an empty name, nor the same one written otherwise', async () => {
+  it('should not save an empty name, and write nothing for the same one written otherwise', async () => {
     await open();
 
     rename('  ');
     TestBed.tick();
     expect(save()).toBeDisabled();
 
-    rename(' crème   entière ');
+    rename(' Crème   entière ');
     TestBed.tick();
-    expect(save()).toBeDisabled();
+    await userEvent.click(save());
+
+    expect(sent()).toEqual([]);
+    expect(sheet(MAIN)).toBeInTheDocument();
   });
 
   it('should say under the field that another article has that name, before sending', async () => {
@@ -106,8 +114,11 @@ describe('ListArticlesPage editing', () => {
 
     expect(sent()).toEqual([{ name: 'Crème liquide' }]);
     await vi.waitFor(() => expect(rows()).toContain('Crème liquide'));
-    expect(screen.getByRole('button', { name: 'Modifier Crème liquide' })).toHaveFocus();
-    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    await saved();
+    expect(sheet('Crème liquide')).toBeInTheDocument();
+    await vi.waitFor(() => expect(screen.getByRole('button', { name: /^Nom et rayon/ })).toHaveFocus());
+    await close();
+    await vi.waitFor(() => expect(line('Crème liquide')).toHaveFocus());
     expect(screen.getByText('Crème liquide est enregistré')).toBeInTheDocument();
     expect(api.routes().filter((route) => route === ARTICLES)).toHaveLength(1);
   });
@@ -123,7 +134,8 @@ describe('ListArticlesPage editing', () => {
     await vi.waitFor(() =>
       expect(rows()).toEqual(['Beurre doux', 'Épinards', 'Farine', 'Œufs', 'Bananes', 'Crème entière', 'Pain']),
     );
-    expect(plus('Crème entière')).toHaveFocus();
+    await close();
+    await vi.waitFor(() => expect(line('Crème entière')).toHaveFocus());
   });
 
   it('should save from the keyboard', async () => {
@@ -137,7 +149,7 @@ describe('ListArticlesPage editing', () => {
     await vi.waitFor(() => expect(sent()).toEqual([{ name: 'Crème' }]));
   });
 
-  it('should save once, and keep the sheet until the answer', async () => {
+  it('should save once, and keep the view until the answer', async () => {
     await open();
     const answer = api.hold(EDIT);
 
@@ -150,7 +162,7 @@ describe('ListArticlesPage editing', () => {
     expect(within(sheet()).queryByRole('button', { name: 'Fermer' })).not.toBeInTheDocument();
     expect(sent()).toHaveLength(1);
     answer(edited({ name: 'Crème' }));
-    await vi.waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    await saved();
   });
 
   it('should say under the field what the server refuses as taken, and keep what was typed', async () => {
@@ -200,7 +212,10 @@ describe('ListArticlesPage editing', () => {
     await vi.waitFor(() => expect(rows()).toEqual(['Beurre doux']));
 
     await userEvent.click(within(sheet()).getByRole('button', { name: 'Fermer' }));
-    await vi.waitFor(() => expect(plus('Beurre doux')).toBeInTheDocument());
+    expect(screen.getByRole('dialog', { name: MAIN })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /^Ajouter .+ à la liste$/ })).toBeDisabled();
+    await close();
+    await vi.waitFor(() => expect(line('Beurre doux')).toBeInTheDocument());
   });
 
   it('should keep what was typed through a refresh, and follow the server in what was not', async () => {
@@ -225,7 +240,7 @@ describe('ListArticlesPage editing', () => {
     const confirm = sheet(CONFIRM);
     expect(confirm).toHaveTextContent('Listo ne le proposera plus, pour tout le foyer.');
     await userEvent.click(within(confirm).getByRole('button', { name: 'Annuler' }));
-    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(sheet(MAIN)).toBeInTheDocument();
     expect(sent(REMOVE)).toEqual([]);
   });
 
@@ -239,7 +254,7 @@ describe('ListArticlesPage editing', () => {
     expect(await screen.findByText('Crème entière ne sera plus proposé')).toBeInTheDocument();
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     expect(rows()).toEqual(['Beurre doux', 'Épinards', 'Farine', 'Œufs', 'Bananes', 'Pain']);
-    await vi.waitFor(() => expect(plus('Épinards')).toHaveFocus());
+    await vi.waitFor(() => expect(line('Épinards')).toHaveFocus());
     expect(screen.queryByRole('button', { name: 'Annuler' })).not.toBeInTheDocument();
   });
 
@@ -251,7 +266,7 @@ describe('ListArticlesPage editing', () => {
     await correct('Crème entière');
     await click('Supprimer l’article');
     await click('Supprimer');
-    await vi.waitFor(() => expect(plus('Beurre doux')).toHaveFocus());
+    await vi.waitFor(() => expect(line('Beurre doux')).toHaveFocus());
 
     await correct('Beurre doux');
     await click('Supprimer l’article');
@@ -286,30 +301,37 @@ describe('ListArticlesPage editing', () => {
     await vi.waitFor(() => expect(rows()).toEqual(['Beurre doux']));
   });
 
-  it('should read without network, and neither save nor remove', async () => {
+  it('should read without network, and close the views that write', async () => {
     await rendered();
     await vi.waitFor(() => expect(TestBed.inject(ShoppingListStore).list()).toBeDefined());
     online(false);
 
-    await correct('Crème entière');
-    rename('Crème');
+    await openSheet('Crème entière');
+
+    expect(screen.getByRole('button', { name: /^Unité/ })).toBeDisabled();
+    expect(screen.getByRole('button', { name: /^Nom et rayon/ })).toBeDisabled();
+    expect(screen.getByText(/^Hors connexion\s: l’unité, le nom et le rayon/)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Ajouter 40 cl à la liste' })).toBeEnabled();
+
+    online(true);
+    await vi.waitFor(() => expect(screen.getByRole('button', { name: /^Unité/ })).toBeEnabled());
+  });
+
+  it('should disable the name view, then the confirmation, when the network goes', async () => {
+    await open();
+    online(false);
 
     expect(within(sheet()).getByText(OFFLINE)).toBeInTheDocument();
     expect(save()).toBeDisabled();
     expect(within(sheet()).getByRole('button', { name: 'Supprimer l’article' })).toBeDisabled();
-
     online(true);
-    await vi.waitFor(() => expect(save()).toBeEnabled());
-  });
-
-  it('should disable the confirmation when the network goes', async () => {
-    await open();
     await click('Supprimer l’article');
-
     online(false);
 
     expect(screen.getByRole('button', { name: 'Supprimer' })).toBeDisabled();
     expect(screen.getByText(OFFLINE)).toBeInTheDocument();
+    await userEvent.click(within(sheet(CONFIRM)).getByRole('button', { name: 'Fermer' }));
+    expect(sheet(MAIN)).toBeInTheDocument();
   });
 
   it('should drop its toast and the removal of a line when leaving', async () => {
@@ -340,14 +362,16 @@ describe('ListArticlesPage editing', () => {
     await vi.waitFor(() => expect(catalogue.articles().map((other) => other.name)).toContain('Crème'));
   });
 
-  it('should hold nothing back from a member whose session is in doubt', async () => {
+  it('should write nothing for a member whose session is in doubt', async () => {
     await rendered();
+    await vi.waitFor(() => expect(TestBed.inject(ShoppingListStore).list()).toBeDefined());
+    TestBed.tick();
     TestBed.inject(DeviceOwner).doubted.set(true);
     TestBed.tick();
 
     await vi.waitFor(() => expect(TestBed.inject(ShoppingListStore).offline()).toBe(true));
-    await correct('Crème entière');
-    expect(save()).toBeDisabled();
+    await openSheet('Crème entière');
+    expect(screen.getByRole('button', { name: /^Nom et rayon/ })).toBeDisabled();
   });
 
   it('should offer every aisle while the stores are unknown', async () => {
@@ -356,16 +380,6 @@ describe('ListArticlesPage editing', () => {
     await correct('Crème entière');
 
     expect(within(sheet()).getAllByRole('button', { pressed: false })).toHaveLength(7);
-  });
-
-  it('should close the confirmation from its cross', async () => {
-    await open();
-    await click('Supprimer l’article');
-
-    await userEvent.click(within(sheet(CONFIRM)).getByRole('button', { name: 'Fermer' }));
-
-    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
-    expect(sent(REMOVE)).toEqual([]);
   });
 
   it('should let its toast go after a while', async () => {

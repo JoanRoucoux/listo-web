@@ -207,7 +207,7 @@ describe('ListPage, finishing and starting', () => {
       await userEvent.click(pill);
 
       expect(body(ADD)).toEqual({ articleId: 's0', quantity: 2, mutationId: expect.any(String) });
-      const row = await screen.findByRole('button', { name: /^Article 0\s*×2$/ });
+      const row = await screen.findByRole('button', { name: 'Prendre Article 0' });
       await vi.waitFor(() => expect(row).toHaveFocus());
       expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Courses');
       expect(screen.queryByRole('heading', { name: 'Pour commencer' })).not.toBeInTheDocument();

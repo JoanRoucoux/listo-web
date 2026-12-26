@@ -7,13 +7,9 @@
   "total": "{{count}} articles au total",
   "empty": "Rien à prendre pour l’instant",
   "addField": "Ajouter un article",
-  "hint": {
-    "touch": "En magasin, touchez un article pour le prendre. Glissez-le vers la gauche, ou gardez le doigt dessus, pour le modifier ou le retirer.",
-    "pointer": "En magasin, cliquez sur un article pour le prendre. Le bouton en bout de ligne permet de le modifier ou de le retirer."
-  },
-  "row": {
-    "edit": "Modifier",
-    "remove": "Retirer"
+  "consigne": {
+    "touch": "Le rond prend l’article. Touchez son nom pour changer sa quantité ou le retirer.",
+    "pointer": "Le rond prend l’article. Cliquez sur son nom pour changer sa quantité ou le retirer."
   },
   "allTaken": "Tout est dans le caddie.",
   "trolley": {
@@ -36,18 +32,12 @@
     "menuHint": "Les repas choisis remplissent la liste."
   },
   "feedback": {
-    "removed": "Vous avez retiré {{name}}",
+    "removed": "Retiré de la liste",
     "undo": "Annuler",
     "gone": "Cet article n’est plus sur la liste.",
     "finished": "Les courses ont été terminées sur un autre appareil.",
     "failed": "Un changement n’a pas pu être enregistré.",
     "closed": "Ce magasin a été supprimé sur un autre appareil."
-  },
-  "edit": {
-    "addedBy": "Ajouté par {{name}}",
-    "addedByYou": "Ajouté par vous",
-    "save": "Enregistrer {{quantity}}",
-    "remove": "Retirer de la liste"
   },
   "quantity": {
     "presets": "Quantités courantes",
@@ -81,26 +71,19 @@
     "field": "Ajouter un article",
     "close": "Fermer",
     "suggestions": "Suggestions",
-    "added": "Ajouté {{quantity}}",
     "create": "Nouvel article « {{name}} »",
-    "unknown": "Pas encore dans votre catalogue",
-    "learn": "Les articles que vous achetez souvent remontent en premier, déjà rangés dans leur rayon.",
+    "unknown": "Pas encore dans vos articles",
     "newArticle": "Nouvel article",
     "whichAisle": "Dans quel rayon ?",
     "remember": "Listo s’en souviendra : vous ne le choisissez qu’une fois.",
     "howCounted": "Ça se compte comment ?",
     "unit": "Unité de comptage",
-    "units": {
-      "piece": "À la pièce",
-      "weight": "Au poids",
-      "volume": "Au volume",
-      "pack": "Au paquet"
-    },
     "confirm": "Ajouter à la liste",
     "back": "Retour aux suggestions",
     "done": "Ajouté au rayon {{aisle}}, et rangé là pour les prochaines fois.",
     "again": "Ajouter un autre article",
-    "usualTitle": "Vos habituels"
+    "usualTitle": "Vos habituels",
+    "added": "Ajouté {{quantity}}"
   },
   "aisles": {
     "backToList": "Retour à la liste",
@@ -168,19 +151,10 @@
     "emptyHint": "Ils arrivent ici la première fois que vous les ajoutez à la liste.",
     "saved": "{{name}} est enregistré",
     "forgotten": "{{name}} ne sera plus proposé",
-    "listed": "sur la liste",
-    "hint": "Glissez un article vers la gauche, ou gardez le doigt dessus, pour le modifier ou le supprimer.",
-    "edit": "Modifier",
-    "remove": "Supprimer",
-    "quantity": "{{name}} sur la liste",
-    "more": "Plus de {{name}}",
-    "less": "Moins de {{name}}",
-    "takeOff": "Retirer {{name}} de la liste",
     "takenOff": "Retiré de la liste",
-    "add": "Ajouter"
+    "hint": "Le rond ajoute l’article. Touchez son nom pour changer sa quantité, son unité ou son rayon."
   },
   "article": {
-    "title": "Modifier l’article",
     "close": "Fermer",
     "clear": "Effacer",
     "name": "Nom de l’article",
@@ -194,7 +168,18 @@
     "removeTitle": "Supprimer « {{name}} » ?",
     "removeText": "Listo ne le proposera plus, pour tout le foyer. Il reste là où il est déjà : sur vos listes et dans vos recettes.",
     "confirm": "Supprimer",
-    "cancel": "Annuler"
+    "cancel": "Annuler",
+    "addedBy": "Ajouté par {{name}}",
+    "addedByYou": "Ajouté par vous",
+    "saveQuantity": "Enregistrer {{quantity}}",
+    "addQuantity": "Ajouter {{quantity}} à la liste",
+    "takeOff": "Retirer de la liste",
+    "unit": "Unité",
+    "nameAndAisle": "Nom et rayon",
+    "unitTitle": "Ça se compte en quoi ?",
+    "remembered": "Listo s’en souviendra, pour tout le foyer.",
+    "back": "Retour",
+    "offlineRows": "Hors connexion : l’unité, le nom et le rayon se changent quand le réseau revient."
   },
   "emptyHint": "Ajoutez un premier article.",
   "course": {

@@ -47,7 +47,7 @@ test('adds a store, switches between the two and keeps their lists apart', async
   await expect(page.getByRole('heading', { name: 'Rien à prendre pour l’instant' })).toBeVisible();
   await page.getByRole('link', { name: 'Ajouter un article' }).tap();
   await page.getByRole('textbox', { name: 'Ajouter un article' }).fill('beur');
-  await page.getByRole('button', { name: 'Ajouter Beurre' }).tap();
+  await page.getByRole('button', { name: 'Mettre Beurre sur la liste' }).tap();
   await expect.poll(() => api.extra[0]!.list.items.map(({ name }) => name)).toEqual(['Beurre']);
   await page.getByRole('link', { name: 'Fermer' }).tap();
   await expect(page.getByRole('button', { name: /^Beurre/ })).toBeVisible();
@@ -74,7 +74,7 @@ test('sends a tick made without network to its own store after a switch', async 
   api.offline = true;
   await context.setOffline(true);
 
-  await page.getByRole('button', { name: /^Lait/ }).tap();
+  await page.getByRole('button', { name: 'Prendre Lait' }).tap();
   await page.getByRole('button', { name: 'Lidl' }).tap();
   await sheetOf(page, 'Vos magasins')
     .getByRole('button', { name: /^Marché/ })

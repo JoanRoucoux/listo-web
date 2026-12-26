@@ -1,0 +1,180 @@
+<ui-sheet
+  #sheet
+  appUpdateHold
+  [closeLabel]="'list.article.close' | transloco"
+  [dismissible]="!pending()"
+  [maxHeight]="800"
+  [title]="title()"
+  (closed)="dismissed(sheet)"
+>
+  @switch (view()) {
+    @case ('main') {
+      <div class="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1">
+        <ui-aisle-tag variant="dot" [aisle]="tone()" />
+        @if (origin(); as words) {
+          <span class="type-small text-(--muted)">{{ words }}</span>
+        }
+      </div>
+      <app-list-quantity-picker
+        class="mt-6 gap-5"
+        [packWord]="packWord()"
+        [unit]="unit()"
+        [value]="quantity()"
+        (valueChange)="quantity.set($event)"
+      />
+      <div class="mt-6 mb-4 border-t-2 border-dashed border-(--rule)">
+        <button
+          data-view="unit"
+          type="button"
+          ui-list-row
+          [chevron]="true"
+          [disabled]="unwritable()"
+          [label]="'list.article.unit' | transloco"
+          [separator]="false"
+          [value]="unitWords()"
+          (click)="show('unit')"
+        >
+          <ng-container />
+        </button>
+        <button
+          data-view="name"
+          type="button"
+          ui-list-row
+          [chevron]="true"
+          [disabled]="unwritable()"
+          [label]="'list.article.nameAndAisle' | transloco"
+          [value]="aisleLabel()"
+          (click)="show('name')"
+        >
+          <ng-container />
+        </button>
+      </div>
+      <div role="status">
+        @if (offline()) {
+          <p class="type-small mb-4 text-(--muted)">{{ 'list.article.offlineRows' | transloco }}</p>
+        }
+      </div>
+    }
+    @case ('unit') {
+      <p class="type-small mt-2 mb-5 text-(--muted)">{{ 'list.article.remembered' | transloco }}</p>
+      <div class="mb-4" [attr.inert]="pending() || unwritable() ? '' : null">
+        <ui-segmented
+          layout="pills"
+          [label]="'list.article.unit' | transloco"
+          [options]="unitChoices"
+          [value]="chosenUnit()"
+          (valueChange)="pickUnit($event)"
+        />
+      </div>
+    }
+    @case ('name') {
+      <form class="mt-4" novalidate [attr.inert]="pending() ? '' : null" (submit)="saveName($event)">
+        <ui-field
+          requiredText=""
+          [clearLabel]="'list.article.clear' | transloco"
+          [clearable]="true"
+          [error]="taken() ? ('list.article.exists' | transloco) : undefined"
+          [label]="'list.article.name' | transloco"
+          [showLabel]="true"
+        >
+          <input autocomplete="off" enterkeyhint="done" ui-input [formField]="form.name" />
+        </ui-field>
+      </form>
+      <h3 class="type-label mt-5 mb-0">{{ 'list.article.aisle' | transloco }}</h3>
+      <app-aisle-choice
+        class="mt-3"
+        [aisle]="aisle()"
+        [attr.inert]="pending() ? '' : null"
+        [order]="aisleOrder()"
+        (aisleChange)="pick($event)"
+      />
+      <p class="type-small mt-4 text-(--muted)">{{ 'list.article.shared' | transloco }}</p>
+    }
+    @default {
+      <p class="type-body mt-3 mb-4">{{ 'list.article.removeText' | transloco }}</p>
+    }
+  }
+  @if (removedByOther()) {
+    <ui-alert class="my-3">{{ 'list.article.gone' | transloco }}</ui-alert>
+  } @else if (failure() === 'unreachable' || failure() === 'refused') {
+    <ui-alert class="my-3">{{
+      (failure() === 'unreachable' ? 'list.unreachable' : 'list.article.refused') | transloco
+    }}</ui-alert>
+  }
+  <div role="status">
+    @if (offline() && view() !== 'main') {
+      <ui-tag class="my-3" icon="cloud-off" size="m" tone="ink">{{ 'list.offline.none' | transloco }}</ui-tag>
+    }
+  </div>
+
+  @if (view() === 'main') {
+    <button type="button" ui-button uiSheetActions [block]="true" [disabled]="!line() && gone()" (click)="save()">
+      {{
+        (line() ? 'list.article.saveQuantity' : 'list.article.addQuantity') | transloco: { quantity: shownQuantity() }
+      }}
+    </button>
+  }
+  @if (view() === 'main' && line()) {
+    <button type="button" ui-button uiSheetActions variant="secondary" [block]="true" (click)="takeOff()">
+      {{ 'list.article.takeOff' | transloco }}
+    </button>
+  }
+  @if (view() === 'unit') {
+    <button
+      type="button"
+      ui-button
+      uiSheetActions
+      variant="secondary"
+      [block]="true"
+      [disabled]="pending()"
+      (click)="back()"
+    >
+      {{ 'list.article.back' | transloco }}
+    </button>
+  }
+  @if (view() === 'name') {
+    <button type="button" ui-button uiSheetActions [block]="true" [disabled]="unsavable()" (click)="saveName()">
+      {{ 'list.article.save' | transloco }}
+    </button>
+  }
+  @if (view() === 'name') {
+    <button
+      type="button"
+      ui-button
+      uiSheetActions
+      variant="danger"
+      [block]="true"
+      [disabled]="pending() || unwritable()"
+      (click)="show('delete')"
+    >
+      {{ 'list.article.remove' | transloco }}
+    </button>
+  }
+  @if (view() === 'delete') {
+    <button
+      data-confirm
+      type="button"
+      ui-button
+      uiSheetActions
+      variant="danger"
+      [block]="true"
+      [disabled]="pending() || unwritable()"
+      (click)="remove()"
+    >
+      {{ 'list.article.confirm' | transloco }}
+    </button>
+  }
+  @if (view() === 'delete') {
+    <button
+      type="button"
+      ui-button
+      uiSheetActions
+      variant="secondary"
+      [block]="true"
+      [disabled]="pending()"
+      (click)="back()"
+    >
+      {{ 'list.article.cancel' | transloco }}
+    </button>
+  }
+</ui-sheet>

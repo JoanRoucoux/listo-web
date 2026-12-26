@@ -14,10 +14,10 @@ import type { FakeApi } from '@shared/testing/fake-api';
 import { listApi, listItem, sessionStub, shoppingList, storeOverview } from '@shared/testing/list-fixtures';
 import { getTranslocoTestingModule } from '@shared/testing/transloco-testing';
 
-import french from '../../../../../../public/i18n/list/fr.json';
-import formFrench from '../../../../../../public/i18n/stores/fr.json';
-import { ListFeedbackStore } from '../../feedback/list-feedback-store';
-import { ListPage } from '../list-page';
+import french from '../../../../../public/i18n/list/fr.json';
+import formFrench from '../../../../../public/i18n/stores/fr.json';
+import { ListFeedbackStore } from '../feedback/list-feedback-store';
+import { ListPage } from '../list/list-page';
 
 const STORES = 'GET /api/stores';
 const CREATE = 'POST /api/stores';

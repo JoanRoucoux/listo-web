@@ -27,12 +27,12 @@
         <app-list-sections
           [allTaken]="left() === 0"
           [class.pointer-events-none]="settling()"
+          [first]="current.first"
           [memberId]="member()?.id"
           [recipes]="current.recipes"
           [sections]="sections()"
           [shopping]="!!current.startedAt"
-          (edited)="edit($event)"
-          (removed)="remove($event)"
+          (opened)="edit($event)"
           (taken)="take($event)"
         />
         @if (current.startedAt) {
@@ -56,7 +56,7 @@
   <app-list-news [muted]="muted()" (closed)="refocus(0)" />
 
   @if (editing(); as item) {
-    <app-list-edit-dialog [item]="item" (closed)="closeSheet()" (removed)="removedFromSheet($event)" />
+    <app-list-article-sheet [item]="item" (closed)="closeSheet()" (removed)="removedFromSheet($event)" />
   }
   @if (choosing()) {
     <app-list-stores-sheet (closed)="choosing.set(false)" />

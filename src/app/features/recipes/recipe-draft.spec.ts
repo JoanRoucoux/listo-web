@@ -88,6 +88,24 @@ describe('recipe draft', () => {
     expect(webAddress(`https://a.example/${'a'.repeat(2000)}`)).toBeUndefined();
   });
 
+  it('should send the word of a new article sold in packs only', () => {
+    const form = formOfImport(IMPORTED, ARTICLES);
+    const fresh = { ...form.ingredients[1]!, aisle: 'grocery' as const, unit: 'pack' as const };
+
+    const drafts = draftOf({
+      ...form,
+      ingredients: [
+        { ...fresh, packWord: 'pot' },
+        { ...fresh, packWord: undefined },
+      ],
+    });
+
+    expect(drafts.ingredients.map(({ article }) => article)).toEqual([
+      { name: fresh.name, aisle: 'grocery', unit: 'pack', packWord: 'pot' },
+      { name: fresh.name, aisle: 'grocery', unit: 'pack' },
+    ]);
+  });
+
   it('should describe a new article and ask for its aisle before it can be saved', () => {
     const form = formOfImport(IMPORTED, ARTICLES);
 

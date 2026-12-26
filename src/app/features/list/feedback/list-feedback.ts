@@ -24,7 +24,7 @@ export class ListFeedback {
     this.answered.emit();
   }
 
-  protected dismiss(kind: 'Removed' | 'Forgotten' | 'Notice'): void {
+  protected dismiss(kind: 'Forgotten' | 'Notice'): void {
     this.store[`dismiss${kind}`]();
     this.answered.emit();
   }

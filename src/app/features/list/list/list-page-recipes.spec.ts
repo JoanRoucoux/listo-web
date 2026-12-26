@@ -53,7 +53,7 @@ describe('ListPage and recipes', () => {
     expect(row).toHaveTextContent('Pour : Curry {{name}} <b>, Gratin');
     expect(screen.getByRole('button', { name: /^Citron/ })).toHaveTextContent('Pour : Curry');
 
-    await harness.click('Modifier Riz');
+    await harness.open('Riz');
     await userEvent.click(
       within(await screen.findByRole('dialog', { name: 'Riz' })).getByRole('button', { name: 'Plus' }),
     );

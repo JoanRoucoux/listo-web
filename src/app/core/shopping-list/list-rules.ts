@@ -8,6 +8,7 @@ const sameLine = (held: ListItem, line: ListItem): boolean =>
   held.name === line.name &&
   held.aisle === line.aisle &&
   held.unit === line.unit &&
+  held.packWord === line.packWord &&
   held.quantity === line.quantity &&
   held.addedAt === line.addedAt &&
   held.addedBy.id === line.addedBy.id &&

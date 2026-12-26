@@ -12,8 +12,15 @@ const LONG = 'Anticonstitutionnellement'.repeat(4).slice(0, 80);
 
 const rowOf = (page: Page, name: string): Locator =>
   page.locator('[data-row]', { has: page.getByText(name, { exact: true }).first() });
+const nameOf = (page: Page, name: string): Locator => page.getByRole('button', { name: new RegExp(`^${name}`) });
+const roundOf = (page: Page, name: string): Locator =>
+  page.getByRole('button', { name: `Mettre ${name} sur la liste`, exact: true });
 const correct = async (page: Page, name: string): Promise<void> => {
-  await page.getByRole('button', { name: `Modifier ${name}`, exact: true }).press('Enter');
+  await nameOf(page, name).first().press('Enter');
+  await page
+    .getByRole('dialog')
+    .getByRole('button', { name: /^Nom et rayon/ })
+    .press('Enter');
 };
 
 test('reaches the articles from the tab bar, adds one and corrects it', async ({ page }) => {
@@ -29,39 +36,37 @@ test('reaches the articles from the tab bar, adds one and corrects it', async ({
   await expect(page.getByRole('link', { name: 'Fermer' })).toHaveCount(0);
   await checkScreen(page);
 
-  await page.getByRole('button', { name: 'Ajouter Crème entière' }).tap();
-  const more = page.getByRole('button', { name: 'Plus de Crème entière' });
-  await expect(more).toBeFocused();
-  await expect(page.getByRole('button', { name: 'Ajouter Crème entière' })).toHaveCount(0);
+  const round = roundOf(page, 'Crème entière');
+  await round.tap();
+  await expect(round).toHaveAttribute('aria-pressed', 'true');
+  await expect(round).toBeFocused();
   await expect.poll(() => api.list.items.find(({ name }) => name === 'Crème entière')?.quantity).toBe(40);
   await checkScreen(page);
-  await more.tap();
-  await expect.poll(() => api.list.items.find(({ name }) => name === 'Crème entière')?.quantity).toBe(80);
-  await page.getByRole('button', { name: 'Moins de Crème entière' }).tap();
-  await page.getByRole('button', { name: 'Retirer Crème entière de la liste' }).tap();
-  await expect(page.getByRole('button', { name: 'Ajouter Crème entière' })).toBeFocused();
+  await page.waitForTimeout(500);
+  await round.tap();
+  await expect(round).toHaveAttribute('aria-pressed', 'false');
   await expect.poll(() => api.list.items.some(({ name }) => name === 'Crème entière')).toBe(false);
 
-  const link = page.getByRole('button', { name: 'Modifier Crème entière' });
+  const link = nameOf(page, 'Crème entière');
   await link.press('Enter');
-  const sheet = page.getByRole('dialog', { name: 'Modifier l’article' });
+  const sheet = page.getByRole('dialog');
   await expect(sheet).toBeFocused();
-  await expect(sheet.getByRole('button', { name: 'Enregistrer' })).toBeDisabled();
+  await expect(sheet).toHaveAccessibleName('Crème entière');
   await checkScreen(page);
   await page.keyboard.press('Escape');
   await expect(link).toBeFocused();
 
-  await link.press('Enter');
+  await correct(page, 'Crème entière');
   await sheet.getByRole('textbox', { name: 'Nom de l’article' }).fill('crème liquide');
-  await sheet.getByRole('button', { name: 'Enregistrer' }).tap();
-  await expect(rowOf(page, 'Crème liquide')).toBeVisible();
-  const renamed = page.getByRole('button', { name: 'Modifier Crème liquide' });
-  await expect(renamed).toBeFocused();
-  await renamed.press('Enter');
+  await sheet.getByRole('button', { name: 'Enregistrer', exact: true }).tap();
+  await expect(sheet).toHaveAccessibleName('Crème liquide');
+  await sheet.getByRole('button', { name: /^Nom et rayon/ }).tap();
   await sheet.getByRole('button', { name: 'Boissons' }).tap();
-  await sheet.getByRole('button', { name: 'Enregistrer' }).tap();
+  await sheet.getByRole('button', { name: 'Enregistrer', exact: true }).tap();
+  await expect(sheet.getByRole('button', { name: /^Nom et rayon/ })).toContainText('Boissons');
+  await page.keyboard.press('Escape');
   await expect(page.getByRole('region', { name: 'Boissons' }).locator('[data-row]')).toHaveText([/Crème liquide/]);
-  await expect(page.getByRole('button', { name: 'Ajouter Crème liquide' })).toBeFocused();
+  await expect(nameOf(page, 'Crème liquide')).toBeFocused();
   expect(api.articles.find(({ id }) => id === 'cream')).toMatchObject({ name: 'Crème liquide', aisle: 'drinks' });
 
   await page.locator('main').evaluate((main) => main.scrollTo(0, 0));
@@ -96,9 +101,9 @@ test('refuses a name already taken, before sending and from the server', async (
   await mockListoApi(page, api);
   await page.goto('/articles');
   await correct(page, 'Crème entière');
-  const sheet = page.getByRole('dialog', { name: 'Modifier l’article' });
+  const sheet = page.getByRole('dialog');
   const field = sheet.getByRole('textbox', { name: 'Nom de l’article' });
-  const save = sheet.getByRole('button', { name: 'Enregistrer' });
+  const save = sheet.getByRole('button', { name: 'Enregistrer', exact: true });
 
   await field.fill('lait');
   await expect(sheet.getByText('Un autre article porte déjà ce nom.').first()).toBeVisible();
@@ -123,11 +128,11 @@ test('removes an article from the suggestions', async ({ page }) => {
   await expect(confirm).toBeFocused();
   await checkScreen(page);
 
-  await confirm.getByRole('button', { name: 'Supprimer' }).tap();
+  await confirm.getByRole('button', { name: 'Supprimer', exact: true }).tap();
 
   await expect(page.getByText('Crème entière ne sera plus proposé')).toBeVisible();
   await expect(rowOf(page, 'Crème entière')).toHaveCount(0);
-  await expect(page.locator('[data-add]:focus')).toHaveCount(1);
+  await expect(page.locator('[data-row] button:focus')).toHaveCount(1);
   expect(api.articles.map(({ id }) => id)).not.toContain('cream');
   await checkScreen(page);
 });
@@ -138,20 +143,27 @@ test('reads without network and changes nothing', async ({ page, context }) => {
   await page.goto('/articles');
   await expect(rowOf(page, 'Lait')).toBeVisible();
 
+  await correct(page, 'Lait');
+  const sheet = page.getByRole('dialog');
+  await sheet.getByRole('textbox', { name: 'Nom de l’article' }).fill('Lait entier');
   api.offline = true;
   await context.setOffline(true);
-  await correct(page, 'Lait');
-  const sheet = page.getByRole('dialog', { name: 'Modifier l’article' });
-  await sheet.getByRole('textbox', { name: 'Nom de l’article' }).fill('Lait entier');
 
   await expect(sheet.getByText('Hors connexion')).toBeVisible();
-  await expect(sheet.getByRole('button', { name: 'Enregistrer' })).toBeDisabled();
+  await expect(sheet.getByRole('button', { name: 'Enregistrer', exact: true })).toBeDisabled();
   await expect(sheet.getByRole('button', { name: 'Supprimer l’article' })).toBeDisabled();
+  await checkScreen(page);
+  await page.keyboard.press('Escape');
+
+  await expect(sheet.getByRole('button', { name: /^Unité/ })).toBeDisabled();
+  await expect(sheet.getByRole('button', { name: /^Nom et rayon/ })).toBeDisabled();
+  await expect(sheet.getByText(/^Hors connexion\s: l’unité, le nom et le rayon/)).toBeVisible();
+  await expect(sheet.getByRole('button', { name: 'Ajouter 1 L à la liste' })).toBeEnabled();
   await checkScreen(page);
 
   api.offline = false;
   await context.setOffline(false);
-  await expect(sheet.getByRole('button', { name: 'Enregistrer' })).toBeEnabled();
+  await expect(sheet.getByRole('button', { name: /^Unité/ })).toBeEnabled();
 });
 
 test('searches among several hundred articles, long names included', async ({ page }) => {
@@ -179,11 +191,12 @@ test('searches among several hundred articles, long names included', async ({ pa
 
   await search.fill('anticonsti');
   await checkScreen(page);
-  await page.getByRole('button', { name: /^Modifier Anti/ }).press('Enter');
+  await nameOf(page, 'Anti').press('Enter');
   await checkScreen(page);
+  await page.getByRole('button', { name: /^Nom et rayon/ }).tap();
   await page.getByRole('button', { name: 'Supprimer l’article' }).tap();
   await checkScreen(page);
-  await page.getByRole('dialog').getByRole('button', { name: 'Supprimer' }).tap();
+  await page.getByRole('dialog').getByRole('button', { name: 'Supprimer', exact: true }).tap();
   await expect(page.getByText(`${LONG} ne sera plus proposé`)).toBeVisible();
   await checkScreen(page);
 
@@ -201,10 +214,10 @@ test('lets nothing change while the save is under way', async ({ page }) => {
   });
   await page.goto('/articles');
   await correct(page, 'Crème entière');
-  const sheet = page.getByRole('dialog', { name: 'Modifier l’article' });
+  const sheet = page.getByRole('dialog');
   await sheet.getByRole('textbox', { name: 'Nom de l’article' }).fill('Crème');
   const drinks = sheet.locator('app-aisle-choice button', { hasText: 'Boissons' });
-  await sheet.getByRole('button', { name: 'Enregistrer' }).tap();
+  await sheet.getByRole('button', { name: 'Enregistrer', exact: true }).tap();
   await expect.poll(() => held.length).toBe(1);
   await expect(sheet.locator('app-aisle-choice')).toHaveAttribute('inert');
 
@@ -212,47 +225,74 @@ test('lets nothing change while the save is under way', async ({ page }) => {
   await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
   await expect(drinks).toHaveAttribute('aria-pressed', 'false');
   held[0]!();
-  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await expect(page.getByRole('dialog')).toHaveAccessibleName('Crème');
 });
 
-test('uncovers the actions of a row under a held finger, on every list', async ({ page }) => {
+test('opens the article from the name, and only the round takes it', async ({ page }) => {
   const api = member();
   api.list = shopping();
   api.recipes = cookbook();
   await mockListoApi(page, api);
-  const hold = async (name: string): Promise<void> => {
-    const row = page.getByRole('button', { name }).first();
-    const finger = {
-      pointerId: 7,
-      pointerType: 'touch',
-      isPrimary: true,
-      button: 0,
-      clientX: 80,
-      clientY: 300,
-      bubbles: true,
-    };
-    await row.dispatchEvent('pointerdown', finger);
-    await page.waitForTimeout(600);
-    await row.dispatchEvent('pointerup', finger);
-    await row.dispatchEvent('click');
-  };
-
   await page.goto('/');
-  await hold('Lait');
-  await page.getByRole('button', { name: 'Modifier Lait' }).tap();
-  await expect(page.getByRole('dialog', { name: 'Lait' })).toBeVisible();
 
-  await page.goto('/articles');
-  await hold('Ajouter Crème entière');
+  await nameOf(page, 'Lait').tap();
+  await expect(page.getByRole('dialog', { name: 'Lait' })).toBeVisible();
   await checkScreen(page);
-  await page.getByRole('button', { name: 'Supprimer Crème entière' }).tap();
-  await expect(page.getByRole('dialog', { name: /Supprimer «/ })).toBeVisible();
-  expect(api.list.items.map(({ name }) => name)).not.toContain('Crème entière');
+  expect(api.list.items.find(({ name }) => name === 'Lait')?.takenAt).toBeUndefined();
+  await page.keyboard.press('Escape');
+  await page.getByRole('button', { name: 'Prendre Lait' }).tap();
+  await expect.poll(() => api.list.items.find(({ name }) => name === 'Lait')?.takenAt).toBeTruthy();
 
   await page.goto('/recipes/curry/edit');
-  await hold('Coriandre');
-  await checkScreen(page);
   await page.getByRole('button', { name: 'Retirer Coriandre' }).tap();
-  await expect(page.getByRole('button', { name: 'Coriandre' })).toHaveCount(0);
+  await expect(nameOf(page, 'Coriandre')).toHaveCount(0);
   await expect(page.getByRole('dialog')).toHaveCount(0);
+});
+
+test('corrects the unit of an article on the list, and the line follows', async ({ page }) => {
+  const api = member();
+  api.list = shopping();
+  await mockListoApi(page, api);
+  await page.goto('/');
+  await nameOf(page, 'Lait').tap();
+  const sheet = page.getByRole('dialog');
+
+  await sheet.getByRole('button', { name: /^Unité/ }).tap();
+  await expect(sheet).toHaveAccessibleName(/^Ça se compte en quoi/);
+  await checkScreen(page);
+  await sheet.getByRole('radio', { name: 'Bouteille' }).tap();
+
+  await expect(sheet).toHaveAccessibleName('Lait');
+  await expect(sheet.getByRole('button', { name: 'Enregistrer 1 bouteille' })).toBeVisible();
+  await expect(sheet.getByRole('button', { name: /^Unité/ })).toContainText('bouteille');
+  expect(api.articles.find(({ id }) => id === 'milk')).toMatchObject({ unit: 'pack', packWord: 'bouteille' });
+  await checkScreen(page);
+  await sheet.getByRole('button', { name: /^Nom et rayon/ }).tap();
+  await checkScreen(page);
+  await sheet.getByRole('button', { name: 'Supprimer l’article' }).tap();
+  await checkScreen(page);
+  await sheet.getByRole('button', { name: 'Annuler' }).tap();
+  await expect(sheet).toHaveAccessibleName('Lait');
+  await page.keyboard.press('Escape');
+  await expect(sheet).toHaveCount(0);
+  await expect(page.getByRole('button', { name: /^Lait\s*1 bouteille/ })).toBeVisible();
+});
+
+test('keeps the round and the sheet on a small phone with the longest name', async ({ page }) => {
+  const long = `Anti${'constitutionnellement'.repeat(3)}`.slice(0, 60);
+  const api = member();
+  api.list = shopping();
+  Object.assign(api.list.items[0]!, { name: long });
+  await mockListoApi(page, api);
+  await page.setViewportSize({ width: 320, height: 568 });
+  await page.goto('/');
+
+  const round = (await page.getByRole('button', { name: `Prendre ${long}` }).boundingBox())!;
+  expect(round.x + round.width).toBeLessThanOrEqual(320);
+  expect(Math.min(round.width, round.height)).toBeGreaterThanOrEqual(44);
+
+  await nameOf(page, 'Anti').tap();
+  const sheet = (await page.getByRole('dialog').boundingBox())!;
+  expect(sheet.x + sheet.width).toBeLessThanOrEqual(320);
+  await checkScreen(page);
 });

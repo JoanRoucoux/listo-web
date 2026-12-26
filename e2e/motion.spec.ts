@@ -11,12 +11,15 @@ const leaving = '[data-leaving]';
 test('folds a taken row away while the next one can already be taken', async ({ page }) => {
   await mockListoApi(page, Object.assign(member(), { list: shopping() }));
   await page.goto('/');
-  const rows = page.locator('button[ui-item-row]:not([data-leaving] *)');
+  const rows = page.locator('ui-item-row:not([data-leaving]):not([data-leaving] *)');
   await expect(rows.first()).toBeVisible();
   const count = await rows.count();
   await page.addStyleTag({ content: SLOW });
 
-  await rows.first().tap();
+  await rows
+    .first()
+    .getByRole('button', { name: /^Prendre/ })
+    .tap();
   await expect(rows).toHaveCount(count - 1);
   await expect(page.locator(leaving)).toHaveCount(1);
 

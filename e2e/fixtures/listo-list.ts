@@ -32,11 +32,17 @@ export type ShoppingList = {
   recipes?: { recipeId: string; name: string; servings: number }[];
 };
 
+type PastLines = { items: Pick<Item, 'articleId' | 'unit' | 'packWord'>[] };
+
 export type ListState = {
   articles: Article[];
   list: ShoppingList;
   mutations: Set<string>;
   sequence: number;
+  bought: Set<string>;
+  shares?: Map<string, number>;
+  past?: PastLines[];
+  recaps?: Record<string, PastLines>;
 };
 
 export const ME: Author = { id: '00000000-0000-0000-0000-000000000001', firstName: 'Alex' };
@@ -93,6 +99,7 @@ export const listState = (): ListState => ({
   list: emptyList(),
   mutations: new Set(),
   sequence: 0,
+  bought: new Set(),
 });
 
 export const shopping = (): ShoppingList => {
@@ -124,7 +131,7 @@ const addItem = (state: ListState, shelf: Shelf, route: Route, body: Body): Prom
     ? {
         ...body.article,
         id: `new-${(state.sequence += 1)}`,
-        packWord: body.article.unit === 'pack' ? 'paquet' : undefined,
+        packWord: body.article.unit === 'pack' ? (body.article.packWord ?? 'paquet') : undefined,
         usualQuantity: body.quantity,
         uses: 0,
       }
@@ -156,6 +163,11 @@ const addItem = (state: ListState, shelf: Shelf, route: Route, body: Body): Prom
 
 const finish = (state: ListState, shelf: Shelf, route: Route, body: Body): Promise<void> => {
   if (body.listId === shelf.list.id) {
+    for (const { takenAt, recipeIds } of shelf.list.items) {
+      if (takenAt) {
+        recipeIds?.forEach((recipeId) => state.bought.add(recipeId));
+      }
+    }
     const items = shelf.list.items.filter(({ id, takenAt }) => !takenAt && !body.forgottenItemIds.includes(id));
     shelf.list = emptyList({ id: `list-${(state.sequence += 1) + 1}`, first: false, items });
   }
@@ -194,13 +206,64 @@ const changeItem = (shelf: Shelf, route: Route, method: string, id: string, body
   return change(route, shelf.list, item);
 };
 
-const changeArticle = (state: ListState, route: Route, method: string, id: string, body: Body): Promise<void> => {
+const DEFAULT_QUANTITY: Record<Article['unit'], number> = { piece: 1, pack: 1, weight: 250, volume: 50 };
+
+const COUNTED: Article['unit'][] = ['piece', 'pack'];
+
+const converted = (quantity: number, from: Article['unit'], to: Article['unit']): number =>
+  COUNTED.includes(from) && COUNTED.includes(to) ? quantity : DEFAULT_QUANTITY[to];
+
+const linesOf = (shelves: Shelf[], articleId: string): { list: ShoppingList; item: Item }[] =>
+  shelves.flatMap(({ list }) =>
+    list.items.filter((item) => item.articleId === articleId).map((item) => ({ list, item })),
+  );
+
+const correct = (state: ListState, shelves: Shelf[], held: Article, body: Body): void => {
+  const before = { ...held };
+  const unit: Article['unit'] = body.unit ?? held.unit;
+  const packWord = unit === 'pack' ? (body.packWord ?? held.packWord ?? 'paquet') : undefined;
+  const recounted = unit !== before.unit;
+  Object.assign(held, body, { unit, packWord });
+  if (recounted) {
+    held.usualQuantity = converted(before.usualQuantity, before.unit, unit);
+  } else if (packWord !== before.packWord) {
+    for (const { items } of [...(state.past ?? []), ...Object.values(state.recaps ?? {})]) {
+      items
+        .filter((line) => line.articleId === held.id && line.unit === 'pack')
+        .forEach((line) => (line.packWord = packWord));
+    }
+  }
+  const { name, aisle } = held;
+  const shown = recounted || packWord !== before.packWord || name !== before.name || aisle !== before.aisle;
+  if (!shown) {
+    return;
+  }
+  const touched = new Set<ShoppingList>();
+  for (const { list, item } of linesOf(shelves, held.id)) {
+    if (recounted) {
+      item.quantity = converted(item.quantity, before.unit, unit);
+      item.recipeIds?.forEach((recipeId) => state.shares?.delete(`${item.id} ${recipeId}`));
+    }
+    Object.assign(item, { name, aisle, unit, packWord });
+    touched.add(list);
+  }
+  touched.forEach(touch);
+};
+
+const changeArticle = (
+  state: ListState,
+  shelves: Shelf[],
+  route: Route,
+  method: string,
+  id: string,
+  body: Body,
+): Promise<void> => {
   const held = state.articles.find((other) => other.id === id);
   if (method === 'DELETE') {
     state.articles = state.articles.filter((other) => other !== held);
     return route.fulfill({ status: 204 });
   }
-  const refused = (status: number, code: string): Promise<void> =>
+  const refused = (status: number, code?: string): Promise<void> =>
     route.fulfill({ status, contentType: 'application/problem+json', body: JSON.stringify({ status, code }) });
   if (!held) {
     return refused(404, 'article-not-found');
@@ -208,7 +271,10 @@ const changeArticle = (state: ListState, route: Route, method: string, id: strin
   if (body.name && state.articles.some((other) => other !== held && plain(other.name) === plain(body.name))) {
     return refused(422, 'article-exists');
   }
-  Object.assign(held, body);
+  if (body.packWord && (body.unit ?? held.unit) !== 'pack') {
+    return refused(400);
+  }
+  correct(state, shelves, held, body);
   return route.fulfill({ json: held });
 };
 
@@ -227,7 +293,7 @@ export const answerList = (
   }
   const corrected = /^(DELETE|PATCH) \/articles\/([^/]+)$/.exec(key);
   if (corrected) {
-    return changeArticle(state, route, corrected[1]!, corrected[2]!, body);
+    return changeArticle(state, shelves, route, corrected[1]!, corrected[2]!, body);
   }
   switch (key) {
     case 'GET /list':

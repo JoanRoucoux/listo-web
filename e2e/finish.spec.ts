@@ -14,7 +14,7 @@ test('finishes the shopping and carries over what is left', async ({ page }) => 
   api.list.startedAt = taken;
   await mockListoApi(page, api);
   await page.goto('/');
-  await page.getByRole('button', { name: /^Lait/ }).tap();
+  await page.getByRole('button', { name: 'Prendre Lait' }).tap();
   await expect(page.getByRole('button', { name: /Remettre Lait/ })).toBeVisible();
 
   await page.getByRole('button', { name: 'Terminer les courses' }).tap();
@@ -34,7 +34,7 @@ test('finishes the shopping and carries over what is left', async ({ page }) => 
   await page.getByRole('button', { name: 'Voir la nouvelle liste' }).tap();
 
   await expect(page.getByRole('dialog')).toHaveCount(0);
-  await expect(page.getByRole('button', { name: /^Café 250 g/ })).toBeVisible();
+  await expect(page.getByRole('button', { name: /^Café\s*250 g/ })).toBeVisible();
   await expect(page.getByRole('button', { name: /^Pain/ })).toHaveCount(0);
 });
 

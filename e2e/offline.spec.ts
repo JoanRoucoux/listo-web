@@ -47,6 +47,9 @@ const queueOf = async (page: Page): Promise<unknown[]> =>
 const row = (page: Page, name: string): ReturnType<Page['getByRole']> =>
   page.getByRole('button', { name: new RegExp(`^${name}`) });
 
+const round = (page: Page, name: string): ReturnType<Page['getByRole']> =>
+  page.getByRole('button', { name: `Prendre ${name}` });
+
 const sent = (route: string): string[] => server.api.requests.filter((request) => request === route);
 
 const install = async (page: Page): Promise<void> => {
@@ -69,7 +72,7 @@ const reconnect = async (page: Page): Promise<void> => {
 const addButter = async (page: Page): Promise<void> => {
   await page.getByRole('link', { name: 'Ajouter un article' }).tap();
   await page.getByRole('textbox', { name: 'Ajouter un article' }).fill('beurre');
-  await page.getByRole('button', { name: 'Ajouter Beurre' }).tap();
+  await page.getByRole('button', { name: 'Mettre Beurre sur la liste' }).tap();
   await page.getByRole('link', { name: 'Fermer' }).tap();
 };
 
@@ -78,7 +81,7 @@ test('keeps the list and what is written offline through a restart, and sends it
   cut();
 
   await addButter(page);
-  await row(page, 'Bananes').tap();
+  await round(page, 'Bananes').tap();
   await expect.poll(() => queueOf(page)).toHaveLength(2);
   await page.close();
 
@@ -163,11 +166,11 @@ test('stores what is written after the connection to the storage is gone', async
   });
   await install(page);
   cut();
-  await row(page, 'Bananes').tap();
+  await round(page, 'Bananes').tap();
   await expect.poll(() => queueOf(page)).toHaveLength(1);
 
   await page.evaluate(() => (window as unknown as { closeStorage: () => void }).closeStorage());
-  await row(page, 'Pain').tap();
+  await round(page, 'Pain').tap();
 
   await expect.poll(() => queueOf(page)).toHaveLength(2);
   await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
@@ -289,7 +292,7 @@ test('sends nothing of a member once another one is signed in', async ({ page, c
   await install(page);
   cut();
   const failed = page.waitForResponse((response) => response.url().endsWith('/taken') && response.status() === 504);
-  await row(page, 'Bananes').tap();
+  await round(page, 'Bananes').tap();
   await expect.poll(() => queueOf(page)).toHaveLength(1);
   await failed;
   await page.close();
@@ -312,8 +315,8 @@ test('leaves the kept writes to the tab that holds them', async ({ page, context
   await expect(row(second, 'Lait')).toBeVisible();
   cut();
 
-  await row(second, 'Pain').tap();
-  await row(page, 'Bananes').tap();
+  await round(second, 'Pain').tap();
+  await round(page, 'Bananes').tap();
 
   await expect.poll(() => queueOf(page)).toMatchObject([{ kind: 'take', itemId: 'item-bananas' }]);
   await expect(second.locator('app-list-offline')).toContainText('1');
@@ -328,7 +331,7 @@ test('works as without storage when the browser refuses it', async ({ page }) =>
   });
   await page.goto(server.url);
 
-  await row(page, 'Bananes').tap();
+  await round(page, 'Bananes').tap();
 
   await expect.poll(() => server.api.list.items.find(({ name }) => name === 'Bananes')?.takenAt).toBeDefined();
 });

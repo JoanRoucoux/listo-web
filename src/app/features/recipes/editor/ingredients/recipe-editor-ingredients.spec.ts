@@ -23,7 +23,7 @@ describe('RecipeEditorIngredients', () => {
       on: { picked, dropped },
     });
 
-    await userEvent.click(screen.getByRole('button', { name: 'Modifier Nori' }));
+    await userEvent.click(screen.getByRole('button', { name: /^Nori/ }));
     await userEvent.click(screen.getByRole('button', { name: 'Retirer Miso' }));
 
     expect(picked).toHaveBeenCalledExactlyOnceWith(NORI);

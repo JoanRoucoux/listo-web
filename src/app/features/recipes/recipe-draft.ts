@@ -4,6 +4,7 @@ import type {
   ImportedRecipe,
   IngredientDraft,
   Measure,
+  PackWord,
   Recipe,
   RecipeDraft,
   RecipeLabel,
@@ -90,7 +91,7 @@ export const formOfImport = (imported: ImportedRecipe, articles: readonly Articl
   ingredients: imported.ingredients.slice(0, MAX_INGREDIENTS).map((ingredient) => ({
     ...ingredient,
     name: ingredient.name.slice(0, MAX_ARTICLE_NAME),
-    packWord: articles.find(({ id }) => id === ingredient.articleId)?.packWord,
+    packWord: articles.find(({ id }) => id === ingredient.articleId)?.packWord ?? ingredient.packWord,
     key: newKey(),
   })),
   steps: imported.steps
@@ -99,8 +100,20 @@ export const formOfImport = (imported: ImportedRecipe, articles: readonly Articl
     .map((step) => stepOf(step.slice(0, MAX_STEP))),
 });
 
-const ingredientDraft = ({ articleId, name, aisle, unit, measure, amount }: DraftIngredient): IngredientDraft => ({
-  ...(articleId ? { articleId } : { article: { name, aisle: aisle!, unit } }),
+const ingredientDraft = ({
+  articleId,
+  name,
+  aisle,
+  unit,
+  packWord,
+  measure,
+  amount,
+}: DraftIngredient): IngredientDraft => ({
+  ...(articleId
+    ? { articleId }
+    : {
+        article: { name, aisle: aisle!, unit, ...(unit === 'pack' && packWord && { packWord: packWord as PackWord }) },
+      }),
   measure,
   ...(amount === undefined ? {} : { amount }),
 });

@@ -20,9 +20,10 @@ import { ShoppingListStore } from '@core/shopping-list/shopping-list-store';
 import { TabBar } from '@core/tab-bar/tab-bar';
 import { WakeLock } from '@core/wake-lock/wake-lock';
 
-import { ListEditDialog } from '../edit-dialog/list-edit-dialog';
+import { ListArticleSheet } from '../article-sheet/list-article-sheet';
 import { ListFeedback } from '../feedback/list-feedback';
 import { ListFeedbackStore, type Removal } from '../feedback/list-feedback-store';
+import { ListStoresSheet } from '../stores-sheet/list-stores-sheet';
 import { ListUnreachable } from '../unreachable/list-unreachable';
 import { ListAddBar } from './add-bar/list-add-bar';
 import { ListFinishDialog } from './finish-dialog/list-finish-dialog';
@@ -35,12 +36,14 @@ import { ListRecipes } from './recipes/list-recipes';
 import { ListSections } from './sections/list-sections';
 import { ListSplash } from './splash/list-splash';
 import { ListStarters } from './starters/list-starters';
-import { ListStoresSheet } from './stores-sheet/list-stores-sheet';
 import { ListTitle } from './title/list-title';
 import { ListTrolley } from './trolley/list-trolley';
 
 const SETTLED_MS = 350;
-const ROWS = 'button[ui-item-row]:not([data-leaving] *)';
+const ROWS = 'ui-item-row:not([data-leaving]):not([data-leaving] *)';
+const PARTS = { round: 'button[aria-pressed]', name: 'button:not([aria-pressed])' } as const;
+
+type Part = keyof typeof PARTS;
 
 @Component({
   selector: 'app-list-page',
@@ -53,7 +56,7 @@ const ROWS = 'button[ui-item-row]:not([data-leaving] *)';
     ListOffline,
     ListPresence,
     ListRecipes,
-    ListEditDialog,
+    ListArticleSheet,
     ListFeedback,
     ListFinishDialog,
     ListSections,
@@ -75,7 +78,7 @@ export class ListPage {
   #injector = inject(Injector);
   #destroyRef = inject(DestroyRef);
   #wakeLock = inject(WakeLock);
-  #held: { element: Element; position: number } | undefined;
+  #held: { element: Element; position: number; part: Part } | undefined;
   #editedAt = 0;
   #aisleOrder: string | undefined;
 
@@ -130,7 +133,7 @@ export class ListPage {
       }
       if (!held.element.isConnected) {
         this.#held = undefined;
-        this.#focusRow(held.position);
+        this.#focusRow(held.position, held.part);
       } else if (reordered) {
         this.#refocusMoved(held.element as HTMLElement);
       }
@@ -149,7 +152,7 @@ export class ListPage {
 
   protected closeSheet(): void {
     this.editing.set(undefined);
-    this.refocus(this.#editedAt);
+    this.refocus(this.#editedAt, 'name');
   }
 
   protected closeFinishing(): void {
@@ -163,18 +166,19 @@ export class ListPage {
     this.refocus(0);
   }
 
-  protected refocus(position: number): void {
+  protected refocus(position: number, part: Part = 'round'): void {
     if (this.#destroyRef.destroyed) {
       return;
     }
-    afterNextRender(() => this.#focusRow(position), { injector: this.#injector });
+    afterNextRender(() => this.#focusRow(position, part), { injector: this.#injector });
   }
 
   protected remember({ target }: FocusEvent): void {
     const element = target as Element;
-    const row = element.closest('ui-swipe-row, [ui-sticker]');
+    const row = element.closest('ui-item-row, [ui-sticker]');
     const rows = [...this.#element.nativeElement.querySelectorAll(ROWS)];
-    this.#held = row ? { element, position: Math.max(0, rows.indexOf(row.querySelector(ROWS)!)) } : undefined;
+    const part: Part = element.matches(PARTS.name) && !element.matches('[ui-sticker]') ? 'name' : 'round';
+    this.#held = row ? { element, part, position: Math.max(0, rows.indexOf(row)) } : undefined;
   }
 
   protected take(item: ListItem): void {
@@ -189,14 +193,6 @@ export class ListPage {
     this.refocus(0);
   }
 
-  protected remove(item: ListItem): void {
-    const position = this.#position(item);
-    const listId = this.list()!.id;
-    this.#shoppingList.remove(item.id);
-    this.#feedback.itemRemoved({ item, listId });
-    this.refocus(position);
-  }
-
   protected removedFromSheet(removal: Removal): void {
     this.#feedback.itemRemoved(removal);
   }
@@ -207,12 +203,12 @@ export class ListPage {
     }
   }
 
-  #focusRow(position: number): void {
+  #focusRow(position: number, part: Part): void {
     const host = this.#element.nativeElement;
     if (host.ownerDocument.activeElement === host.ownerDocument.body) {
       const rows = host.querySelectorAll<HTMLElement>(ROWS);
       const row = rows[Math.max(0, Math.min(position, rows.length - 1))];
-      (row ?? host.querySelector('h1')!).focus({ preventScroll: true });
+      (row?.querySelector<HTMLElement>(PARTS[part]) ?? host.querySelector('h1')!).focus({ preventScroll: true });
     }
   }
 

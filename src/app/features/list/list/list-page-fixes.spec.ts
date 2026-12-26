@@ -14,12 +14,12 @@ import { ADD, APPLES, MILK, PENDING, listPageHarness } from './list-page-harness
 const TAKE_APPLES = 'PUT /api/list/items/apples/taken';
 const CHANGE = 'PATCH /api/list/items/milk';
 const REMOVE = 'DELETE /api/list/items/milk';
-const REMOVED = 'Vous avez retiré Lait';
+const REMOVED = 'Retiré de la liste';
 const GONE = 'Cet article n’est plus sur la liste.';
 
 describe('ListPage, under the finger and over time', () => {
   const harness = listPageHarness();
-  const { renderPage, click } = harness;
+  const { renderPage, click, open } = harness;
   let streams: FakeStreams;
   let revision: number;
 
@@ -52,7 +52,7 @@ describe('ListPage, under the finger and over time', () => {
 
   it.each([
     ['a row', [MILK, APPLES], /^Lait/, /^Pommes/],
-    ['a row action', [MILK, APPLES], /^Lait/, /^Retirer Pommes/],
+    ['a round', [MILK, APPLES], /^Prendre Lait/, /^Prendre Pommes/],
     [
       'a sticker',
       [
@@ -84,15 +84,15 @@ describe('ListPage, under the finger and over time', () => {
   it('should take on a click that comes without a press, whatever was pressed before', async () => {
     await renderPage([MILK, APPLES]);
 
-    fireEvent.pointerDown(row(/^Lait/));
-    fireEvent.click(row(/^Pommes/), { detail: 0 });
+    fireEvent.pointerDown(row(/^Prendre Lait/));
+    fireEvent.click(row(/^Prendre Pommes/), { detail: 0 });
 
     await vi.waitFor(() => expect(written()).toEqual([TAKE_APPLES]));
   });
 
   it('should save the quantity the button says when the line changed under the sheet', async () => {
     await renderPage([MILK, APPLES]);
-    await click('Modifier Lait');
+    await open('Lait');
     hear('item-changed', { item: { ...MILK, quantity: 50 } });
 
     await click('Enregistrer 1,5 L');
@@ -104,7 +104,7 @@ describe('ListPage, under the finger and over time', () => {
     await renderPage([MILK], {}, (api) => api.on(ADD, 'offline'));
     TestBed.inject(ShoppingListStore).add({ article: { name: 'Riz', aisle: 'grocery', unit: 'piece' }, quantity: 2 });
     TestBed.tick();
-    await click('Modifier Riz');
+    await open('Riz');
 
     hear('item-added', { item: listItem('rice', { name: 'Riz', aisle: 'grocery', addedBy: SAM }) });
 
@@ -149,7 +149,9 @@ describe('ListPage, under the finger and over time', () => {
   const removeMilk = async (): Promise<void> => {
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
     await renderPage([MILK, APPLES], {}, (api) => api.on(REMOVE, { body: { listId: 'l1', revision: 2 } }));
-    fireEvent.click(screen.getByRole('button', { name: 'Retirer Lait' }));
+    fireEvent.click(screen.getByRole('button', { name: /^Lait/ }));
+    TestBed.tick();
+    fireEvent.click(screen.getByRole('button', { name: 'Retirer de la liste' }));
     TestBed.tick();
   };
 
@@ -182,17 +184,6 @@ describe('ListPage, under the finger and over time', () => {
     expect(screen.queryByText(REMOVED)).not.toBeInTheDocument();
   });
 
-  it('should keep the undo while the focus moves inside it', async () => {
-    await removeMilk();
-    screen.getByRole('button', { name: 'Annuler' }).focus();
-    screen.getByRole('button', { name: 'Fermer' }).focus();
-    TestBed.tick();
-
-    await pass(60_000);
-
-    expect(screen.getByText(REMOVED)).toBeInTheDocument();
-  });
-
   it('should age a take timed ahead of the phone from the moment it is seen', async () => {
     vi.useFakeTimers({ now: new Date('2026-12-22T07:00:00Z'), shouldAdvanceTime: true });
     await renderPage([{ ...MILK, ...takenBy(SAM) }, APPLES]);
@@ -209,7 +200,7 @@ describe('ListPage, under the finger and over time', () => {
     vi.useFakeTimers({ now: new Date('2026-12-22T09:00:30Z'), shouldAdvanceTime: true });
     await renderPage([{ ...MILK, ...takenBy(SAM) }, APPLES], {}, (api) => api.on(TAKE_APPLES, 'offline'));
 
-    await userEvent.click(row(/^Pommes/));
+    await userEvent.click(row(/^Prendre Pommes/));
     await pass(500);
     expect(screen.queryByText(PENDING)).not.toBeInTheDocument();
     expect(screen.getByText('Sam fait les courses')).toBeInTheDocument();

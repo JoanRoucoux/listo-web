@@ -18,7 +18,7 @@ const STARTED = { startedAt: '2026-12-22T09:00:00Z' };
 
 describe('ListPage, messages and focus', () => {
   const harness = listPageHarness();
-  const { renderPage, click, change } = harness;
+  const { renderPage, click, change, take, open, remove } = harness;
 
   const heading = (): HTMLElement => screen.getByRole('heading', { level: 1 });
   const newList = async (): Promise<void> => {
@@ -27,11 +27,14 @@ describe('ListPage, messages and focus', () => {
     TestBed.tick();
   };
 
-  afterEach(() => vi.unstubAllGlobals());
+  afterEach(() => {
+    vi.restoreAllMocks();
+    vi.unstubAllGlobals();
+  });
 
   it('should close the sheet without writing when the quantity did not change', async () => {
     await renderPage([MILK]);
-    await click('Modifier Lait');
+    await open('Lait');
 
     await click(/^Enregistrer/);
 
@@ -49,8 +52,9 @@ describe('ListPage, messages and focus', () => {
       release = () => held(change(2, { ...MILK, ...takenBy(SAM) }, STARTED.startedAt));
       next.on(route, change(3, { ...MILK, quantity: 100 }));
     });
-    await click(/^Pommes/).catch(() => undefined);
-    await click('Modifier Lait');
+    await take('Pommes');
+    vi.spyOn(Date, 'now').mockReturnValue(Date.now() + 1_000);
+    await open('Lait');
     await userEvent.click(screen.getByRole('radio', { name: '1 L' }));
 
     await click(action);
@@ -61,8 +65,8 @@ describe('ListPage, messages and focus', () => {
 
   it('should drop the undo and say that the list was finished elsewhere', async () => {
     await renderPage([MILK], {}, (next) => next.on(DELETE, change(2)));
-    await click('Retirer Lait');
-    await screen.findByText('Vous avez retiré Lait');
+    await remove('Lait');
+    await screen.findByText('Retiré de la liste');
 
     await newList();
 
@@ -77,7 +81,7 @@ describe('ListPage, messages and focus', () => {
     await TestBed.inject(ShoppingListStore).load();
     harness.api().on(DELETE, { status: 400 });
 
-    await click('Retirer Lait');
+    await remove('Lait');
 
     expect(await screen.findByText(REFUSED)).toBeInTheDocument();
     expect(screen.queryByText(FINISHED)).not.toBeInTheDocument();
@@ -88,10 +92,10 @@ describe('ListPage, messages and focus', () => {
       next.on(DELETE, { status: 400 });
       next.on('PUT /api/list/items/apples/taken', change(2, { ...APPLES, ...takenBy(SAM) }, STARTED.startedAt));
     });
-    await click('Retirer Lait');
+    await remove('Lait');
     await screen.findByText(REFUSED);
 
-    await click(/^Pommes/);
+    await take('Pommes');
 
     await screen.findByRole('button', { name: /Remettre\s*Pommes/ });
     expect(screen.queryByText(REFUSED)).not.toBeInTheDocument();
@@ -119,12 +123,12 @@ describe('ListPage, messages and focus', () => {
   });
 
   it.each([
-    ['taking a row', TAKE, async (): Promise<void> => click(/^Lait\s*1,5 L$/)],
+    ['taking a row', TAKE, async (): Promise<void> => take('Lait')],
     [
       'removing from the sheet',
       DELETE,
       async (): Promise<void> => {
-        await click('Modifier Lait');
+        await open('Lait');
         await click('Retirer de la liste');
       },
     ],
@@ -145,7 +149,7 @@ describe('ListPage, messages and focus', () => {
       const held = next.hold(TAKE);
       release = () => held(change(2, { ...MILK, ...takenBy(SAM) }));
     });
-    await click(/^Lait\s*1,5 L$/);
+    await take('Lait');
 
     leave();
     release();
@@ -157,7 +161,7 @@ describe('ListPage, messages and focus', () => {
     await renderPage([MILK], {}, (next) => next.on(DELETE, { body: { listId: 'l2', revision: 1 } }));
     harness.api().on(LIST, { body: shoppingList([], { id: 'l2', revision: 1 }) });
 
-    await click('Retirer Lait');
+    await remove('Lait');
 
     expect(await screen.findByText(FINISHED)).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Annuler' })).not.toBeInTheDocument();
@@ -170,7 +174,7 @@ describe('ListPage, messages and focus', () => {
     TestBed.tick();
     expect(screen.getByText(FINISHED)).toBeInTheDocument();
 
-    await click('Retirer Lait');
+    await remove('Lait');
 
     expect(await screen.findByRole('button', { name: 'Annuler' })).toBeInTheDocument();
     expect(screen.queryByText(FINISHED)).not.toBeInTheDocument();
@@ -191,7 +195,7 @@ describe('ListPage, messages and focus', () => {
 
   it('should drop the undo once the article is on the list again', async () => {
     await renderPage([MILK], {}, (next) => next.on(DELETE, change(2)));
-    await click('Retirer Lait');
+    await remove('Lait');
     await screen.findByRole('button', { name: 'Annuler' });
     harness.api().on(LIST, { body: shoppingList([MILK], { revision: 3 }) });
 
@@ -205,14 +209,14 @@ describe('ListPage, messages and focus', () => {
     it('should go to the heading once the last item is taken', async () => {
       await renderPage([MILK], {}, (next) => next.on(TAKE, change(2, { ...MILK, ...takenBy(SAM) }, STARTED.startedAt)));
 
-      await click(/^Lait\s*1,5 L$/);
+      await take('Lait');
 
       await vi.waitFor(() => expect(heading()).toHaveFocus());
     });
 
     it('should go to the heading once the sheet removed the last item', async () => {
       await renderPage([MILK], {}, (next) => next.on(DELETE, change(2)));
-      await click('Modifier Lait');
+      await open('Lait');
 
       await click('Retirer de la liste');
 
@@ -224,7 +228,7 @@ describe('ListPage, messages and focus', () => {
         next.on(DELETE, change(2));
         next.on(ADD, change(3, MILK));
       });
-      await click('Retirer Lait');
+      await remove('Lait');
 
       await click('Annuler');
 
@@ -232,9 +236,10 @@ describe('ListPage, messages and focus', () => {
     });
 
     it('should not be lost when the message is closed', async () => {
-      await renderPage([MILK], {}, (next) => next.on(DELETE, change(2)));
-      await click('Retirer Lait');
-      const toast = (await screen.findByText('Vous avez retiré Lait')).closest('ui-toast') as HTMLElement;
+      await renderPage([MILK], {}, (next) => next.on(DELETE, { body: { listId: 'l2', revision: 1 } }));
+      harness.api().on(LIST, { body: shoppingList([], { id: 'l2', revision: 1 }) });
+      await remove('Lait');
+      const toast = (await screen.findByText(FINISHED)).closest('ui-toast') as HTMLElement;
 
       await userEvent.click(within(toast).getByRole('button', { name: 'Fermer' }));
 

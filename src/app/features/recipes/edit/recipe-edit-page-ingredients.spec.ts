@@ -45,10 +45,10 @@ describe('RecipeEditPage, its ingredients', () => {
     focus.mockRestore();
   });
 
-  it('should open an ingredient from the action of its row', async () => {
+  it('should open an ingredient from the name on its row', async () => {
     await render();
 
-    await click('Modifier Riz');
+    await click(/^Riz/);
 
     expect((await sheet('Riz')).getByRole('textbox', { name: 'Quantité en grammes' })).toBeInTheDocument();
   });

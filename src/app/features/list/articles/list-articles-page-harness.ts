@@ -53,28 +53,44 @@ export const renderPage = async (setup?: (next: FakeApi) => void): Promise<Rende
 
 export const shown = async (setup?: (next: FakeApi) => void): Promise<Rendered> => {
   const rendered = await renderPage(setup);
-  await screen.findByRole('button', { name: 'Modifier Crème entière' });
+  await screen.findByRole('button', { name: /^Crème entière/ });
   return rendered;
 };
 
-export const rows = (): string[] =>
-  [...document.querySelectorAll('[data-row] app-article-match-name')].map((name) => name.textContent!.trim());
+const rowElements = (): HTMLElement[] => [...document.querySelectorAll<HTMLElement>('ui-item-row[data-row]')];
+const plain = (element: Element | null): string => element!.textContent!.replace(/\s+/g, ' ').trim();
+
+export const rows = (): string[] => rowElements().map((row) => plain(row.querySelector('.type-item')));
 
 export const listed = (): string[] =>
-  [...document.querySelectorAll('[data-row] ui-stepper [aria-live]')].map((quantity) =>
-    quantity.textContent!.replace(/\s+/g, ' ').trim(),
-  );
+  rowElements()
+    .filter((row) => row.querySelector('[aria-pressed="true"]'))
+    .map((row) => plain(row.querySelector('.tabular-nums')));
 
-export const tags = (): string[] =>
-  [...document.querySelectorAll('[data-row] ui-tag')].map((tag) => tag.textContent!.replace(/\s+/g, ' ').trim());
+export const round = (name: string): string => `Mettre ${name} sur la liste`;
 
-export const plus = (name: string): HTMLElement =>
-  screen.getByRole('button', { name: (label) => label.startsWith(`Ajouter ${name}`) });
+export const plus = (name: string): HTMLElement => screen.getByRole('button', { name: round(name), pressed: false });
+
+export const minus = (name: string): HTMLElement => screen.getByRole('button', { name: round(name), pressed: true });
+
+export const line = (name: string): HTMLElement => screen.getByRole('button', { name: new RegExp(`^${name}`) });
 
 export const click = async (name: string | RegExp): Promise<void> =>
   userEvent.click(await screen.findByRole('button', { name }));
 
-export const correct = async (name: string): Promise<void> => click(`Modifier ${name}`);
+export const open = async (name: string): Promise<void> => click(new RegExp(`^${name}`));
+
+export const correct = async (name: string): Promise<void> => {
+  await open(name);
+  await click(/^Nom et rayon/);
+};
+
+export const problem = (answered: number, code: string): { status: number; body: object } => ({
+  status: answered,
+  body: { code },
+});
+
+export const edited = (overrides: object): { body: object } => ({ body: { ...CREAM, ...overrides } });
 
 export const reset = (): void => {
   status.set('ready');

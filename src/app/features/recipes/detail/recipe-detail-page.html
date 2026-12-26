@@ -63,7 +63,7 @@
     @for (group of groups(); track group.aisle) {
       <ui-aisle-band [aisle]="group.tone" [aisleName]="group.name">
         @for (row of group.items; track $index) {
-          <div mode="static" ui-item-row [name]="row.name" [quantity]="row.quantity" [separator]="!$first"></div>
+          <ui-item-row mode="static" [name]="row.name" [quantity]="row.quantity" [separator]="!$first" />
         }
       </ui-aisle-band>
     }

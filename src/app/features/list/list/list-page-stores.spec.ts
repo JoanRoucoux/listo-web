@@ -99,7 +99,7 @@ describe('ListPage, several stores', () => {
       next.on('POST /api/list/items?storeId=s1', { body: { listId: 'l1', revision: 2, item: EGGS } }),
     );
     TestBed.inject(ShoppingListStore).add({ articleId: 'a-eggs', quantity: 1 }, EGGS as never);
-    await click('Modifier Œufs');
+    await click(/^Œufs/);
     expect(screen.getByRole('dialog', { name: 'Œufs' })).toBeInTheDocument();
     api.on(STORES, { body: [AUCHAN] });
 

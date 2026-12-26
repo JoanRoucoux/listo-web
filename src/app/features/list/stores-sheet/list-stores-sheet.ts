@@ -13,7 +13,7 @@ import { StoreForm } from '@core/store-form/store-form';
 
 import { Fold } from '@shared/fold/fold';
 
-import { LIST_PATHS } from '../../contract/list-paths';
+import { LIST_PATHS } from '../contract/list-paths';
 
 @Component({
   selector: 'app-list-stores-sheet',

@@ -95,8 +95,7 @@
     "read": "Voir la nouvelle version",
     "saveMine": "Enregistrer ma version",
     "saveAsNew": "Enregistrer comme nouvelle recette",
-    "change": "Modifier",
-    "drop": "Retirer",
+    "drop": "Retirer {{name}}",
     "moveStep": "Déplacer l’étape {{number}} sur {{count}}"
   },
   "leave": {

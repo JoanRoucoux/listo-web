@@ -589,7 +589,7 @@ paths:
     patch:
       tags: [Catalogue]
       operationId: editArticle
-      summary: Correct the name or the aisle of an article; the unit never changes
+      summary: Correct the name, the aisle, the unit or the pack word of an article
       parameters:
         - name: articleId
           in: path
@@ -1834,6 +1834,10 @@ components:
       type: string
       description: How an article is counted. A weight is in grams, a volume in centilitres.
       enum: [piece, weight, volume, pack]
+    PackWord:
+      type: string
+      description: The singular word of a pack
+      enum: [paquet, boîte, sachet, pot, bouteille, barquette, filet, botte, tête]
     Quantity:
       type: integer
       format: int32
@@ -1877,9 +1881,16 @@ components:
           $ref: '#/components/schemas/Aisle'
         unit:
           $ref: '#/components/schemas/Unit'
+        packWord:
+          $ref: '#/components/schemas/PackWord'
     ArticleChange:
       type: object
-      description: One field at least
+      description: >-
+        One field at least. A `packWord` needs a resulting unit of `pack` (400). The unit `pack` without a word keeps
+        the current word, else `paquet`; leaving `pack` drops the word. A change of unit rewrites the lines of the
+        active lists (the quantity stays between `piece` and `pack`, else it becomes the default of the new unit);
+        when the unit changes, finished lists keep the unit and word they had; a change of the word alone also
+        corrects it on the finished lists whose unit never changed
       minProperties: 1
       properties:
         name:
@@ -1889,6 +1900,10 @@ components:
           pattern: '\S'
         aisle:
           $ref: '#/components/schemas/Aisle'
+        unit:
+          $ref: '#/components/schemas/Unit'
+        packWord:
+          $ref: '#/components/schemas/PackWord'
     ShoppingList:
       type: object
       required: [id, revision, first, items]
@@ -2260,6 +2275,8 @@ components:
           $ref: '#/components/schemas/Aisle'
         unit:
           $ref: '#/components/schemas/Unit'
+        packWord:
+          $ref: '#/components/schemas/PackWord'
         measure:
           $ref: '#/components/schemas/Measure'
         amount:
@@ -2341,7 +2358,7 @@ components:
           maximum: 200
     Menu:
       type: object
-      required: [week, meals]
+      required: [week, meals, unplanned]
       properties:
         week:
           type: string
@@ -2350,6 +2367,34 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/Meal'
+        unplanned:
+          type: array
+          description: >-
+            The recipes shopped for and not planned from today on, by name. Empty for any week but the current one
+          items:
+            $ref: '#/components/schemas/UnplannedRecipe'
+    MealShopping:
+      type: string
+      description: >-
+        `listed`: on an active list. `bought`: taken on a finished list since the week before the meal, and not used
+        since
+      enum: [listed, bought]
+    UnplannedRecipe:
+      type: object
+      required: [recipeId, name, servings, shopping]
+      properties:
+        recipeId:
+          type: string
+          format: uuid
+        name:
+          type: string
+        servings:
+          type: integer
+          format: int32
+          minimum: 1
+          maximum: 20
+        shopping:
+          $ref: '#/components/schemas/MealShopping'
     MealSlot:
       type: string
       enum: [noon, evening]
@@ -2388,6 +2433,8 @@ components:
         cookedAt:
           type: string
           format: date-time
+        shopping:
+          $ref: '#/components/schemas/MealShopping'
     MealDraft:
       type: object
       required: [mutationId, recipeId, day, slot, meals]

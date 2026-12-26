@@ -10,6 +10,7 @@ import type {
   SessionMember,
   ShoppingList,
   StoreOverview,
+  UnplannedRecipe,
 } from '@core/api-client/listoAPI.schemas';
 import type { Cooking } from '@core/recipes/cooking-outbox';
 import type { PendingWrite } from '@core/shopping-list/pending-writes';
@@ -32,7 +33,7 @@ export type Kept = {
   lists: Record<string, KeptList>;
   catalogue: Article[];
   recipes: Recipe[];
-  menu: Readonly<Record<string, readonly Meal[]>>;
+  menu: Readonly<Record<string, { meals: readonly Meal[]; unplanned: readonly UnplannedRecipe[] }>>;
   past: Readonly<Record<string, readonly PastList[]>>;
   usual: Readonly<Record<string, readonly Article[]>>;
   notebook: Notebook;
