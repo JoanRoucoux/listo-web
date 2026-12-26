@@ -63,15 +63,7 @@ export class ShoppingListStore {
   readonly offline = this.#lane.offline;
   readonly shownOffline = this.#lane.shownOffline;
 
-  readonly list = computed<ShoppingList | undefined>(() => {
-    const storeId = this.#current.id();
-    const list = this.#lists.shown()?.list();
-    if (!list) {
-      return undefined;
-    }
-    const writes = this.#lane.queue().filter((write) => write.storeId === storeId);
-    return project(list, writes, this.#sessionStore.member()!, this.#catalogue.known());
-  });
+  readonly list = computed(() => this.listOf(this.#current.id()));
   readonly sections = computed(() => sectionsOf(this.list()?.items ?? [], this.store()?.aisles ?? []));
   readonly trolley = computed(() => trolleyOf(this.list()?.items ?? []));
   readonly total = computed(() => this.list()?.items.length ?? 0);
@@ -111,6 +103,35 @@ export class ShoppingListStore {
 
   load(): Promise<void> {
     return this.#lane.load();
+  }
+
+  async readAgain(): Promise<void> {
+    const read = this.load();
+    if (await this.#lane.idle()) {
+      await read;
+    }
+  }
+
+  listOf(storeId: string | undefined): ShoppingList | undefined {
+    const list = storeId ? this.#lists.of(storeId).list() : undefined;
+    if (!list) {
+      return undefined;
+    }
+    const writes = this.#lane.queue().filter((write) => write.storeId === storeId);
+    return project(list, writes, this.#sessionStore.member()!, this.#catalogue.known());
+  }
+
+  async readList(storeId: string): Promise<RecipeWriteFailure | undefined> {
+    if (!(await this.#lane.idle())) {
+      return 'offline';
+    }
+    try {
+      const list = this.#lists.of(storeId);
+      list.adopt(await list.fetch());
+      return undefined;
+    } catch (error) {
+      return this.#refused(error);
+    }
   }
 
   add(request: AddRequest, from?: ListItem): void {
@@ -161,11 +182,15 @@ export class ShoppingListStore {
     if (!(await this.#lane.idle())) {
       return 'offline';
     }
-    if (storeId !== this.#current.id()) {
+    const here = storeId === this.#current.id();
+    if (!here && !this.stores().some(({ id }) => id === storeId)) {
       return 'store';
     }
     try {
       await this.#lists.of(storeId).addAll(addition);
+      if (!here) {
+        void this.refreshStores();
+      }
       return undefined;
     } catch (error) {
       return this.#refused(error);

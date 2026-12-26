@@ -14,7 +14,6 @@ import { Router, RouterLink } from '@angular/router';
 import { UiAlert } from '@joanroucoux/listo-ui/alert';
 import { UiButton } from '@joanroucoux/listo-ui/button';
 import { UiCard } from '@joanroucoux/listo-ui/card';
-import { UiCheck } from '@joanroucoux/listo-ui/check';
 import { UiIconButton } from '@joanroucoux/listo-ui/icon-button';
 import { UiSortHandle } from '@joanroucoux/listo-ui/sort-handle';
 import { TranslocoPipe } from '@jsverse/transloco';
@@ -22,6 +21,7 @@ import { TranslocoPipe } from '@jsverse/transloco';
 import type { Aisle } from '@core/api-client/listoAPI.schemas';
 import { EVERY_AISLE, aisleName, namedAisle } from '@core/catalogue/aisle-tones';
 import { followSession } from '@core/session/follow-session';
+import { AislesLater } from '@core/shopping-list/aisles-later';
 
 import { HeadingFocus } from '@shared/heading-focus/heading-focus';
 import { PickPill } from '@shared/pick-pill/pick-pill';
@@ -45,7 +45,6 @@ import { ListRenameStoreDialog } from './rename-dialog/list-rename-store-dialog'
     UiAlert,
     UiButton,
     UiCard,
-    UiCheck,
     UiIconButton,
     UiSortHandle,
   ],
@@ -58,6 +57,7 @@ export class ListStorePage {
   #router = inject(Router);
   #element = inject<ElementRef<HTMLElement>>(ElementRef);
   #injector = inject(Injector);
+  #aislesLater = inject(AislesLater);
 
   protected readonly listPath = LIST_PATHS.home;
   protected readonly name = this.#store.name;
@@ -78,6 +78,9 @@ export class ListStorePage {
 
   constructor() {
     followSession();
+    if (this.#aislesLater.store() === this.storeId) {
+      this.#aislesLater.forget();
+    }
     effect(() => {
       if (this.#store.gone() && !this.removing()) {
         untracked(() => this.#leave());
@@ -135,7 +138,7 @@ export class ListStorePage {
 
   #focus(aisle: Aisle): void {
     afterNextRender(
-      () => this.#element.nativeElement.querySelector<HTMLElement>(`[data-control="${aisle}:check"]`)?.focus(),
+      () => this.#element.nativeElement.querySelector<HTMLElement>(`[data-control="${aisle}:drop"]`)?.focus(),
       { injector: this.#injector },
     );
   }

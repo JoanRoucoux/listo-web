@@ -14,8 +14,6 @@ import { ActivatedRoute, RouterLink } from '@angular/router';
 
 import { UiAisleBand } from '@joanroucoux/listo-ui/aisle-band';
 import { UiAvatar } from '@joanroucoux/listo-ui/avatar';
-import { UiButton } from '@joanroucoux/listo-ui/button';
-import { UiCard } from '@joanroucoux/listo-ui/card';
 import { UiIconButton } from '@joanroucoux/listo-ui/icon-button';
 import { UiItemRow } from '@joanroucoux/listo-ui/item-row';
 import { UiStepper } from '@joanroucoux/listo-ui/stepper';
@@ -25,7 +23,7 @@ import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 import { CatalogueStore } from '@core/catalogue/catalogue-store';
 import { RecipeCupboard } from '@core/cupboard-sheet/recipe/recipe-cupboard';
 import { recipeLines } from '@core/cupboard-sheet/recipe/recipe-lines';
-import { groupByAisle, ofStore } from '@core/recipes/ingredient-groups';
+import { groupByAisle } from '@core/recipes/ingredient-groups';
 import { agoLabel, ingredientCount, minutesLabel, portionLabel } from '@core/recipes/measure-format';
 import { RecipesStore } from '@core/recipes/recipes-store';
 import { followSession } from '@core/session/follow-session';
@@ -59,8 +57,6 @@ const daysSince = (date: string): number => (dayOf(new Date()) - dayOf(new Date(
     TranslocoPipe,
     UiAisleBand,
     UiAvatar,
-    UiButton,
-    UiCard,
     UiIconButton,
     UiItemRow,
     UiStepper,
@@ -117,10 +113,6 @@ export class RecipeDetailPage {
   protected readonly ingredients = computed(() => ingredientCount(this.recipe()!.ingredients.length));
   protected readonly source = computed(() => webAddress(this.recipe()?.sourceUrl));
   protected readonly own = computed(() => this.recipe()?.author.id === this.member()?.id);
-  protected readonly store = computed(() => {
-    const name = this.#store.store()?.name;
-    return name ? ofStore(name) : undefined;
-  });
   protected readonly groups = computed(() => {
     const { ingredients, servings } = this.recipe()!;
     const asked = this.servings();

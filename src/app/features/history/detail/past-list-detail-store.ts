@@ -13,6 +13,7 @@ import { Today } from '@core/menu/today';
 import { NotebookStore } from '@core/notebook/notebook-store';
 import { SessionStore } from '@core/session/session-store';
 import { ListEvents } from '@core/shopping-list/list-events';
+import { ShoppingListStore } from '@core/shopping-list/shopping-list-store';
 import { DeviceOwner } from '@core/storage/device-owner';
 
 const REQUEST = { timeout: 10_000 };
@@ -41,6 +42,7 @@ export class PastListDetailStore {
   });
   readonly failed = computed(() => !!this.#recap.error() || this.#owner.doubted());
   readonly notebook = this.#notebook.notebook;
+  readonly stores = inject(ShoppingListStore).stores;
   readonly offline = computed(() => this.failed() && !this.#document.defaultView!.navigator.onLine);
   readonly today = inject(Today).day;
 

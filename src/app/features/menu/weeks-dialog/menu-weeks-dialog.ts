@@ -7,7 +7,7 @@ import { UiListRow } from '@joanroucoux/listo-ui/list-row';
 import { UiSheet, UiSheetActions } from '@joanroucoux/listo-ui/sheet';
 import { TranslocoPipe } from '@jsverse/transloco';
 
-import { weekLabel } from '@core/menu/week';
+import { weekLabel, weekTitle } from '@core/menu/week';
 
 import { MenuWeeksStore } from './menu-weeks-store';
 
@@ -35,7 +35,7 @@ export class MenuWeeksDialog {
       ?.filter(({ week }) => week !== this.week())
       .map(({ week, recipes }) => ({
         week,
-        label: weekLabel(week, this.today()).replace(/^s/, 'S'),
+        label: weekTitle(week, this.today()),
         names: recipes.join(', '),
       })),
   );

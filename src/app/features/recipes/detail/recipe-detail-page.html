@@ -2,14 +2,21 @@
   <a
     icon="chevron-left"
     ui-icon-button
+    variant="lift"
     [attr.aria-label]="'recipes.detail.back' | transloco"
     [label]="'recipes.detail.back' | transloco"
     [routerLink]="listPath"
   ></a>
   @if (recipe()) {
-    <a size="m" ui-button variant="secondary" [routerLink]="editPath" [state]="editState">{{
-      'recipes.detail.edit' | transloco
-    }}</a>
+    <a
+      icon="pencil"
+      ui-icon-button
+      variant="lift"
+      [attr.aria-label]="'recipes.detail.edit' | transloco"
+      [label]="'recipes.detail.edit' | transloco"
+      [routerLink]="editPath"
+      [state]="editState"
+    ></a>
   }
 </div>
 
@@ -37,33 +44,24 @@
     </span>
   </p>
 
-  <div class="mt-6" ui-card>
-    <div class="flex items-center justify-between gap-3">
-      <div>
-        <p class="type-item">{{ 'recipes.detail.portions' | transloco }}</p>
-        <p class="type-small mt-1 text-(--muted)">{{ 'recipes.detail.follow' | transloco }}</p>
-      </div>
-      <ui-stepper
-        [decrementLabel]="'recipes.detail.less' | transloco"
-        [incrementLabel]="'recipes.detail.more' | transloco"
-        [label]="'recipes.detail.portions' | transloco"
-        [max]="20"
-        [min]="1"
-        [value]="servings()"
-        (valueChange)="servings.set($event!)"
-      />
-    </div>
+  <div class="mt-8 flex flex-wrap items-center justify-between gap-3">
+    <h2 class="type-section m-0">{{ 'recipes.detail.ingredients' | transloco }}</h2>
+    <ui-stepper
+      [decrementLabel]="'recipes.detail.less' | transloco"
+      [incrementLabel]="'recipes.detail.more' | transloco"
+      [label]="'recipes.detail.portions' | transloco"
+      [max]="20"
+      [min]="1"
+      [unit]="(servings() === 1 ? 'recipes.detail.portion' : 'recipes.detail.portionUnit') | transloco"
+      [value]="servings()"
+      (valueChange)="servings.set($event!)"
+    />
   </div>
-
-  <h2 class="type-section mt-8">{{ 'recipes.detail.ingredients' | transloco }}</h2>
-  @if (store(); as words) {
-    <p class="type-small mt-1 text-(--muted)">{{ 'recipes.detail.order' | transloco: { store: words } }}</p>
-  }
   <div class="mt-4 flex flex-col gap-4">
     @for (group of groups(); track group.aisle) {
       <ui-aisle-band [aisle]="group.tone" [aisleName]="group.name">
         @for (row of group.items; track $index) {
-          <div mode="static" ui-item-row [name]="row.name" [quantity]="row.quantity" [separator]="!$first"></div>
+          <ui-item-row mode="static" [name]="row.name" [quantity]="row.quantity" [separator]="!$first" />
         }
       </ui-aisle-band>
     }

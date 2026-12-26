@@ -19,6 +19,7 @@ import {
   CREAM,
   UNREACHABLE,
   correct,
+  line,
   plus,
   reset,
   restore,
@@ -53,6 +54,9 @@ describe('ListArticlesPage and the answers of the server', () => {
   const times = (route: string): number => api.routes().filter((called) => called === route).length;
   const closed = async (): Promise<void> =>
     vi.waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+  const saved = async (): Promise<void> =>
+    vi.waitFor(() => expect(screen.queryByRole('textbox', { name: 'Nom de l’article' })).not.toBeInTheDocument());
+  const close = async (): Promise<void> => press('Fermer');
 
   beforeEach(reset);
 
@@ -101,10 +105,11 @@ describe('ListArticlesPage and the answers of the server', () => {
     rename('Crème');
     await userEvent.click(save());
 
-    await closed();
+    await saved();
     expect(screen.getByText('Crème est enregistré')).toBeInTheDocument();
     expect(rows()).toContain('Crème');
-    expect(screen.getByRole('button', { name: 'Modifier Crème' })).toHaveFocus();
+    await close();
+    await vi.waitFor(() => expect(line('Crème')).toHaveFocus());
   });
 
   it('should keep asking when the articles show a lost correction was not applied', async () => {
@@ -133,7 +138,7 @@ describe('ListArticlesPage and the answers of the server', () => {
     await closed();
     expect(screen.getByText(REMOVED)).toBeInTheDocument();
     expect(screen.queryByText(GONE)).not.toBeInTheDocument();
-    await vi.waitFor(() => expect(plus('Beurre doux')).toHaveFocus());
+    await vi.waitFor(() => expect(line('Beurre doux')).toHaveFocus());
   });
 
   it('should blame nobody while the own removal is being answered', async () => {
@@ -175,9 +180,10 @@ describe('ListArticlesPage and the answers of the server', () => {
     rename('Mascarpone');
     await userEvent.click(save());
 
-    await closed();
+    await saved();
+    await close();
     expect(field).toHaveValue('Mascarpone');
-    await vi.waitFor(() => expect(screen.getByRole('button', { name: 'Modifier Mascarpone' })).toHaveFocus());
+    await vi.waitFor(() => expect(line('Mascarpone')).toHaveFocus());
   });
 
   it('should say a name is taken without minding accents nor spaces', async () => {
@@ -276,7 +282,8 @@ describe('ListArticlesPage and the answers of the server', () => {
     api.on(EDIT, edited({ aisle: 'bakery' }), edited({ aisle: 'fresh' }));
     await press('Boulangerie');
     await userEvent.click(save());
-    await closed();
+    await saved();
+    await close();
     expect(screen.getByTestId('article-announcer')).toHaveTextContent('Crème entière est enregistré');
 
     await correct('Crème entière');
@@ -317,7 +324,7 @@ describe('ListArticlesPage and the answers of the server', () => {
     await press('Boulangerie');
     await userEvent.click(save());
 
-    await closed();
+    await saved();
     expect(screen.getByTestId('article-announcer')).toHaveTextContent('Crème entière est enregistré');
   });
 

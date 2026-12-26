@@ -28,7 +28,7 @@ import {
 
 describe('ListPage, the courses', () => {
   const harness = listPageHarness();
-  const { renderPage, click, body, change } = harness;
+  const { renderPage, click, body, change, take, open, remove } = harness;
 
   afterEach(() => vi.unstubAllGlobals());
 
@@ -44,7 +44,7 @@ describe('ListPage, the courses', () => {
       expect(screen.getByText('à prendre').previousElementSibling).toHaveTextContent('3');
       expect(screen.getByRole('button', { name: /^Pommes\s*1,2 kg$/ })).toBeInTheDocument();
       expect(screen.getByRole('button', { name: /^Lait\s*1,5 L$/ })).toBeInTheDocument();
-      expect(screen.getByRole('button', { name: /Yaourts\s*Ajouté par Sam\s*×8/ })).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: /Yaourts\s*×8\s*Ajouté par Sam/ })).toBeInTheDocument();
       expect(screen.queryByText('Ajouté par Alex')).not.toBeInTheDocument();
     });
 
@@ -56,11 +56,11 @@ describe('ListPage, the courses', () => {
       expect(screen.getByRole('link', { name: 'Mon compte' })).toHaveAttribute('href', '/account');
     });
 
-    it('should explain the gestures, with words for a pointer too', async () => {
-      await renderPage([MILK]);
+    it('should explain the round and the name on the first list, with words for a pointer too', async () => {
+      await renderPage([MILK], { first: true });
 
-      expect(screen.getByText(/touchez un article pour le prendre. Glissez-le/)).toBeInTheDocument();
-      expect(screen.getByText(/cliquez sur un article pour le prendre. Le bouton en bout/)).toBeInTheDocument();
+      expect(screen.getByText(/Touchez son nom pour changer sa quantité ou le retirer/)).toBeInTheDocument();
+      expect(screen.getByText(/Cliquez sur son nom pour changer sa quantité ou le retirer/)).toBeInTheDocument();
       expect(screen.queryByRole('button', { name: 'Terminer les courses' })).not.toBeInTheDocument();
       expect(screen.queryByText('Dans le caddie')).not.toBeInTheDocument();
     });
@@ -75,7 +75,7 @@ describe('ListPage, the courses', () => {
       await renderPage([]);
 
       expect(screen.getByRole('heading', { name: 'Rien à prendre pour l’instant' })).toBeInTheDocument();
-      expect(screen.queryByText(/pour le prendre/)).not.toBeInTheDocument();
+      expect(screen.queryByText(/prend l’article/)).not.toBeInTheDocument();
     });
 
     it('should still say who is shopping once nothing is left on the list', async () => {
@@ -94,20 +94,20 @@ describe('ListPage, the courses', () => {
         next.on('PUT /api/list/items/milk/taken', change(2, taken, new Date().toISOString())),
       );
 
-      await click(/^Lait\s*1,5 L$/);
+      await take('Lait');
 
       expect(body('PUT /api/list/items/milk/taken')).toEqual({ taken: true });
       expect(await screen.findByRole('heading', { name: 'Dans le caddie' })).toBeInTheDocument();
       expect(screen.getByRole('button', { name: /Remettre\s*Lait/ })).toBeInTheDocument();
       expect(screen.getByText('En course depuis 1 min')).toBeInTheDocument();
       expect(screen.getByRole('button', { name: 'Terminer les courses' })).toBeInTheDocument();
-      expect(screen.getByRole('button', { name: /^Pommes\s*1,2 kg$/ })).toHaveFocus();
+      expect(screen.getByRole('button', { name: 'Prendre Pommes' })).toHaveFocus();
     });
 
     it('should move the row before the server answers', async () => {
       await renderPage([MILK, APPLES], {}, (next) => void next.hold('PUT /api/list/items/milk/taken'));
 
-      await click(/^Lait\s*1,5 L$/);
+      await take('Lait');
 
       expect(screen.getByRole('button', { name: /Remettre\s*Lait/ })).toBeEnabled();
       expect(screen.queryByRole('button', { name: /^Lait\s*1,5 L$/ })).not.toBeInTheDocument();
@@ -120,7 +120,7 @@ describe('ListPage, the courses', () => {
         const held = next.hold('PUT /api/list/items/milk/taken');
         release = () => held(change(2, taken, new Date().toISOString()));
       });
-      await click(/^Lait\s*1,5 L$/);
+      await take('Lait');
       const account = screen.getByRole('link', { name: 'Mon compte' });
       account.focus();
 
@@ -162,7 +162,7 @@ describe('ListPage, the courses', () => {
       );
       harness.api().on(LIST, { body: shoppingList([], { revision: 2 }) });
 
-      await click(/^Lait\s*1,5 L$/);
+      await take('Lait');
 
       expect(await screen.findByText('Cet article n’est plus sur la liste.')).toBeInTheDocument();
       await click('Fermer');
@@ -177,15 +177,15 @@ describe('ListPage, the courses', () => {
         next.on(ADD, change(3, MILK));
       });
 
-      await click('Retirer Lait');
+      await remove('Lait');
 
-      expect(await screen.findByText('Vous avez retiré Lait')).toBeInTheDocument();
+      expect(await screen.findByText('Retiré de la liste')).toBeInTheDocument();
       expect(screen.queryByRole('button', { name: /^Lait\s*1,5 L$/ })).not.toBeInTheDocument();
       await click('Annuler');
 
       expect(await screen.findByRole('button', { name: /^Lait\s*1,5 L$/ })).toBeInTheDocument();
       expect(body(ADD)).toEqual({ articleId: 'a-milk', quantity: 150, mutationId: expect.any(String) });
-      expect(screen.queryByText('Vous avez retiré Lait')).not.toBeInTheDocument();
+      expect(screen.queryByText('Retiré de la liste')).not.toBeInTheDocument();
     });
 
     it('should keep an undo that waits for the network', async () => {
@@ -194,7 +194,7 @@ describe('ListPage, the courses', () => {
         next.on('GET /api/articles', { body: [article('a-milk', 'Lait', { unit: 'volume' })] });
         next.on(ADD, 'offline');
       });
-      await click('Retirer Lait');
+      await remove('Lait');
 
       await click('Annuler');
 
@@ -207,7 +207,7 @@ describe('ListPage, the courses', () => {
         next.on('DELETE /api/list/items/milk', change(2));
         next.on(ADD, change(3, MILK));
       });
-      await click('Retirer Lait');
+      await remove('Lait');
 
       await click('Annuler');
 
@@ -223,7 +223,7 @@ describe('ListPage, the courses', () => {
         next.on('DELETE /api/list/items/milk', change(2));
         next.on(ADD, { status: 400 });
       });
-      await click('Retirer Lait');
+      await remove('Lait');
 
       await click('Annuler');
 
@@ -238,9 +238,9 @@ describe('ListPage, the courses', () => {
     ])('should keep %i removals that wait for the network, and count them', async (count, text) => {
       await renderPage([MILK, APPLES], {}, (next) => next.on('DELETE /api/list/items/milk', 'offline'));
 
-      await click('Retirer Lait');
+      await remove('Lait');
       if (count === 2) {
-        await click('Retirer Pommes');
+        await remove('Pommes');
       }
 
       expect(await screen.findByText(text, {}, AFTER_TROUBLE)).toBeInTheDocument();
@@ -252,7 +252,7 @@ describe('ListPage, the courses', () => {
         next.on('PATCH /api/list/items/yoghurt', change(2, { ...YOGHURT, quantity: 7 })),
       );
 
-      await click('Modifier Yaourts');
+      await open('Yaourts');
       const sheet = screen.getByRole('dialog', { name: 'Yaourts' });
       expect(within(sheet).getByText('Ajouté par Sam')).toBeInTheDocument();
       expect(within(sheet).getByRole('radiogroup', { name: 'Quantités courantes' })).toHaveTextContent('×1 ×2 ×6 ×12');
@@ -261,13 +261,13 @@ describe('ListPage, the courses', () => {
 
       expect(body('PATCH /api/list/items/yoghurt')).toEqual({ quantity: 7 });
       expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
-      expect(await screen.findByRole('button', { name: /Yaourts\s*Ajouté par Sam\s*×7/ })).toBeInTheDocument();
+      expect(await screen.findByRole('button', { name: /Yaourts\s*×7\s*Ajouté par Sam/ })).toBeInTheDocument();
     });
 
     it('should raise the maximum to a quantity above it', async () => {
       await renderPage([{ ...MILK, unit: 'piece', quantity: 140 }]);
 
-      await click('Modifier Lait');
+      await open('Lait');
       const sheet = screen.getByRole('dialog', { name: 'Lait' });
       expect(within(sheet).getByText('Ajouté par vous')).toBeInTheDocument();
       await userEvent.click(within(sheet).getByRole('button', { name: 'Moins' }));
@@ -278,7 +278,7 @@ describe('ListPage, the courses', () => {
 
     it('should pick a usual quantity in the sheet', async () => {
       await renderPage([MILK]);
-      await click('Modifier Lait');
+      await open('Lait');
 
       await userEvent.click(screen.getByRole('radio', { name: '50 cl' }));
 
@@ -287,17 +287,17 @@ describe('ListPage, the courses', () => {
 
     it('should remove from the sheet', async () => {
       await renderPage([MILK], {}, (next) => next.on('DELETE /api/list/items/milk', change(2)));
-      await click('Modifier Lait');
+      await open('Lait');
 
       await click('Retirer de la liste');
 
-      expect(await screen.findByText('Vous avez retiré Lait')).toBeInTheDocument();
+      expect(await screen.findByText('Retiré de la liste')).toBeInTheDocument();
       expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     });
 
     it('should close the sheet at once without network', async () => {
       await renderPage([MILK], {}, (next) => next.on('PATCH /api/list/items/milk', 'offline'));
-      await click('Modifier Lait');
+      await open('Lait');
       await userEvent.click(screen.getByRole('radio', { name: '1 L' }));
 
       await click(/^Enregistrer/);
@@ -311,7 +311,7 @@ describe('ListPage, the courses', () => {
       await renderPage([MILK], {}, (next) =>
         next.on('PATCH /api/list/items/milk', { status: 404, body: { code: 'item-not-found' } }),
       );
-      await click('Modifier Lait');
+      await open('Lait');
       harness.api().on(LIST, { body: shoppingList([], { revision: 2 }) });
 
       await userEvent.click(screen.getByRole('radio', { name: '1 L' }));

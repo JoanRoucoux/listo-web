@@ -93,6 +93,24 @@ export const weekLabel = (week: string, today: string): string => {
   return `semaine du ${dayLabel(week)}${year === today.slice(0, 4) ? '' : ` ${year}`}`;
 };
 
+const NEAR_WEEKS: Readonly<Record<number, string>> = {
+  '-7': 'Semaine dernière',
+  0: 'Cette semaine',
+  7: 'Semaine prochaine',
+};
+
+export const weekTitle = (week: string, today: string): string => weekLabel(week, today).replace(/^s/, 'S');
+
+export const weekName = (week: string, today: string): string =>
+  NEAR_WEEKS[daysBetween(mondayOf(today), week)] ?? weekTitle(week, today);
+
+export const weekSpan = (week: string, today: string): string => {
+  const sunday = addDays(week, 6);
+  const from = week.slice(0, 7) === sunday.slice(0, 7) ? dayLabel(week).split(' ')[0] : dayLabel(week);
+  const year = sunday.slice(0, 4) === today.slice(0, 4) ? '' : ` ${sunday.slice(0, 4)}`;
+  return `Du ${from} au ${dayLabel(sunday)}${year}`;
+};
+
 export const slotIndex = (week: string, { day, slot }: Pick<Meal, 'day' | 'slot'>): number =>
   daysBetween(week, day) * 2 + (slot === 'evening' ? 1 : 0);
 
@@ -105,14 +123,6 @@ export const weekSlots = (week: string, meals: readonly Meal[]): Slot[] => {
     }
   }
   return slots;
-};
-
-export const freeFrom = (slots: readonly unknown[], index: number): number => {
-  let free = 0;
-  while (free < MOST_MEALS && index + free < SLOTS_A_WEEK && !slots[index + free]) {
-    free += 1;
-  }
-  return free;
 };
 
 export const stretchRefusal = (

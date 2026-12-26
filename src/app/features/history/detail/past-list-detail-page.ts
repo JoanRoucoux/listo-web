@@ -1,5 +1,13 @@
 import { Location } from '@angular/common';
-import { Component, afterNextRender, computed, inject } from '@angular/core';
+import {
+  Component,
+  afterNextRender,
+  afterRenderEffect,
+  computed,
+  inject,
+  linkedSignal,
+  untracked,
+} from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 
 import { UiAlert } from '@joanroucoux/listo-ui/alert';
@@ -12,7 +20,9 @@ import { TranslocoPipe } from '@jsverse/transloco';
 import { aisleTone, orderedAisles } from '@core/catalogue/aisle-tones';
 import { FreshStickers } from '@core/notebook/fresh-stickers/fresh-stickers';
 import { UpdateHoldDirective } from '@core/pwa/update-hold-directive';
+import { ofStore } from '@core/recipes/ingredient-groups';
 import { followSession } from '@core/session/follow-session';
+import { AislesLater } from '@core/shopping-list/aisles-later';
 
 import { LIST_PATHS } from '@features/list/contract/list-paths';
 
@@ -48,6 +58,7 @@ export class PastListDetailPage {
   #store = inject(PastListDetailStore);
   #location = inject(Location);
   #router = inject(Router);
+  #aislesLater = inject(AislesLater);
 
   readonly #visit = this.#location.getState() as Visit;
   protected readonly finished = !!this.#visit?.[HISTORY_PATHS.finishedState];
@@ -74,7 +85,7 @@ export class PastListDetailPage {
       beaten: minutes === recordMinutes,
       facts: [
         ...fact(items.length, 'oneArticle', 'articles'),
-        ...fact(carried, 'oneCarried', 'carried'),
+        ...fact(carried, 'carried', 'carried'),
         ...fact(completeRecipes, 'oneRecipe', 'recipes'),
       ],
       items: [...items]
@@ -82,6 +93,19 @@ export class PastListDetailPage {
         .map(({ name, aisle }) => ({ name, tone: aisleTone(aisle) })),
     };
   });
+
+  readonly #offer = computed(() => {
+    const storeId = this.#store.recap()?.storeId;
+    const store = this.#store.stores().find(({ id }) => id === storeId);
+    return this.finished && store && this.#aislesLater.store() === storeId
+      ? { path: LIST_PATHS.store(store.id), of: ofStore(store.name) }
+      : undefined;
+  });
+
+  protected readonly aislesOffer = linkedSignal<
+    { path: string; of: string } | undefined,
+    { path: string; of: string } | undefined
+  >({ source: this.#offer, computation: (offer, previous) => offer ?? previous?.value });
 
   protected readonly streak = computed(() => {
     const notebook = this.#store.notebook();
@@ -95,6 +119,11 @@ export class PastListDetailPage {
 
   constructor() {
     followSession();
+    afterRenderEffect(() => {
+      if (this.aislesOffer()) {
+        untracked(() => this.#aislesLater.forget());
+      }
+    });
     if (!this.finished) {
       this.#store.loadNotebook();
     } else {

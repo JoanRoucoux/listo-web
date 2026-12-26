@@ -1,55 +1,31 @@
 <h2 class="type-section">{{ 'recipes.editor.ingredients' | transloco }}</h2>
-@if (ingredients().length) {
-  <p class="type-small mt-2 text-(--muted)">
-    <span class="pointer-fine:hidden">{{ 'recipes.editor.tap' | transloco }}</span>
-    <span class="hidden pointer-fine:inline">{{ 'recipes.editor.click' | transloco }}</span>
-  </p>
-}
 <div class="mt-4 flex flex-col gap-4">
   @if (unsorted().length) {
     <div padding="none" ui-card>
       <h3 class="type-section m-0 px-4 pt-3">{{ 'recipes.editor.sort' | transloco }}</h3>
       @for (row of unsorted(); track row.key) {
-        <ui-swipe-row
-          [actions]="actions"
-          [class]="$first ? '' : 'border-t-2 border-dashed border-(--rule)'"
+        <ui-item-row
+          mode="static"
           [name]="row.name"
-          (action)="($event === 'edit' ? picked : dropped).emit(row.ingredient)"
-        >
-          <button
-            type="button"
-            ui-list-row
-            [label]="row.name"
-            [separator]="false"
-            [value]="row.amount"
-            (click)="picked.emit(row.ingredient)"
-          >
-            <ng-container />
-          </button>
-        </ui-swipe-row>
+          [openable]="true"
+          [quantity]="row.amount"
+          [separator]="!$first"
+          (opened)="picked.emit(row.ingredient)"
+        />
       }
     </div>
   }
   @for (group of groups(); track group.aisle) {
     <ui-aisle-band [aisle]="group.tone" [aisleName]="group.name">
       @for (row of group.items; track row.key) {
-        <ui-swipe-row
-          [actions]="actions"
-          [class]="$first ? '' : 'border-t-2 border-dashed border-(--rule)'"
+        <ui-item-row
+          mode="static"
           [name]="row.name"
-          (action)="($event === 'edit' ? picked : dropped).emit(row.ingredient)"
-        >
-          <button
-            type="button"
-            ui-list-row
-            [label]="row.name"
-            [separator]="false"
-            [value]="row.amount"
-            (click)="picked.emit(row.ingredient)"
-          >
-            <ng-container />
-          </button>
-        </ui-swipe-row>
+          [openable]="true"
+          [quantity]="row.amount"
+          [separator]="!$first"
+          (opened)="picked.emit(row.ingredient)"
+        />
       }
     </ui-aisle-band>
   }

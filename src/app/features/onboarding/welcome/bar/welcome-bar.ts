@@ -29,6 +29,7 @@ export class WelcomeBar {
   readonly countKey = input.required<string>();
 
   readonly next = output<void>();
+  readonly skip = output<void>();
   readonly retry = output<void>();
   readonly share = output<string>();
   readonly copyLink = output<string>();

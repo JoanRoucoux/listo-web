@@ -105,7 +105,7 @@ export class RecipeListPage {
     const others = this.#entries().filter(({ left }) => left === undefined);
     return [
       { title: 'recipes.onList', entries: onList },
-      { title: onList.length ? 'recipes.everything' : undefined, entries: others },
+      { title: 'recipes.everything', entries: others },
     ].filter(({ entries }) => entries.length);
   });
 

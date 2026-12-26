@@ -1,0 +1,55 @@
+<div class="mx-1" padding="none" ui-card>
+  @for (day of days(); track day.day) {
+    <section
+      class="flex scroll-mt-28 gap-3 border-dashed border-(--rule) px-4 py-3 not-first:border-t-2"
+      [attr.aria-labelledby]="'day-' + day.day"
+      [attr.data-day]="day.day"
+    >
+      <h2 class="type-label m-0 w-24 flex-none pt-0.5 text-(--muted)" tabindex="-1" [id]="'day-' + day.day">
+        {{ day.title }}
+      </h2>
+      <div class="flex min-w-0 flex-1 flex-col gap-2">
+        @for (view of mealsOf(day); track view.key) {
+          <div
+            class="flex min-h-7 flex-wrap items-center justify-between gap-2"
+            role="group"
+            tabindex="-1"
+            [attr.aria-label]="view.when"
+            [attr.data-slot]="view.key"
+          >
+            @if (view.offset) {
+              <span class="type-item min-w-24 flex-1 wrap-anywhere">
+                {{ 'menu.leftoversOf' | transloco: { name: view.name } }}
+              </span>
+            } @else if (view.removed) {
+              <span class="type-item min-w-24 flex-1 wrap-anywhere">{{ view.name }}</span>
+            } @else {
+              <a
+                class="type-item flex min-h-11 min-w-24 flex-1 items-center wrap-anywhere text-(--ink) no-underline"
+                [routerLink]="recipePath(view.meal!.recipeId)"
+                >{{ view.name }}</a
+              >
+            }
+            @if (!view.offset && view.cooked) {
+              <ui-tag tone="mark" [check]="true">{{ 'menu.cooked' | transloco }}</ui-tag>
+            }
+            @if (view.missed) {
+              <button
+                size="m"
+                type="button"
+                ui-button
+                variant="secondary"
+                [attr.aria-label]="'menu.didCookLabel' | transloco: { name: view.name, when: view.when }"
+                (click)="cooked.emit(view)"
+              >
+                {{ 'menu.didCook' | transloco }}
+              </button>
+            }
+          </div>
+        } @empty {
+          <span class="type-body text-(--muted)">{{ 'menu.nothing' | transloco }}</span>
+        }
+      </div>
+    </section>
+  }
+</div>

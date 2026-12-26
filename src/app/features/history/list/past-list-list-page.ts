@@ -77,7 +77,7 @@ export class PastListListPage {
     });
   });
 
-  protected readonly lines = computed(() => pastLines(this.redoing()!.items));
+  protected readonly lines = computed(() => pastLines(this.redoing()!.items, this.#store.articles()));
   protected readonly sheetTitle = computed(() =>
     this.#translate('history.sheetTitle', { day: dayLabel(localDay(new Date(this.redoing()!.finishedAt))) }),
   );

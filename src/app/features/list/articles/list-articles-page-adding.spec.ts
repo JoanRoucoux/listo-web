@@ -17,7 +17,7 @@ import { getTranslocoTestingModule } from '@shared/testing/transloco-testing';
 import french from '../../../../../public/i18n/list/fr.json';
 import { ListFeedbackStore } from '../feedback/list-feedback-store';
 import { ListArticlesPage } from './list-articles-page';
-import { listed, rows, tags } from './list-articles-page-harness';
+import { line, listed, minus, plus, round, rows } from './list-articles-page-harness';
 
 const ADD = 'POST /api/list/items?storeId=s1';
 const ARTICLES = 'GET /api/articles';
@@ -86,15 +86,16 @@ describe('ListArticlesPage adding to the list', () => {
 
     await type('crè');
 
-    expect(await screen.findByRole('button', { name: /^Ajouter Crème fraîche/ })).toHaveTextContent(/Frais.*20 cl/);
+    await screen.findByRole('button', { name: round('Crème fraîche') });
+    expect(line('Crème fraîche')).toHaveTextContent(/20 cl.*Frais/);
     expect(rows()).toEqual(['Crème entière', 'Crème fraîche', 'Cresson']);
     expect(listed()).toEqual(['40 cl']);
-    expect(screen.queryByRole('button', { name: /^Ajouter Crème entière/ })).not.toBeInTheDocument();
+    expect(minus('Crème entière')).toBeInTheDocument();
     expect(screen.getAllByText('Crè').length).toBeGreaterThan(0);
     expect(screen.getByRole('button', { name: /Nouvel article «\sCrè\s»/ })).toHaveTextContent(
-      'Pas encore dans votre catalogue',
+      'Pas encore dans vos articles',
     );
-    expect(screen.getByText(/Les articles que vous achetez souvent remontent en premier/)).toBeInTheDocument();
+    expect(screen.getByText(/^Le rond ajoute l’article/)).toBeInTheDocument();
   });
 
   it('should not offer to create a name that exists', async () => {
@@ -102,7 +103,7 @@ describe('ListArticlesPage adding to the list', () => {
 
     await type('creme entiere');
 
-    await screen.findByRole('button', { name: /^Ajouter Crème entière/ });
+    await screen.findByRole('button', { name: round('Crème entière') });
     expect(screen.queryByRole('button', { name: /Nouvel article/ })).not.toBeInTheDocument();
   });
 
@@ -112,11 +113,11 @@ describe('ListArticlesPage adding to the list', () => {
     );
     await type('crè');
 
-    await click(/^Ajouter Crème fraîche/);
+    await click(round('Crème fraîche'));
 
     expect(sent()).toEqual([{ articleId: 'thick', quantity: 20, mutationId: expect.any(String) }]);
     expect(listed()).toEqual(['20 cl']);
-    expect(screen.queryByRole('button', { name: /^Ajouter Crème fraîche/ })).not.toBeInTheDocument();
+    expect(minus('Crème fraîche')).toBeInTheDocument();
     expect(field()).toHaveFocus();
   });
 
@@ -125,7 +126,7 @@ describe('ListArticlesPage adding to the list', () => {
 
     await type('crè');
 
-    expect(await screen.findByRole('button', { name: /^Ajouter Crème entière/ })).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: round('Crème entière'), pressed: false })).toBeInTheDocument();
     expect(listed()).toEqual([]);
   });
 
@@ -133,7 +134,7 @@ describe('ListArticlesPage adding to the list', () => {
     await renderPage([], (next) => next.on(ADD, 'offline'));
     await type('crè');
 
-    await click(/^Ajouter Crème entière/);
+    await click(round('Crème entière'));
 
     expect(listed()).toEqual(['40 cl']);
     expect(field()).toHaveFocus();
@@ -145,7 +146,7 @@ describe('ListArticlesPage adding to the list', () => {
     await renderPage([], (next) => next.on(ADD, { status: 400 }));
     await type('crè');
 
-    await click(/^Ajouter Crème entière/);
+    await click(round('Crème entière'));
 
     expect(await screen.findByText('Un changement n’a pas pu être enregistré.')).toBeInTheDocument();
   });
@@ -153,11 +154,13 @@ describe('ListArticlesPage adding to the list', () => {
   it('should take a second addition while the first waits', async () => {
     await renderPage([], (next) => void next.hold(ADD));
     await type('crè');
-    await click(/^Ajouter Crème entière/);
+    await click(round('Crème entière'));
 
-    await click(/^Ajouter Crème fraîche/);
+    vi.spyOn(Date, 'now').mockReturnValue(Date.now() + 1_000);
+    await click(round('Crème fraîche'));
 
     expect(listed()).toHaveLength(2);
+    vi.restoreAllMocks();
   });
 
   it('should read the catalogue again when the article is gone', async () => {
@@ -165,7 +168,7 @@ describe('ListArticlesPage adding to the list', () => {
     await type('crè');
     const before = api.routes().filter((route) => route === ARTICLES).length;
 
-    await click(/^Ajouter Crème entière/);
+    await click(round('Crème entière'));
 
     await vi.waitFor(() => expect(api.routes().filter((route) => route === ARTICLES).length).toBe(before + 1));
   });
@@ -177,12 +180,12 @@ describe('ListArticlesPage adding to the list', () => {
     });
 
     await type('crè');
-    const add = await screen.findByRole('button', { name: /^Ajouter Crème entière/ });
-    add.click();
+    const add = await screen.findByRole('button', { name: round('Crème entière') });
     add.click();
     TestBed.tick();
-    expect(tags()).toEqual(['40 cl sur la liste']);
-    expect(listed()).toEqual([]);
+    expect(listed()).toEqual(['40 cl']);
+    expect(plus('Crème fraîche')).toBeEnabled();
+    expect(minus('Crème entière')).toBeDisabled();
     await click(/Nouvel article/);
 
     expect(screen.getByRole('button', { name: 'Fruits et légumes' })).toBeInTheDocument();
@@ -202,11 +205,15 @@ describe('ListArticlesPage adding to the list', () => {
       expect(screen.getByRole('heading', { name: /Dans quel rayon/ })).toBeInTheDocument();
       expect(screen.getByRole('button', { name: 'Ajouter à la liste' })).toBeDisabled();
       expect(screen.getByRole('radiogroup', { name: 'Unité de comptage' })).toHaveTextContent(
-        'À la pièce Au poids Au volume Au paquet',
+        'À la pièce Paquet Boîte Sachet Pot Bouteille Barquette Filet Botte Tête Au poids Au volume',
       );
       await userEvent.click(screen.getByRole('radio', { name: 'Au poids' }));
       expect(screen.getByRole('radiogroup', { name: 'Quantités courantes' })).toHaveTextContent(
         '100 g 250 g 500 g 1 kg',
+      );
+      await userEvent.click(screen.getByRole('radio', { name: 'Botte' }));
+      expect(screen.getByRole('radiogroup', { name: 'Quantités courantes' })).toHaveTextContent(
+        '1 botte 2 bottes 3 bottes',
       );
       await click('Retour aux suggestions');
       expect(await screen.findByRole('button', { name: /Nouvel article/ })).toBeInTheDocument();
@@ -217,18 +224,18 @@ describe('ListArticlesPage adding to the list', () => {
 
       await click('Boissons');
       expect(screen.getByRole('button', { name: 'Boissons' })).toHaveAttribute('aria-pressed', 'true');
-      await userEvent.click(screen.getByRole('radio', { name: 'Au paquet' }));
+      await userEvent.click(screen.getByRole('radio', { name: 'Barquette' }));
       await click('Plus');
       await click('Ajouter à la liste');
 
       expect(sent()).toEqual([
         {
-          article: { name: 'Crémant d’Alsace', aisle: 'drinks', unit: 'pack' },
+          article: { name: 'Crémant d’Alsace', aisle: 'drinks', unit: 'pack', packWord: 'barquette' },
           quantity: 2,
           mutationId: expect.any(String),
         },
       ]);
-      expect(await screen.findByText('Crémant d’Alsace 2 paquets')).toBeInTheDocument();
+      expect(await screen.findByText('Crémant d’Alsace 2 barquettes')).toBeInTheDocument();
       expect(screen.getByText('Ajouté au rayon Boissons, et rangé là pour les prochaines fois.')).toBeInTheDocument();
       await click('Ajouter un autre article');
       expect(field()).toHaveValue('');
@@ -283,6 +290,6 @@ describe('ListArticlesPage adding to the list', () => {
     expect(screen.queryByRole('button', { name: /Nouvel article/ })).not.toBeInTheDocument();
     await click('Réessayer');
 
-    expect(await screen.findByRole('button', { name: /^Ajouter Crème entière/ })).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: round('Crème entière') })).toBeInTheDocument();
   });
 });

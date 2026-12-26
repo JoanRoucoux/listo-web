@@ -1,26 +1,33 @@
 <p aria-live="polite" class="sr-only" data-testid="menu-announcer">{{ said() }}</p>
 
-<h1 class="type-title">{{ 'menu.title' | transloco }}</h1>
+<app-menu-week-nav
+  [away]="away()"
+  [name]="name()"
+  [next]="next()"
+  [previous]="previous()"
+  [span]="span()"
+  (moved)="go($event)"
+  (returned)="goNow()"
+/>
 
-<app-menu-week-nav [heading]="heading()" [next]="next()" [previous]="previous()" (moved)="go($event)" />
-
-<div class="mt-3" role="status">
+<div class="mt-3 empty:mt-0" role="status">
   @if (shownOffline()) {
     <ui-tag icon="cloud-off" size="m" tone="ink" [wrap]="true">{{ 'menu.offline' | transloco }}</ui-tag>
   }
 </div>
 
-@if (planned()) {
-  <app-menu-send
-    class="mt-4"
-    [lines]="lineCount()"
-    [removed]="removedLeftOut()"
-    [sendable]="!!sendable().length"
-    [sent]="sent()"
-    [store]="storeName()"
-    (asked)="sending.set(true)"
-  />
-} @else if (blank()) {
+@if (days() && !empty()) {
+  <div
+    class="sticky top-[calc(var(--top-edge)-var(--page-top))] z-2 -mx-5 mt-3 bg-[color-mix(in_oklab,var(--paper)_85%,transparent)] px-5 py-2 backdrop-blur-[24px] backdrop-saturate-[1.8] max-[359px]:px-1 max-[359px]:[&_ol]:gap-0"
+  >
+    <ui-week-strip [days]="strip()" (picked)="goTo($event)" />
+  </div>
+
+  @if (waitingNames().length || allListed()) {
+    <app-menu-send class="mt-4" [listed]="allListed()" [names]="waitingNames()" (asked)="sending.set(waiting())" />
+  }
+}
+@if (prominent()) {
   <app-menu-reuse
     class="mt-4"
     [busy]="copying()"
@@ -37,12 +44,19 @@
     <a icon="plus" ui-button [routerLink]="createPath">{{ 'menu.newRecipe' | transloco }}</a>
   </div>
 } @else if (days()) {
-  <app-menu-gone [days]="gone()" [(open)]="showGone" />
+  @if (pastDays().length) {
+    <app-menu-past-days class="mt-6" [days]="pastDays()" (cooked)="cook($event)" />
+  }
   <div class="mt-6 flex flex-col gap-5">
     @for (day of shownDays(); track day.day) {
-      <section [attr.aria-labelledby]="'day-' + day.day" [attr.data-today]="day.today ? '' : null">
+      <section
+        class="scroll-mt-28"
+        [attr.aria-labelledby]="'day-' + day.day"
+        [attr.data-day]="day.day"
+        [attr.data-today]="day.today ? '' : null"
+      >
         <div class="flex min-h-7 items-center gap-3">
-          <h2 class="type-section" [id]="'day-' + day.day">{{ day.title }}</h2>
+          <h2 class="type-section m-0" tabindex="-1" [id]="'day-' + day.day">{{ day.title }}</h2>
           @if (day.today) {
             <ui-tag tone="mark">{{ 'menu.today' | transloco }}</ui-tag>
           }
@@ -68,9 +82,10 @@
     }
   </div>
 
-  <app-menu-redo [evening]="freeEveningName()" [offline]="offline()" [recipes]="redo()" (placed)="place($event)" />
+  <app-menu-loose [offline]="offline()" [recipes]="loose()" (picked)="date($event)" />
+  <app-menu-redo [full]="!evenings().length" [offline]="offline()" [recipes]="redo()" (picked)="date($event)" />
 
-  @if (repeatable()) {
+  @if (reusable() && !prominent()) {
     <app-menu-reuse
       class="mt-6"
       [busy]="copying()"
@@ -96,16 +111,23 @@
   <app-menu-pick-dialog
     [aisles]="aisles()"
     [free]="free()"
-    [limit]="limit()"
     [recipes]="recipes()"
     [slot]="pickingSlot()"
     (closed)="closePick()"
     (picked)="pick($event)"
   />
 }
+@if (days() && dating()) {
+  <app-menu-evening-dialog
+    [evenings]="evenings()"
+    [name]="dating()!.name"
+    (closed)="closeDating()"
+    (picked)="place($event)"
+  />
+}
 @if (reusing()) {
   <app-menu-weeks-dialog [today]="today()" [week]="week()" (closed)="closeWeeks()" (picked)="copy($event)" />
 }
-@if (sending()) {
-  <app-menu-cupboard [meals]="toSend()" [recipes]="recipes()" (added)="sent.set(true)" (closed)="closeSending()" />
+@if (sending(); as meals) {
+  <app-menu-cupboard [meals]="meals" [recipes]="recipes()" (closed)="closeSending()" />
 }

@@ -34,9 +34,14 @@
     }
   </span>
 }
-<div class="flex min-h-(--control) flex-wrap items-center justify-between gap-x-3">
-  <span class="type-meta text-(--muted)">
-    {{ view().portions }}{{ meal().meals > 1 ? ('menu.times' | transloco: { count: meal().meals }) : '' }}
+<div class="flex min-h-(--control) flex-wrap items-center justify-between gap-x-3 gap-y-2">
+  <span class="flex flex-col items-start gap-2">
+    <span class="type-meta text-(--muted)">
+      {{ view().portions }}{{ meal().meals > 1 ? ('menu.times' | transloco: { count: meal().meals }) : '' }}
+    </span>
+    @if (view().stage; as stage) {
+      <ui-tag [check]="true">{{ 'menu.stage.' + stage | transloco }}</ui-tag>
+    }
   </span>
   @if (view().cooked) {
     <ui-tag tone="mark" [check]="true">{{ 'menu.cooked' | transloco }}</ui-tag>

@@ -1,0 +1,97 @@
+<ui-sheet
+  appUpdateHold
+  [closeLabel]="'list.chooser.close' | transloco"
+  [maxHeight]="800"
+  [title]="'list.chooser.title' | transloco"
+  (closed)="closed.emit()"
+>
+  <p class="type-body mt-2 wrap-anywhere text-(--muted)">
+    {{ 'list.chooser.for' | transloco: { store: storeName() } }}
+  </p>
+  @if (!loaded()) {
+    @if (failed()) {
+      <app-list-unreachable class="mt-4" (retried)="reload()" />
+    } @else {
+      <p class="type-body mt-4 text-(--muted)" role="status">{{ 'list.chooser.loading' | transloco }}</p>
+    }
+  } @else {
+    @if (any()) {
+      <ui-field
+        class="mt-4"
+        icon="search"
+        [clearLabel]="'list.chooser.clear' | transloco"
+        [clearable]="true"
+        [label]="'list.chooser.search' | transloco"
+      >
+        <input
+          autocomplete="off"
+          enterkeyhint="search"
+          ui-input
+          [placeholder]="'list.chooser.hint' | transloco"
+          [value]="query()"
+          (input)="search($event)"
+        />
+      </ui-field>
+    }
+    @if (offered()) {
+      <section class="mx-1 mt-5" ui-card>
+        <h3 class="type-section">{{ 'list.chooser.planned' | transloco }}</h3>
+        <p class="type-body mt-2 mb-4 wrap-anywhere">{{ sentence() }}</p>
+        <button
+          class="h-auto! min-h-(--control) py-2 text-center whitespace-normal!"
+          size="m"
+          type="button"
+          ui-button
+          variant="ink"
+          [block]="true"
+          (click)="shopped.emit()"
+        >
+          {{
+            (planned().length === 1 ? 'list.chooser.sendOne' : 'list.chooser.sendMany')
+              | transloco: { count: planned().length }
+          }}
+        </button>
+      </section>
+    }
+    @if (choices().length) {
+      <h3 class="type-section mt-6 mb-3">
+        {{ (offered() ? 'list.chooser.another' : 'list.chooser.yours') | transloco }}
+      </h3>
+      <div class="mx-1" padding="none" ui-card>
+        @for (choice of choices(); track choice.id) {
+          <button
+            class="box-border flex min-h-(--row) w-full items-center gap-3 border-0 bg-transparent px-4 py-3 text-left text-(--ink) focus-visible:outline-offset-[-3px] enabled:cursor-pointer"
+            type="button"
+            [class]="$first ? '' : 'border-t-2 border-dashed border-(--rule)'"
+            [disabled]="choice.listed"
+            (click)="picked.emit(choice.id)"
+          >
+            <span class="flex min-w-0 flex-1 flex-col gap-2">
+              <span class="type-item wrap-anywhere">{{ choice.name }}</span>
+              <span aria-hidden="true" class="flex h-2 gap-1">
+                @for (group of choice.strip; track group.aisle) {
+                  <span
+                    class="rounded-(--radius-pill)"
+                    [style.background]="'var(--' + group.tone + ')'"
+                    [style.flex]="group.items.length"
+                  ></span>
+                }
+              </span>
+              <span class="type-small text-(--muted)">{{ choice.meta }}</span>
+            </span>
+            @if (choice.listed) {
+              <ui-tag class="shrink-0" tone="mark" [check]="true">{{ 'list.chooser.listed' | transloco }}</ui-tag>
+            } @else {
+              <ui-icon class="shrink-0" name="chevron-right" [size]="22" />
+            }
+          </button>
+        }
+      </div>
+    } @else if (!any() || query()) {
+      <ui-empty class="mt-6" [title]="(any() ? 'list.chooser.none' : 'list.chooser.empty') | transloco" />
+    }
+  }
+  <a ui-button uiSheetActions variant="secondary" [block]="true" [routerLink]="createPath">
+    {{ 'list.chooser.new' | transloco }}
+  </a>
+</ui-sheet>

@@ -31,7 +31,7 @@ describe('RecipeCookPage, the stickers', () => {
 
     await finish();
 
-    expect(await screen.findByText('Nouvel autocollant')).toBeInTheDocument();
+    expect(await screen.findByText('Nouveau trophée')).toBeInTheDocument();
     expect(screen.getAllByText('10 recettes cuisinées')).not.toHaveLength(0);
     expect(screen.queryByText('Premier import')).not.toBeInTheDocument();
   });
@@ -45,7 +45,7 @@ describe('RecipeCookPage, the stickers', () => {
     await vi.waitFor(() => expect(api.routes()).toContain(COOK));
 
     expect(api.routes()).not.toContain(NOTEBOOK);
-    expect(screen.queryByText('Nouvel autocollant')).not.toBeInTheDocument();
+    expect(screen.queryByText('Nouveau trophée')).not.toBeInTheDocument();
   });
 
   it('should not take an earlier cooking for one still waiting for the network', async () => {
@@ -67,7 +67,7 @@ describe('RecipeCookPage, the stickers', () => {
     api.on(NOTEBOOK, { body: BOOK });
 
     await finish();
-    await screen.findByText('Nouvel autocollant');
+    await screen.findByText('Nouveau trophée');
 
     expect(api.routes().filter((route) => route === NOTEBOOK)).toHaveLength(1);
   });

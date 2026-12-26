@@ -5,7 +5,7 @@ import { UiStepper } from '@joanroucoux/listo-ui/stepper';
 import { TranslocoPipe } from '@jsverse/transloco';
 
 import type { Unit } from '@core/api-client/listoAPI.schemas';
-import { type QuantityScreen, formatQuantity, quantityPresets, quantityRange } from '@core/catalogue/quantity-format';
+import { formatQuantity, quantityPresets, quantityRange } from '@core/catalogue/quantity-format';
 
 @Component({
   selector: 'app-list-quantity-picker',
@@ -16,7 +16,6 @@ import { type QuantityScreen, formatQuantity, quantityPresets, quantityRange } f
 export class ListQuantityPicker {
   readonly unit = input.required<Unit>();
   readonly packWord = input<string>();
-  readonly screen = input.required<QuantityScreen>();
   readonly value = model.required<number>();
 
   protected readonly format = computed(() => {
@@ -25,7 +24,7 @@ export class ListQuantityPicker {
     return (quantity: number): string => formatQuantity(quantity, unit, packWord);
   });
   protected readonly options = computed(() =>
-    quantityPresets(this.unit(), this.screen()).map((value) => ({ value, label: this.format()(value) })),
+    quantityPresets(this.unit()).map((value) => ({ value, label: this.format()(value) })),
   );
   protected readonly highest = linkedSignal<{ unit: Unit; value: number }, number>({
     source: () => ({ unit: this.unit(), value: this.value() }),

@@ -11,18 +11,50 @@ const leaving = '[data-leaving]';
 test('folds a taken row away while the next one can already be taken', async ({ page }) => {
   await mockListoApi(page, Object.assign(member(), { list: shopping() }));
   await page.goto('/');
-  const rows = page.locator('button[ui-item-row]:not([data-leaving] *)');
+  const rows = page.locator('ui-item-row:not([data-leaving]):not([data-leaving] *)');
   await expect(rows.first()).toBeVisible();
   const count = await rows.count();
   await page.addStyleTag({ content: SLOW });
 
-  await rows.first().tap();
+  await rows
+    .first()
+    .getByRole('button', { name: /^Prendre/ })
+    .tap();
   await expect(rows).toHaveCount(count - 1);
   await expect(page.locator(leaving)).toHaveCount(1);
 
   await page.evaluate(() => document.getAnimations().forEach((animation) => animation.finish()));
   await expect(page.locator(leaving)).toHaveCount(0);
   await expect(rows).toHaveCount(count - 1);
+});
+
+test('keeps the rows where they were while articles are taken in a row', async ({ page }) => {
+  const api = Object.assign(member(), { list: { ...shopping(), startedAt: undefined, first: true } });
+  await mockListoApi(page, api);
+  await page.goto('/');
+  const hint = page.getByText(/^Le rond prend l’article/).first();
+  await expect(hint).toBeVisible();
+  const rounds = page.getByRole('button', { name: /^Prendre/ });
+  await expect(rounds.nth(2)).toBeInViewport();
+  const spots = await Promise.all([0, 1, 2].map((index) => rounds.nth(index).boundingBox()));
+  const count = await rounds.count();
+
+  const finger = await page.context().newCDPSession(page);
+
+  for (const spot of spots) {
+    const point = { x: spot!.x + spot!.width / 2, y: spot!.y + spot!.height / 2 };
+    await finger.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [point] });
+    await page.waitForTimeout(600);
+    await finger.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  }
+  await expect(rounds).toHaveCount(count - 3);
+  await expect(hint).toBeVisible();
+  await expect(page.locator('[data-leaving] button[aria-pressed="true"], button[data-leaving]')).toHaveCount(3);
+
+  await expect(page.locator(leaving)).toHaveCount(0);
+  await expect(hint).toHaveCount(0);
+  await expect(rounds).toHaveCount(count - 3);
+  expect(api.list.items.filter(({ takenAt }) => takenAt)).toHaveLength(3);
 });
 
 test('gives the page back as soon as a sheet closes', async ({ page }) => {

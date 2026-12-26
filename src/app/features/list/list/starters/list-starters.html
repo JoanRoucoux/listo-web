@@ -16,15 +16,18 @@
   </section>
 }
 <div class="mx-1 mt-6" padding="none" ui-card>
-  <a
+  <button
+    aria-haspopup="dialog"
     icon="book"
+    type="button"
     ui-list-row
     [description]="'list.starters.recipeHint' | transloco"
     [label]="'list.starters.recipe' | transloco"
-    [routerLink]="recipesPath"
     [separator]="false"
-    ><ng-container
-  /></a>
+    (click)="recipeAsked.emit()"
+  >
+    <ng-container />
+  </button>
   <a
     icon="calendar"
     ui-list-row

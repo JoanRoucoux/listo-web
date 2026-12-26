@@ -18,7 +18,7 @@ import { ListFeedbackStore } from '../feedback/list-feedback-store';
 import { ListArticlesPage } from './list-articles-page';
 
 const EDIT = 'PATCH /api/articles/cream';
-const CORRECT = 'Modifier Crème entière';
+const CORRECT = /^Crème entière/;
 const REMOVED = 'Crème entière ne sera plus proposé';
 const CREAM = article('cream', 'Crème entière', { unit: 'volume', usualQuantity: 40, uses: 31 });
 
@@ -47,6 +47,12 @@ describe('ListArticlesPage correcting a suggestion', () => {
   const openCream = async (): Promise<void> => {
     await userEvent.type(field(), 'crè');
   };
+  const correct = async (): Promise<void> => {
+    await click(CORRECT);
+    await click(/^Nom et rayon/);
+  };
+  const close = async (): Promise<void> =>
+    userEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Fermer' }));
   const rename = (value: string): boolean =>
     fireEvent.input(screen.getByRole('textbox', { name: 'Nom de l’article' }), { target: { value } });
 
@@ -57,14 +63,14 @@ describe('ListArticlesPage correcting a suggestion', () => {
     api.on(EDIT, { body: { ...CREAM, name: 'Crème liquide' } });
     await openCream();
 
-    await click(CORRECT);
+    await correct();
     rename('Crème liquide');
     await click('Enregistrer');
 
-    expect(await screen.findByRole('button', { name: /^Ajouter Crème liquide/ })).toBeInTheDocument();
-    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: 'Mettre Crème liquide sur la liste' })).toBeInTheDocument();
+    await close();
     expect(screen.getByTestId('article-announcer')).toHaveTextContent('Crème liquide est enregistré');
-    await vi.waitFor(() => expect(screen.getByRole('button', { name: 'Modifier Crème liquide' })).toHaveFocus());
+    await vi.waitFor(() => expect(screen.getByRole('button', { name: /^Crème liquide/ })).toHaveFocus());
   });
 
   it('should search for the new name when the corrected article no longer matches', async () => {
@@ -72,12 +78,13 @@ describe('ListArticlesPage correcting a suggestion', () => {
     api.on(EDIT, { body: { ...CREAM, name: 'Mascarpone' } });
     await openCream();
 
-    await click(CORRECT);
+    await correct();
     rename('Mascarpone');
     await click('Enregistrer');
 
     await vi.waitFor(() => expect(field()).toHaveValue('Mascarpone'));
-    await vi.waitFor(() => expect(screen.getByRole('button', { name: 'Modifier Mascarpone' })).toHaveFocus());
+    await close();
+    await vi.waitFor(() => expect(screen.getByRole('button', { name: /^Mascarpone/ })).toHaveFocus());
   });
 
   it('should go back to the field once the article is removed, and say it', async () => {
@@ -85,12 +92,12 @@ describe('ListArticlesPage correcting a suggestion', () => {
     api.on('DELETE /api/articles/cream', { status: 204 });
     await openCream();
 
-    await click(CORRECT);
+    await correct();
     await click('Supprimer l’article');
     await click('Supprimer');
 
     expect(await screen.findByText(REMOVED)).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: /^Ajouter Crème entière/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Mettre Crème entière sur la liste' })).not.toBeInTheDocument();
     await vi.waitFor(() => expect(field()).toHaveFocus());
     const toast = screen.getByText(REMOVED).closest('ui-toast') as HTMLElement;
     await userEvent.click(within(toast).getByRole('button', { name: 'Fermer' }));
@@ -113,6 +120,6 @@ describe('ListArticlesPage correcting a suggestion', () => {
     await userEvent.type(field(), 'houmous');
     await screen.findByRole('button', { name: /Nouvel article/ });
 
-    expect(screen.queryByRole('button', { name: /^Modifier/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /^Houmous/ })).not.toBeInTheDocument();
   });
 });

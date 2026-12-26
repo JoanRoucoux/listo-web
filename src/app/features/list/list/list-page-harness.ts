@@ -36,12 +36,18 @@ export type ListPageHarness = {
   api: () => FakeApi;
   renderPage: (items: object[], overrides?: object, setup?: (next: FakeApi) => void) => Promise<() => void>;
   click: (name: string | RegExp) => Promise<void>;
+  take: (name: string) => Promise<void>;
+  open: (name: string) => Promise<void>;
+  remove: (name: string) => Promise<void>;
   body: (route: string) => unknown;
   change: (revision: number, item?: object, startedAt?: string) => { body: object };
 };
 
-export const listPageHarness = (): ListPageHarness => {
+export const listPageHarness = (...scopes: [string, object][]): ListPageHarness => {
   let api: FakeApi;
+  const click = async (name: string | RegExp): Promise<void> =>
+    userEvent.click(await screen.findByRole('button', { name }));
+  const open = async (name: string): Promise<void> => click(new RegExp(`^${name}`));
 
   return {
     api: () => api,
@@ -49,11 +55,11 @@ export const listPageHarness = (): ListPageHarness => {
       api = listApi(items, overrides);
       setup?.(api);
       const view = await render(ListPage, {
-        imports: [getTranslocoTestingModule({ langs: { fr: {}, 'list/fr': french } })],
+        imports: [getTranslocoTestingModule({ langs: { fr: {}, 'list/fr': french, ...Object.fromEntries(scopes) } })],
         providers: [
           provideHttpClient(),
           provideRouter([]),
-          provideTranslocoScope('list'),
+          provideTranslocoScope('list', 'cupboard'),
           ListFeedbackStore,
           { provide: SessionStore, useValue: sessionStub(signal<SessionStatus>('ready')) },
         ],
@@ -62,7 +68,13 @@ export const listPageHarness = (): ListPageHarness => {
       await screen.findAllByText(/au total|n course depuis|^Rien à prendre pour l’instant$/);
       return () => view.fixture.destroy();
     },
-    click: async (name) => userEvent.click(await screen.findByRole('button', { name })),
+    click,
+    take: async (name) => click(`Prendre ${name}`),
+    open,
+    remove: async (name) => {
+      await open(name);
+      await click('Retirer de la liste');
+    },
     body: (route) => api.calls.find((call) => call.route === route)?.body,
     change: (revision, item, startedAt) => ({ body: { listId: 'l1', revision, item, startedAt } }),
   };

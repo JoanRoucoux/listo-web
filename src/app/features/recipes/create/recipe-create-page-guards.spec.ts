@@ -188,7 +188,13 @@ describe('RecipeCreatePage, what must not be lost', () => {
     await fetch();
     await shelf('Vin blanc', 'Boissons');
     await waitFor(() =>
-      expect(draftOn(view.disk)).toMatchObject({ site: 'recettes.example', form: { name: 'Risotto' } }),
+      expect(draftOn(view.disk)).toMatchObject({
+        site: 'recettes.example',
+        form: {
+          name: 'Risotto',
+          ingredients: expect.arrayContaining([expect.objectContaining({ name: 'Vin blanc', aisle: 'drinks' })]),
+        },
+      }),
     );
     const kept = draftOn(view.disk) as object;
     TestBed.resetTestingModule();

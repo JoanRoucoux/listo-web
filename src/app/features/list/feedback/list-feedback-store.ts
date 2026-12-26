@@ -18,6 +18,9 @@ export class ListFeedbackStore {
   readonly #forgotten = signal<{ name: string } | undefined>(undefined);
   readonly forgotten = this.#forgotten.asReadonly();
 
+  readonly #recipeGone = signal<object | undefined>(undefined);
+  readonly recipeGone = this.#recipeGone.asReadonly();
+
   constructor() {
     effect(() => {
       const list = this.#shoppingList.list();
@@ -41,6 +44,15 @@ export class ListFeedbackStore {
   articleForgotten(name: string): void {
     this.#removal.set(undefined);
     this.#forgotten.set({ name });
+  }
+
+  recipeRemoved(): void {
+    this.#removal.set(undefined);
+    this.#recipeGone.set({});
+  }
+
+  dismissRecipeGone(): void {
+    this.#recipeGone.set(undefined);
   }
 
   dismissForgotten(): void {

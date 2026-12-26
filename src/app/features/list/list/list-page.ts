@@ -8,11 +8,20 @@ import {
   computed,
   effect,
   inject,
+  linkedSignal,
   signal,
   untracked,
 } from '@angular/core';
+import { Router } from '@angular/router';
 
-import type { ListItem } from '@core/api-client/listoAPI.schemas';
+import type { ListItem, Meal } from '@core/api-client/listoAPI.schemas';
+import { MenuCupboard } from '@core/cupboard-sheet/menu/menu-cupboard';
+import { RecipeCupboard } from '@core/cupboard-sheet/recipe/recipe-cupboard';
+import { mealsToShop } from '@core/menu/meals-to-shop';
+import { MenuStore } from '@core/menu/menu-store';
+import { Today } from '@core/menu/today';
+import { mondayOf } from '@core/menu/week';
+import { RecipesStore } from '@core/recipes/recipes-store';
 import { followSession } from '@core/session/follow-session';
 import { SessionStore } from '@core/session/session-store';
 import { listedRecipes } from '@core/shopping-list/listed-recipes';
@@ -20,40 +29,56 @@ import { ShoppingListStore } from '@core/shopping-list/shopping-list-store';
 import { TabBar } from '@core/tab-bar/tab-bar';
 import { WakeLock } from '@core/wake-lock/wake-lock';
 
-import { ListEditDialog } from '../edit-dialog/list-edit-dialog';
+import { HISTORY_PATHS } from '@features/history/contract/history-paths';
+
+import { Fold } from '@shared/fold/fold';
+import { Stillness } from '@shared/stillness/stillness';
+
+import { ListArticleSheet } from '../article-sheet/list-article-sheet';
 import { ListFeedback } from '../feedback/list-feedback';
 import { ListFeedbackStore, type Removal } from '../feedback/list-feedback-store';
+import { ListStoresSheet } from '../stores-sheet/list-stores-sheet';
 import { ListUnreachable } from '../unreachable/list-unreachable';
 import { ListAddBar } from './add-bar/list-add-bar';
 import { ListFinishDialog } from './finish-dialog/list-finish-dialog';
 import { ListHeader } from './header/list-header';
 import { ListLinks } from './links/list-links';
+import { ListMenuRow } from './menu-row/list-menu-row';
 import { ListNews } from './news/list-news';
 import { ListOffline } from './offline/list-offline';
+import { plannedRecipes } from './planned-recipes';
 import { ListPresence } from './presence/list-presence';
+import { ListRecipeSheet } from './recipe-sheet/list-recipe-sheet';
 import { ListRecipes } from './recipes/list-recipes';
 import { ListSections } from './sections/list-sections';
 import { ListSplash } from './splash/list-splash';
 import { ListStarters } from './starters/list-starters';
-import { ListStoresSheet } from './stores-sheet/list-stores-sheet';
 import { ListTitle } from './title/list-title';
 import { ListTrolley } from './trolley/list-trolley';
 
 const SETTLED_MS = 350;
-const ROWS = 'button[ui-item-row]:not([data-leaving] *)';
+const ROWS = 'ui-item-row:not([data-leaving]):not([data-leaving] *)';
+const PARTS = { round: 'button[aria-pressed]', name: 'button:not([aria-pressed])' } as const;
+
+type Part = keyof typeof PARTS;
 
 @Component({
   selector: 'app-list-page',
   imports: [
+    Fold,
     TabBar,
     ListAddBar,
     ListHeader,
     ListLinks,
+    ListMenuRow,
+    ListRecipeSheet,
+    MenuCupboard,
+    RecipeCupboard,
     ListNews,
     ListOffline,
     ListPresence,
     ListRecipes,
-    ListEditDialog,
+    ListArticleSheet,
     ListFeedback,
     ListFinishDialog,
     ListSections,
@@ -70,12 +95,17 @@ const ROWS = 'button[ui-item-row]:not([data-leaving] *)';
 export class ListPage {
   #sessionStore = inject(SessionStore);
   #shoppingList = inject(ShoppingListStore);
+  #stillness = inject(Stillness);
   #feedback = inject(ListFeedbackStore);
   #element = inject<ElementRef<HTMLElement>>(ElementRef);
   #injector = inject(Injector);
   #destroyRef = inject(DestroyRef);
   #wakeLock = inject(WakeLock);
-  #held: { element: Element; position: number } | undefined;
+  #router = inject(Router);
+  #menu = inject(MenuStore);
+  #recipesStore = inject(RecipesStore);
+  #today = inject(Today);
+  #held: { element: Element; position: number; part: Part } | undefined;
   #editedAt = 0;
   #aisleOrder: string | undefined;
 
@@ -89,19 +119,47 @@ export class ListPage {
   protected readonly total = this.#shoppingList.total;
   protected readonly left = this.#shoppingList.left;
   protected readonly offline = this.#shoppingList.offline;
-  protected readonly shownOffline = this.#shoppingList.shownOffline;
+  protected readonly shownOffline = this.#stillness.held(this.#shoppingList.shownOffline);
   protected readonly pending = this.#shoppingList.pending;
   protected readonly startedAt = computed(() => this.list()?.startedAt);
   protected readonly recipes = computed(() => listedRecipes(this.list()));
   readonly #shopping = computed(() => !!this.startedAt());
 
+  protected readonly allRecipes = this.#recipesStore.recipes;
+  protected readonly toShop = computed(() => {
+    const today = this.#today.day();
+    const known = new Set(this.allRecipes().map(({ id }) => id));
+    return mealsToShop(this.#menu.meals(mondayOf(today)) ?? [], {
+      today,
+      cooked: (meal) => this.#menu.cooked(meal),
+      listed: new Set(this.recipes().map(({ recipeId }) => recipeId)),
+    }).filter(({ recipeId }) => known.has(recipeId));
+  });
+  protected readonly waiting = computed(() => plannedRecipes(this.toShop()).map(({ name }) => name));
+
   protected readonly editing = signal<ListItem | undefined>(undefined);
   protected readonly finishing = signal(false);
   protected readonly choosing = signal(false);
-  protected readonly present = computed(() => (this.shownOffline() ? [] : this.trolley()));
+  protected readonly choosingRecipe = signal(false);
+  protected readonly sentMeals = signal<readonly Meal[] | undefined>(undefined);
+  readonly #adding = signal<string | undefined>(undefined);
+  protected readonly addedRecipe = computed(() => this.allRecipes().find(({ id }) => id === this.#adding()));
+  protected readonly servings = linkedSignal<string | undefined, number>({
+    source: this.#adding,
+    computation: (recipeId) => this.#recipesStore.find(recipeId!)!.servings,
+  });
+  protected readonly present = this.#stillness.held(computed(() => (this.shownOffline() ? [] : this.trolley())));
   protected readonly empty = computed(() => this.total() === 0);
   protected readonly unreachable = computed(() => this.failure() && !this.offline());
-  protected readonly muted = computed(() => !!this.editing() || this.finishing() || this.choosing());
+  protected readonly muted = computed(
+    () =>
+      !!this.editing() ||
+      this.finishing() ||
+      this.choosing() ||
+      this.choosingRecipe() ||
+      !!this.sentMeals() ||
+      !!this.addedRecipe(),
+  );
   protected readonly freshId = signal<string | undefined>(undefined);
   protected readonly settling = signal(false);
   protected readonly shopper = computed(
@@ -112,6 +170,16 @@ export class ListPage {
 
   constructor() {
     followSession();
+
+    effect(() => {
+      if (this.#adding() && !this.addedRecipe()) {
+        untracked(() => {
+          this.#adding.set(undefined);
+          this.#feedback.recipeRemoved();
+          this.refocus(0);
+        });
+      }
+    });
 
     effect((onCleanup) => {
       if (this.#shopping()) {
@@ -130,7 +198,7 @@ export class ListPage {
       }
       if (!held.element.isConnected) {
         this.#held = undefined;
-        this.#focusRow(held.position);
+        this.#focusRow(held.position, held.part);
       } else if (reordered) {
         this.#refocusMoved(held.element as HTMLElement);
       }
@@ -149,11 +217,32 @@ export class ListPage {
 
   protected closeSheet(): void {
     this.editing.set(undefined);
-    this.refocus(this.#editedAt);
+    this.refocus(this.#editedAt, 'name');
   }
 
   protected closeFinishing(): void {
     this.finishing.set(false);
+    this.refocus(0);
+  }
+
+  protected finished(listId: string): void {
+    void this.#router.navigateByUrl(HISTORY_PATHS.detail(listId), { state: { [HISTORY_PATHS.finishedState]: true } });
+  }
+
+  protected shopMeals(): void {
+    this.choosingRecipe.set(false);
+    this.sentMeals.set(this.toShop());
+  }
+
+  protected pickRecipe(recipeId: string): void {
+    this.choosingRecipe.set(false);
+    this.#adding.set(recipeId);
+  }
+
+  protected closeRecipes(): void {
+    this.choosingRecipe.set(false);
+    this.sentMeals.set(undefined);
+    this.#adding.set(undefined);
     this.refocus(0);
   }
 
@@ -163,18 +252,19 @@ export class ListPage {
     this.refocus(0);
   }
 
-  protected refocus(position: number): void {
+  protected refocus(position: number, part: Part = 'round'): void {
     if (this.#destroyRef.destroyed) {
       return;
     }
-    afterNextRender(() => this.#focusRow(position), { injector: this.#injector });
+    afterNextRender(() => this.#focusRow(position, part), { injector: this.#injector });
   }
 
   protected remember({ target }: FocusEvent): void {
     const element = target as Element;
-    const row = element.closest('ui-swipe-row, [ui-sticker]');
+    const row = element.closest('ui-item-row, [ui-sticker]');
     const rows = [...this.#element.nativeElement.querySelectorAll(ROWS)];
-    this.#held = row ? { element, position: Math.max(0, rows.indexOf(row.querySelector(ROWS)!)) } : undefined;
+    const part: Part = element.matches(PARTS.name) && !element.matches('[ui-sticker]') ? 'name' : 'round';
+    this.#held = row ? { element, part, position: Math.max(0, rows.indexOf(row)) } : undefined;
   }
 
   protected take(item: ListItem): void {
@@ -189,14 +279,6 @@ export class ListPage {
     this.refocus(0);
   }
 
-  protected remove(item: ListItem): void {
-    const position = this.#position(item);
-    const listId = this.list()!.id;
-    this.#shoppingList.remove(item.id);
-    this.#feedback.itemRemoved({ item, listId });
-    this.refocus(position);
-  }
-
   protected removedFromSheet(removal: Removal): void {
     this.#feedback.itemRemoved(removal);
   }
@@ -207,12 +289,12 @@ export class ListPage {
     }
   }
 
-  #focusRow(position: number): void {
+  #focusRow(position: number, part: Part): void {
     const host = this.#element.nativeElement;
     if (host.ownerDocument.activeElement === host.ownerDocument.body) {
       const rows = host.querySelectorAll<HTMLElement>(ROWS);
       const row = rows[Math.max(0, Math.min(position, rows.length - 1))];
-      (row ?? host.querySelector('h1')!).focus({ preventScroll: true });
+      (row?.querySelector<HTMLElement>(PARTS[part]) ?? host.querySelector('h1')!).focus({ preventScroll: true });
     }
   }
 

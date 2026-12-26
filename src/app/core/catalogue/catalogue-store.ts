@@ -12,7 +12,11 @@ import { DeviceStorage } from '@core/storage/device-storage';
 
 import { type ArticleMatch, searchArticles } from './article-search';
 
-const sameAs = (left: Article, right: Article): boolean => left.name === right.name && left.aisle === right.aisle;
+const sameAs = (left: Article, right: Article): boolean =>
+  left.name === right.name &&
+  left.aisle === right.aisle &&
+  left.unit === right.unit &&
+  left.packWord === right.packWord;
 
 @Injectable({ providedIn: 'root' })
 export class CatalogueStore {

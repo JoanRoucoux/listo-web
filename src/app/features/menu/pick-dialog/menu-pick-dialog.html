@@ -2,9 +2,6 @@
   <p class="type-meta mt-0 mb-4 text-(--muted)">{{ slot() }}</p>
   @if (!recipes().length) {
     <ui-empty [text]="'menu.emptyHint' | transloco" [title]="'menu.empty' | transloco" />
-    <div class="mt-4 flex justify-center">
-      <a icon="plus" ui-button [routerLink]="createPath">{{ 'menu.newRecipe' | transloco }}</a>
-    </div>
   } @else {
     @if (searchable()) {
       <ui-field
@@ -29,7 +26,7 @@
                 class="box-border flex min-h-(--row) w-full cursor-pointer flex-col justify-center gap-2 border-0 bg-transparent px-4 py-2 text-left text-(--ink) focus-visible:outline-offset-[-3px] disabled:cursor-default disabled:opacity-45"
                 type="button"
                 [disabled]="!free()"
-                (click)="pick(option.id)"
+                (click)="picked.emit(option.id)"
               >
                 <span class="flex items-baseline justify-between gap-3">
                   <span class="type-item wrap-anywhere">{{ option.name }}</span>
@@ -53,22 +50,7 @@
       <ui-empty [title]="'menu.pick.none' | transloco" />
     }
   }
-  @if (recipes().length) {
-    <div class="flex flex-col gap-2" uiSheetActions>
-      <p class="type-button-s m-0" id="menu-pick-meals">{{ 'menu.pick.meals' | transloco }}</p>
-      <ui-segmented
-        labelledBy="menu-pick-meals"
-        layout="pills"
-        [options]="counts()"
-        [value]="meals()"
-        (valueChange)="count($event)"
-      />
-      @if (limit(); as reason) {
-        <p class="type-small m-0 text-(--muted)">{{ 'menu.pick.limit.' + reason | transloco: { count: free() } }}</p>
-      }
-    </div>
-  }
-  <button type="button" ui-button uiSheetActions variant="secondary" [block]="true" (click)="closed.emit()">
-    {{ 'menu.pick.cancel' | transloco }}
-  </button>
+  <a ui-button uiSheetActions variant="secondary" [block]="true" [routerLink]="createPath">
+    {{ 'menu.newRecipe' | transloco }}
+  </a>
 </ui-sheet>

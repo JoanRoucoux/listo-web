@@ -34,7 +34,7 @@ const render = async (recipes: object[] = [CURRY]): ReturnType<typeof renderScre
 
 const save = (): HTMLElement => screen.getByRole('button', { name: 'Enregistrer' });
 const stepTexts = (): string[] =>
-  screen.getAllByRole('listitem').map((item) => item.querySelector('p')!.textContent.trim());
+  screen.getAllByRole('listitem').map((item) => item.querySelector('.type-body')!.textContent.trim());
 const canLeave = (instance: unknown): boolean | Promise<boolean> => (instance as Leaving).canLeave();
 
 describe('RecipeEditPage', () => {
@@ -108,7 +108,7 @@ describe('RecipeEditPage', () => {
     await userEvent.type(field, 'Saler.');
     await userEvent.click(dialog.getByRole('button', { name: 'Enregistrer' }));
 
-    await click('Modifier l’étape 1');
+    await click(/^Modifier l’étape ?1(?!\d)/);
     dialog = await sheet('Étape 1');
     await userEvent.clear(dialog.getByRole('textbox'));
     await userEvent.type(dialog.getByRole('textbox'), 'Trancher.');
@@ -126,10 +126,10 @@ describe('RecipeEditPage', () => {
     await click('Monter l’étape 4');
     await vi.waitFor(() => expect(screen.getByRole('button', { name: 'Monter l’étape 3' })).toHaveFocus());
 
-    await click('Modifier l’étape 3');
+    await click(/^Modifier l’étape ?3(?!\d)/);
     await click('Supprimer l’étape');
     expect(stepTexts()).toEqual(['Trancher.', 'Cuire.', 'Servir.']);
-    await click('Modifier l’étape 1');
+    await click(/^Modifier l’étape ?1(?!\d)/);
     await click('Fermer');
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });

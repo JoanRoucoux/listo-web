@@ -1,4 +1,15 @@
-import { boughtRange, defaultQuantity, formatQuantity, quantityPresets, quantityRange } from './quantity-format';
+import {
+  NEW_UNIT_CHOICES,
+  UNIT_CHOICES,
+  boughtRange,
+  defaultQuantity,
+  formatQuantity,
+  quantityPresets,
+  quantityRange,
+  unitAnswerOf,
+  unitChoiceOf,
+  unitLabel,
+} from './quantity-format';
 
 describe('formatQuantity', () => {
   it.each([
@@ -12,6 +23,8 @@ describe('formatQuantity', () => {
     [1, 'pack', 'botte', '1 botte'],
     [2, 'pack', 'botte', '2 bottes'],
     [2, 'pack', undefined, '2 paquets'],
+    [2, 'pack', 'tête', '2 têtes'],
+    [3, 'pack', 'barquette', '3 barquettes'],
   ] as const)('should write %i %s as %s', (quantity, unit, packWord, text) => {
     expect(formatQuantity(quantity, unit, packWord)).toBe(text);
   });
@@ -36,14 +49,34 @@ describe('quantityRange', () => {
 
 describe('quantity suggestions', () => {
   it.each([
-    ['piece', [1, 2, 6, 12], [1, 2, 6, 12], 1],
-    ['weight', [100, 250, 500, 1000], [250, 500, 1000], 250],
-    ['volume', [20, 50, 100, 150], [50, 100, 150], 50],
-    ['pack', [1, 2, 3], [1, 2, 3], 1],
-  ] as const)('should offer the values of a %s', (unit, adding, editing, usual) => {
-    expect(quantityPresets(unit, 'add')).toEqual(adding);
-    expect(quantityPresets(unit, 'edit')).toEqual(editing);
+    ['piece', [1, 2, 6, 12], 1],
+    ['weight', [100, 250, 500, 1000], 250],
+    ['volume', [20, 50, 100, 150], 50],
+    ['pack', [1, 2, 3], 1],
+  ] as const)('should offer the values of a %s', (unit, values, usual) => {
+    expect(quantityPresets(unit)).toEqual(values);
     expect(defaultQuantity(unit)).toBe(usual);
+  });
+});
+
+describe('unit choices', () => {
+  const PACKS = ['Paquet', 'Boîte', 'Sachet', 'Pot', 'Bouteille', 'Barquette', 'Filet', 'Botte', 'Tête'];
+
+  it('should list the three ways to count and the nine words', () => {
+    expect(UNIT_CHOICES.map(({ label }) => label)).toEqual(['À la pièce', 'Au poids', 'Au volume', ...PACKS]);
+    expect(NEW_UNIT_CHOICES.map(({ label }) => label)).toEqual(['À la pièce', ...PACKS, 'Au poids', 'Au volume']);
+  });
+
+  it.each([
+    ['piece', undefined, 'piece', { unit: 'piece' }, 'à la pièce'],
+    ['weight', undefined, 'weight', { unit: 'weight' }, 'au poids'],
+    ['volume', undefined, 'volume', { unit: 'volume' }, 'au volume'],
+    ['pack', 'botte', 'botte', { unit: 'pack', packWord: 'botte' }, 'botte'],
+    ['pack', undefined, 'paquet', { unit: 'pack', packWord: 'paquet' }, 'paquet'],
+  ] as const)('should read %s %s as one choice', (unit, packWord, chosen, answer, label) => {
+    expect(unitChoiceOf(unit, packWord)).toBe(chosen);
+    expect(unitAnswerOf(chosen)).toEqual(answer);
+    expect(unitLabel(unit, packWord)).toBe(label);
   });
 });
 

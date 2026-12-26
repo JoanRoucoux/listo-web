@@ -1,6 +1,8 @@
-import { DestroyRef, Directive, ElementRef, inject, input } from '@angular/core';
+import { DestroyRef, Directive, ElementRef, effect, inject, input } from '@angular/core';
 
 import { playMotion, sendOff } from '@joanroucoux/listo-ui/motion';
+
+import { Stillness } from '@shared/stillness/stillness';
 
 const MOTION = { duration: '--dur-medium', easing: '--ease-move' } as const;
 const CLIP = 'inset(-8px -8px 0)';
@@ -9,12 +11,35 @@ const CLIP = 'inset(-8px -8px 0)';
 export class Fold {
   readonly appFold = input.required<string>();
   readonly appFoldOpens = input(false);
+  readonly appFoldWaits = input(false);
+
+  readonly #closing = new Set<Animation>();
+  #stillness = inject(Stillness);
 
   constructor() {
     const host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
     const observer = new MutationObserver((changes) => this.#follow(changes));
     observer.observe(host, { childList: true, subtree: true });
     inject(DestroyRef).onDestroy(() => observer.disconnect());
+    effect(() => {
+      const pressed = this.#stillness.pressed();
+      const touched = this.#stillness.touched();
+      this.#closing.forEach((animation) =>
+        pressed || (touched && !animation.currentTime) ? animation.pause() : animation.play(),
+      );
+    });
+  }
+
+  #wait(animation: Animation | undefined): Animation | undefined {
+    if (animation && this.appFoldWaits()) {
+      const drop = (): boolean => this.#closing.delete(animation);
+      animation.finished.then(drop, drop);
+      this.#closing.add(animation);
+      if (this.#stillness.touched()) {
+        animation.pause();
+      }
+    }
+    return animation;
   }
 
   #follow(changes: MutationRecord[]): void {
@@ -48,7 +73,7 @@ export class Fold {
         const { height, paddingBlock, marginBottom } = getComputedStyle(node);
         const gap = parseFloat(getComputedStyle(target as Element).rowGap) || 0;
         const open = { height, paddingBlock, marginBottom, opacity: 1, clipPath: CLIP };
-        return playMotion(node, [open, this.#shut(gap)], MOTION);
+        return this.#wait(playMotion(node, [open, this.#shut(gap)], MOTION));
       },
     );
   }

@@ -22,6 +22,7 @@ import { frenchDay } from './account-dates';
 import { AccountStore } from './account-store';
 import { AccountInviteDialog } from './invite-dialog/account-invite-dialog';
 import { AccountPasskeys } from './passkeys/account-passkeys';
+import { AccountTrophies } from './trophies/account-trophies';
 
 const THEME_ORDER: ThemePreference[] = ['light', 'dark', 'system'];
 
@@ -31,6 +32,7 @@ const THEME_ORDER: ThemePreference[] = ['light', 'dark', 'system'];
     HeadingFocus,
     AccountInviteDialog,
     AccountPasskeys,
+    AccountTrophies,
     RouterLink,
     TranslocoPipe,
     UiAlert,

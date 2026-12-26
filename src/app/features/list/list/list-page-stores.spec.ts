@@ -3,7 +3,7 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 
 import { provideTranslocoScope } from '@jsverse/transloco';
-import { render, screen } from '@testing-library/angular';
+import { render, screen, within } from '@testing-library/angular';
 import userEvent from '@testing-library/user-event';
 import { vi } from 'vitest';
 
@@ -99,7 +99,7 @@ describe('ListPage, several stores', () => {
       next.on('POST /api/list/items?storeId=s1', { body: { listId: 'l1', revision: 2, item: EGGS } }),
     );
     TestBed.inject(ShoppingListStore).add({ articleId: 'a-eggs', quantity: 1 }, EGGS as never);
-    await click('Modifier Œufs');
+    await click(/^Œufs/);
     expect(screen.getByRole('dialog', { name: 'Œufs' })).toBeInTheDocument();
     api.on(STORES, { body: [AUCHAN] });
 
@@ -158,7 +158,7 @@ describe('ListPage, several stores', () => {
     api.on(STORES, { body: [AUCHAN] });
     api.on('GET /api/list?storeId=s1', { status: 404, body: { code: 'store-not-found' } });
 
-    await click('Terminer et archiver');
+    await userEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Terminer les courses' }));
 
     expect(await screen.findByRole('button', { name: /^Œufs/ })).toBeInTheDocument();
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();

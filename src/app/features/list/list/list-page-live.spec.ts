@@ -17,7 +17,7 @@ const STARTED = { startedAt: '2026-12-22T09:00:00Z' };
 
 describe('ListPage, live', () => {
   const harness = listPageHarness();
-  const { renderPage, click } = harness;
+  const { renderPage, click, open, remove } = harness;
   let streams: FakeStreams;
   let release: ReturnType<typeof vi.fn>;
   let hold: ReturnType<typeof vi.fn>;
@@ -79,17 +79,17 @@ describe('ListPage, live', () => {
 
   it('should not cover a message about what the member just did', async () => {
     await renderPage([MILK, APPLES], STARTED, (next) => next.on('DELETE /api/list/items/milk', 'offline'));
-    await click('Retirer Lait');
+    await remove('Lait');
 
     hear('item-added', { item: YOGHURT });
 
-    expect(screen.getByText('Vous avez retiré Lait')).toBeInTheDocument();
+    expect(screen.getByText('Retiré de la liste')).toBeInTheDocument();
     expect(screen.queryByText('Sam a ajouté Yaourts')).not.toBeInTheDocument();
   });
 
   it('should not speak over an open sheet', async () => {
     await render();
-    await click('Modifier Lait');
+    await open('Lait');
 
     hear('item-added', { item: YOGHURT });
 
@@ -143,7 +143,7 @@ describe('ListPage, live', () => {
 
   it('should close the sheet of an item that someone else removes, and say so', async () => {
     await render();
-    await click('Modifier Lait');
+    await open('Lait');
 
     hear('item-removed', { itemId: 'milk' });
 
@@ -153,7 +153,7 @@ describe('ListPage, live', () => {
 
   it('should keep the chosen quantity when someone else touches the item', async () => {
     await render();
-    await click('Modifier Lait');
+    await open('Lait');
     await userEvent.click(screen.getByRole('radio', { name: '1 L' }));
 
     hear('item-taken', { item: { ...MILK, ...takenBy(SAM) } });

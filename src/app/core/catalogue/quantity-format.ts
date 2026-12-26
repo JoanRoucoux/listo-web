@@ -1,15 +1,29 @@
-import type { Unit } from '@core/api-client/listoAPI.schemas';
+import { PackWord, type Unit } from '@core/api-client/listoAPI.schemas';
 
-export type QuantityScreen = 'add' | 'edit';
+export type UnitChoice = Exclude<Unit, 'pack'> | PackWord;
+export type UnitAnswer = { unit: Unit; packWord?: PackWord };
 export type QuantityRange = { min: number; max: number; step: number };
 
 const SMALL_PACKS = [1, 2, 3];
 const PIECES = [1, 2, 6, 12];
 
-const PRESETS: Record<QuantityScreen, Record<Unit, number[]>> = {
-  add: { piece: PIECES, weight: [100, 250, 500, 1000], volume: [20, 50, 100, 150], pack: SMALL_PACKS },
-  edit: { piece: PIECES, weight: [250, 500, 1000], volume: [50, 100, 150], pack: SMALL_PACKS },
+const PRESETS: Record<Unit, number[]> = {
+  piece: PIECES,
+  weight: [100, 250, 500, 1000],
+  volume: [20, 50, 100, 150],
+  pack: SMALL_PACKS,
 };
+
+const PACK_WORDS = Object.values(PackWord);
+
+const choice = (value: UnitChoice, label: string): { value: UnitChoice; label: string } => ({ value, label });
+
+const PIECE_CHOICE = choice('piece', 'À la pièce');
+const MEASURED_CHOICES = [choice('weight', 'Au poids'), choice('volume', 'Au volume')];
+const PACK_CHOICES = PACK_WORDS.map((word) => choice(word, word.charAt(0).toLocaleUpperCase('fr') + word.slice(1)));
+
+export const UNIT_CHOICES = [PIECE_CHOICE, ...MEASURED_CHOICES, ...PACK_CHOICES];
+export const NEW_UNIT_CHOICES = [PIECE_CHOICE, ...PACK_CHOICES, ...MEASURED_CHOICES];
 
 const DEFAULTS: Record<Unit, number> = { piece: 1, weight: 250, volume: 50, pack: 1 };
 
@@ -37,7 +51,18 @@ export const quantityRange = (unit: Unit, value: number): QuantityRange => {
   return { ...range, max: Math.max(range.max, value) };
 };
 
-export const quantityPresets = (unit: Unit, screen: QuantityScreen): number[] => PRESETS[screen][unit];
+export const quantityPresets = (unit: Unit): number[] => PRESETS[unit];
+
+export const unitChoiceOf = (unit: Unit, packWord = 'paquet'): UnitChoice =>
+  unit === 'pack' ? (packWord as PackWord) : unit;
+
+export const unitAnswerOf = (chosen: UnitChoice): UnitAnswer =>
+  chosen === 'piece' || chosen === 'weight' || chosen === 'volume'
+    ? { unit: chosen }
+    : { unit: 'pack', packWord: chosen };
+
+export const unitLabel = (unit: Unit, packWord = 'paquet'): string =>
+  unit === 'pack' ? packWord : UNIT_CHOICES.find(({ value }) => value === unit)!.label.toLocaleLowerCase('fr');
 
 export const defaultQuantity = (unit: Unit): number => DEFAULTS[unit];
 

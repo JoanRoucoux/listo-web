@@ -1,7 +1,4 @@
 {
-  "title": "Menu",
-  "previous": "Semaine précédente : {{week}}",
-  "next": "Semaine suivante : {{week}}",
   "reuse": "Reprendre une semaine",
   "noon": "Midi",
   "evening": "Soir",
@@ -10,8 +7,8 @@
   "nothing": "Rien de prévu",
   "leftovers": "Restes",
   "cooked": "Cuisiné",
-  "cook": "Cuisiner",
-  "cookLabel": "Cuisiner {{name}}, {{when}}",
+  "cook": "Cuisiner pas à pas",
+  "cookLabel": "Cuisiner pas à pas : {{name}}, {{when}}",
   "didCook": "J’ai cuisiné",
   "didCookLabel": "J’ai cuisiné {{name}}, {{when}}",
   "remove": "Retirer {{name}}, {{when}}",
@@ -28,20 +25,15 @@
   "removed": "Recette supprimée : elle ne se cuisine plus et ne va plus sur la liste.",
   "redo": {
     "title": "À refaire",
-    "touch": "Pas cuisinées depuis un moment. Touchez-en une pour la placer sur le premier soir libre.",
-    "pointer": "Pas cuisinées depuis un moment. Cliquez sur l’une d’elles pour la placer sur le premier soir libre.",
-    "place": "{{name}}, {{ago}} : placer {{when}}",
+    "touch": "Pas cuisinées depuis un moment. Touchez-en une pour choisir son soir.",
+    "pointer": "Pas cuisinées depuis un moment. Cliquez sur l’une d’elles pour choisir son soir.",
     "full": "Aucun soir libre cette semaine."
   },
   "send": {
-    "action": "Mettre le menu sur la liste",
-    "one": "1 article",
-    "many": "{{count}} articles",
-    "hint": "Vous décochez d’abord ce que vous avez déjà, le reste s’ajoute à la liste {{store}}.",
-    "removed": "Les recettes supprimées ne sont pas ajoutées.",
-    "done": "Sur la liste",
-    "see": "Voir la liste",
-    "hintPlain": "Vous décochez d’abord ce que vous avez déjà."
+    "one": "Mettre 1 recette sur la liste",
+    "many": "Mettre {{count}} recettes sur la liste",
+    "all": "Tout est sur la liste",
+    "see": "Voir la liste"
   },
   "offline": "Hors connexion",
   "streak": {
@@ -83,22 +75,35 @@
     "clear": "Effacer",
     "none": "Aucune recette ne correspond.",
     "recipes": "Recettes",
-    "meals": "Pour combien de repas ?",
-    "taken": "Ce créneau vient d’être pris.",
-    "cancel": "Annuler",
-    "limit": {
-      "taken": "{{count}} repas au plus : un créneau suivant est déjà pris.",
-      "sunday": "{{count}} repas au plus : la semaine s’arrête dimanche soir."
-    }
+    "taken": "Ce créneau vient d’être pris."
   },
   "weeks": {
     "title": "Reprendre une semaine",
     "target": "Pour la {{week}}",
-    "hint": "Les recettes remplissent les soirs libres qui restent, dans l’ordre. Ce qui est déjà prévu reste en place.",
+    "hint": "Les recettes remplissent les soirs libres, dans l’ordre. Ce qui est déjà prévu reste en place.",
     "none": "Aucune semaine à reprendre pour l’instant.",
     "cancel": "Annuler"
   },
   "today": "Aujourd’hui",
-  "goneOne": ", 1 repas à noter",
-  "goneMany": ", {{count}} repas à noter"
+  "back": "Revenir à cette semaine",
+  "leftoversOf": "Restes de « {{name}} »",
+  "trophies": "Trophées",
+  "stage": {
+    "listed": "Sur la liste",
+    "bought": "Courses faites"
+  },
+  "strip": {
+    "none": "{{day}}, rien de prévu",
+    "one": "{{day}}, 1 repas prévu",
+    "many": "{{day}}, {{count}} repas prévus"
+  },
+  "loose": {
+    "title": "Sans jour",
+    "listed": "Déjà sur la liste. Donnez-leur un soir, ou laissez-les là.",
+    "bought": "Courses faites. Donnez-leur un soir, ou laissez-les là.",
+    "mixed": "Donnez-leur un soir, ou laissez-les là."
+  },
+  "dating": {
+    "question": "Vous la cuisinez quel soir ?"
+  }
 }

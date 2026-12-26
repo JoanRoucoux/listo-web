@@ -11,16 +11,18 @@ test.use({ serviceWorkers: 'block', contextOptions: { reducedMotion: 'reduce' } 
 
 const openList = async (page: Page, recipes = member().recipes): Promise<ListoApi> => {
   const api = member();
-  Object.assign(api, { list: shopping(), recipes });
+  Object.assign(api, { list: { ...shopping(), first: true }, recipes });
   await mockListoApi(page, api);
   await page.goto('/');
-  await expect(page.getByText(/cliquez sur un article pour le prendre/)).toBeVisible();
-  await expect(page.getByText(/touchez un article/)).toBeHidden();
+  await expect(page.getByText(/Cliquez sur son nom/)).toBeVisible();
+  await expect(page.getByText(/Touchez son nom/)).toBeHidden();
   return api;
 };
 
-const rowOf = (page: Page, name: string): Locator =>
-  page.locator('ui-swipe-row').filter({ has: page.getByRole('button', { name: new RegExp(`^${name}`) }) });
+const removeFrom = async (page: Page, name: string): Promise<void> => {
+  await page.getByRole('button', { name: new RegExp(`^${name}`) }).click();
+  await page.getByRole('button', { name: 'Retirer de la liste' }).click();
+};
 
 const tabTo = async (page: Page, target: Locator): Promise<void> => {
   for (let step = 0; step < 40; step += 1) {
@@ -36,52 +38,52 @@ test('takes, changes, removes and finishes with a mouse', async ({ page }) => {
   await openList(page);
   await expectNoAccessibilityViolations(page);
 
-  await page.getByRole('button', { name: /^Bananes/ }).click();
+  await page.getByRole('button', { name: 'Prendre Bananes' }).click();
   await expect(page.getByRole('button', { name: /Remettre Bananes/ })).toBeVisible();
   await expect(page.getByText('Cliquez sur une étiquette pour la remettre sur la liste.')).toBeVisible();
 
-  await rowOf(page, 'Lait').locator('button[aria-hidden="true"]').click();
-  await page.getByRole('button', { name: 'Modifier Lait' }).click();
+  await page.getByRole('button', { name: /^Lait/ }).click();
   await page.getByRole('radio', { name: '50 cl' }).click();
   await page.getByRole('button', { name: 'Enregistrer 50 cl' }).click();
-  await expect(page.getByRole('button', { name: /^Lait 50 cl/ })).toBeVisible();
+  await expect(page.getByRole('button', { name: /^Lait\s*50 cl/ })).toBeVisible();
 
-  await rowOf(page, 'Pain').locator('button[aria-hidden="true"]').click();
-  await page.getByRole('button', { name: 'Retirer Pain' }).click();
-  await expect(page.getByText('Vous avez retiré Pain')).toBeVisible();
+  await removeFrom(page, 'Pain');
+  await expect(page.locator('ui-toast')).toContainText('Retiré de la liste');
 
   await page.getByRole('button', { name: 'Terminer les courses' }).click();
-  await page.getByRole('button', { name: 'Terminer et archiver' }).click();
-  await page.getByRole('button', { name: 'Voir la nouvelle liste' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Terminer les courses' }).click();
+  await page.getByRole('button', { name: 'Fermer' }).click();
   await expect(page.getByText('2 articles au total')).toBeVisible();
 });
 
 test('takes, changes, removes and finishes with the keyboard alone', async ({ page }) => {
   await openList(page);
 
-  await tabTo(page, page.getByRole('button', { name: /^Bananes/ }));
+  await tabTo(page, page.getByRole('button', { name: 'Prendre Bananes' }));
   await page.keyboard.press('Enter');
   await expect(page.getByRole('button', { name: /Remettre Bananes/ })).toBeVisible();
-  await expect(page.getByRole('button', { name: /^Lait/ })).toBeFocused();
+  await expect(page.getByRole('button', { name: 'Prendre Lait' })).toBeFocused();
 
-  await tabTo(page, page.getByRole('button', { name: 'Modifier Lait' }));
+  await tabTo(page, page.getByRole('button', { name: /^Lait/ }));
   await page.keyboard.press('Enter');
   await expect(page.getByRole('dialog', { name: 'Lait' })).toBeVisible();
   await tabTo(page, page.getByRole('radio', { name: '1,5 L' }));
   await page.keyboard.press('ArrowLeft');
   await tabTo(page, page.getByRole('button', { name: 'Enregistrer 1 L' }));
   await page.keyboard.press('Enter');
-  await expect(page.getByRole('button', { name: /^Lait 1 L/ })).toBeVisible();
+  await expect(page.getByRole('button', { name: /^Lait\s*1 L/ })).toBeVisible();
 
-  await tabTo(page, page.getByRole('button', { name: 'Retirer Pain' }));
+  await tabTo(page, page.getByRole('button', { name: /^Pain/ }));
   await page.keyboard.press('Enter');
-  await expect(page.getByText('Vous avez retiré Pain')).toBeVisible();
+  await tabTo(page, page.getByRole('button', { name: 'Retirer de la liste' }));
+  await page.keyboard.press('Enter');
+  await expect(page.locator('ui-toast')).toContainText('Retiré de la liste');
 
   await tabTo(page, page.getByRole('button', { name: 'Terminer les courses' }));
   await page.keyboard.press('Enter');
-  await tabTo(page, page.getByRole('button', { name: 'Terminer et archiver' }));
+  await tabTo(page, page.getByRole('dialog').getByRole('button', { name: 'Terminer les courses' }));
   await page.keyboard.press('Enter');
-  await tabTo(page, page.getByRole('button', { name: 'Voir la nouvelle liste' }));
+  await tabTo(page, page.getByRole('button', { name: 'Fermer' }));
   await page.keyboard.press('Enter');
   await expect(page.getByText('2 articles au total')).toBeVisible();
 });
@@ -100,7 +102,7 @@ test('shows what someone else does, and what waits for the network', async ({ pa
   await expectNoAccessibilityViolations(page);
 
   api.offline = true;
-  await page.getByRole('button', { name: /^Bananes/ }).click();
+  await page.getByRole('button', { name: 'Prendre Bananes' }).click();
   await expect(page.getByText('Hors connexion, 1 envoi en attente')).toBeVisible();
   await expectNoAccessibilityViolations(page);
 });
@@ -109,12 +111,11 @@ test('keeps the sheet and the message inside the column', async ({ page }) => {
   await openList(page);
   const widthOf = async (target: Locator): Promise<number> => (await target.boundingBox())!.width;
 
-  await rowOf(page, 'Pain').locator('button[aria-hidden="true"]').click();
-  await page.getByRole('button', { name: 'Retirer Pain' }).click();
-  await expect(page.getByText('Vous avez retiré Pain')).toBeVisible();
+  await removeFrom(page, 'Pain');
+  await expect(page.locator('ui-toast')).toContainText('Retiré de la liste');
   expect(await widthOf(page.locator('ui-toast'))).toBeLessThanOrEqual(448);
 
-  await page.getByRole('button', { name: /^Bananes/ }).click();
+  await page.getByRole('button', { name: 'Prendre Bananes' }).click();
   await page.getByRole('button', { name: 'Terminer les courses' }).click();
   const sheet = page.getByRole('dialog', { name: 'Terminer les courses ?' });
   await expect(sheet).toBeVisible();
@@ -153,7 +154,7 @@ test('switches, adds and renames a store with the keyboard alone', async ({ page
   await expect(page.getByRole('button', { name: 'Monoprix' })).toBeFocused();
 
   await page.keyboard.press('Enter');
-  await tabTo(page, sheet.getByRole('link', { name: 'Réglages du magasin Monoprix' }));
+  await tabTo(page, sheet.getByRole('link', { name: 'Réglages de Monoprix' }));
   await page.keyboard.press('Enter');
   await expect(page.getByRole('heading', { level: 1, name: 'Monoprix' })).toBeFocused();
   await expectNoAccessibilityViolations(page);
@@ -220,14 +221,18 @@ test('corrects an article with the mouse and the keyboard', async ({ page }) => 
   await expect(page.getByRole('heading', { level: 1, name: 'Articles' })).toBeFocused();
   await expectNoAccessibilityViolations(page);
 
-  const link = page.getByRole('button', { name: 'Modifier Lait', exact: true });
+  const link = page.getByRole('button', { name: /^Lait/ });
   await tabTo(page, link);
+  await page.keyboard.press('Enter');
+  await tabTo(page, page.getByRole('button', { name: /^Nom et rayon/ }));
   await page.keyboard.press('Enter');
   await tabTo(page, page.getByRole('textbox', { name: 'Nom de l’article' }));
   await page.keyboard.press('ControlOrMeta+a');
   await page.keyboard.type('Lait entier');
   await page.keyboard.press('Enter');
+  await expect(page.getByRole('dialog')).toHaveAccessibleName('Lait entier');
+  await page.keyboard.press('Escape');
 
-  await expect(page.getByRole('button', { name: 'Modifier Lait entier' })).toBeFocused();
+  await expect(page.getByRole('button', { name: /^Lait entier/ })).toBeFocused();
   await expectNoAccessibilityViolations(page);
 });

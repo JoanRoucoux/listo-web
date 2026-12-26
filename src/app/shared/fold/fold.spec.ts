@@ -1,4 +1,5 @@
 import { Component, signal } from '@angular/core';
+import { TestBed } from '@angular/core/testing';
 
 import { render, screen } from '@testing-library/angular';
 import { vi } from 'vitest';
@@ -8,7 +9,7 @@ import { Fold } from './fold';
 @Component({
   imports: [Fold],
   template: `
-    <div appFold="[data-panel]" [appFoldOpens]="opens()">
+    <div appFold="[data-panel]" [appFoldOpens]="opens()" [appFoldWaits]="waits()">
       <ul style="row-gap: 16px">
         @for (name of names(); track name) {
           <li data-panel>{{ name }}</li>
@@ -20,9 +21,17 @@ import { Fold } from './fold';
 class Host {
   readonly names = signal(['Lait', 'Pain', 'Beurre']);
   readonly opens = signal(false);
+  readonly waits = signal(false);
 }
 
-type Played = { text: string; frames: Keyframe[]; finish: () => void; cancel: ReturnType<typeof vi.fn> };
+type Played = {
+  text: string;
+  frames: Keyframe[];
+  finish: () => void;
+  cancel: ReturnType<typeof vi.fn>;
+  state: string;
+  animation: { currentTime: number };
+};
 
 describe('Fold', () => {
   const { matchMedia } = window;
@@ -33,10 +42,23 @@ describe('Fold', () => {
     window.matchMedia = vi.fn().mockReturnValue({ matches: false });
     Element.prototype.animate = function (this: Element, frames) {
       const cancel = vi.fn();
+      const animation = { cancel, currentTime: 0 } as unknown as Animation;
       const finished = new Promise<void>((finish) =>
-        played.push({ text: this.textContent!, frames: frames as Keyframe[], finish, cancel }),
+        played.push({
+          text: this.textContent!,
+          frames: frames as Keyframe[],
+          finish,
+          cancel,
+          state: 'running',
+          animation: animation as unknown as { currentTime: number },
+        }),
       );
-      return { finished, cancel } as unknown as Animation;
+      const one = played.at(-1)!;
+      return Object.assign(animation, {
+        finished,
+        pause: () => void (one.state = 'paused'),
+        play: () => void (one.state = 'running'),
+      });
     };
   });
 
@@ -112,6 +134,78 @@ describe('Fold', () => {
     expect(played.map(({ text }) => text)).toEqual(['Pain', 'Lait']);
     played.forEach(({ finish }) => finish());
     await vi.waitFor(() => expect(texts()).toEqual(['Beurre']));
+  });
+
+  describe('while it waits', () => {
+    const states = (): string[] => played.map((one) => one.state);
+    const point = (type: string): void => {
+      document.dispatchEvent(new Event(type));
+      TestBed.tick();
+    };
+    const wait = (time: number): void => {
+      vi.advanceTimersByTime(time);
+      TestBed.tick();
+    };
+    const tap = (): void => {
+      point('pointerdown');
+      point('pointerup');
+    };
+
+    beforeEach(() => vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] }));
+    afterEach(() => vi.useRealTimers());
+
+    const open = async (): Promise<(...names: string[]) => Promise<void>> => {
+      const { fixture } = await render(Host);
+      fixture.componentInstance.waits.set(true);
+      return async (...names) => {
+        fixture.componentInstance.names.set(names);
+        fixture.detectChanges();
+        await Promise.resolve();
+      };
+    };
+
+    it('should keep the rows still until nothing is touched for a moment, then fold them together', async () => {
+      const keep = await open();
+      tap();
+      await keep('Lait', 'Beurre');
+      wait(1900);
+      tap();
+      await keep('Beurre');
+
+      wait(1999);
+      expect(states()).toEqual(['paused', 'paused']);
+      wait(1);
+      expect(states()).toEqual(['running', 'running']);
+    });
+
+    it('should fold at once when nothing was touched', async () => {
+      const keep = await open();
+      await keep('Lait', 'Beurre');
+
+      expect(states()).toEqual(['running']);
+    });
+
+    it.each(['pointerup', 'pointercancel'])('should stop under a finger and go on after %s', async (type) => {
+      const keep = await open();
+      await keep('Lait', 'Beurre');
+      played[0]!.animation.currentTime = 80;
+
+      point('pointerdown');
+      wait(5000);
+      expect(states()).toEqual(['paused']);
+      point(type);
+      expect(states()).toEqual(['running']);
+    });
+
+    it('should let go of what has folded', async () => {
+      const keep = await open();
+      await keep('Lait', 'Beurre');
+      played[0]!.finish();
+      await vi.waitFor(() => expect(texts()).toEqual(['Lait', 'Beurre']));
+
+      point('pointerdown');
+      expect(states()).toEqual(['running']);
+    });
   });
 
   it.each([[['Lait', 'Beurre']], [['Lait', 'Pain', 'Beurre', 'Riz']]])(

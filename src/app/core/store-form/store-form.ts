@@ -41,6 +41,9 @@ export class StoreForm {
     pattern(path.name, /\S/);
   });
   protected readonly name = computed(() => this.#model().name.trim());
+  protected readonly exists = computed(
+    () => this.refusal() === 'exists' || (!this.pending() && this.#store.taken(this.name())),
+  );
   protected readonly elided = computed(() => ELIDED.test(this.copied()!));
 
   constructor() {
@@ -58,7 +61,7 @@ export class StoreForm {
 
   protected async create(event: Event): Promise<void> {
     event.preventDefault();
-    if (!this.form().valid() || this.pending()) {
+    if (!this.form().valid() || this.pending() || this.exists()) {
       return;
     }
     this.busy.emit(true);

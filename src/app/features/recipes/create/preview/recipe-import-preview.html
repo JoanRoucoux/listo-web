@@ -25,34 +25,25 @@
   @for (group of groups(); track group.aisle) {
     <ui-aisle-band [aisle]="group.tone" [aisleName]="group.name">
       @for (row of group.items; track row.key) {
-        <div
-          class="box-border flex min-h-(--row) items-center justify-between gap-3 px-4 py-2"
-          [class.border-(--rule)]="!$first"
-          [class.border-dashed]="!$first"
-          [class.border-t-2]="!$first"
-        >
-          <span class="type-item min-w-0 wrap-anywhere">{{ row.name }}</span>
-          <span class="flex items-center gap-2">
-            <span class="type-button-s whitespace-nowrap tabular-nums">{{ row.quantity }}</span>
-            @if (asked().has(row.key)) {
-              <button
-                icon="pencil"
-                type="button"
-                ui-icon-button
-                variant="plain"
-                [attr.aria-label]="'recipes.create.change' | transloco: { name: row.name }"
-                [label]="'recipes.create.change' | transloco: { name: row.name }"
-                (click)="file(row.key, undefined)"
-              ></button>
-            }
-          </span>
-        </div>
+        <ui-item-row
+          mode="static"
+          [name]="row.name"
+          [openable]="asked().has(row.key)"
+          [quantity]="row.quantity"
+          [separator]="!$first"
+          (opened)="file(row.key, undefined)"
+        />
       }
     </ui-aisle-band>
   }
 </div>
 
-<p class="type-meta mx-1 mt-4 text-(--muted)">{{ 'recipes.create.recovered' | transloco: { steps: steps() } }}</p>
+<p class="type-meta mx-1 mt-4 text-(--muted)">
+  {{
+    (form().steps.length === 1 ? 'recipes.create.recoveredOne' : 'recipes.create.recovered')
+      | transloco: { count: form().steps.length }
+  }}
+</p>
 @if (!form().ingredients.length) {
   <p class="type-small mx-1 mt-2 mb-4 text-(--muted)">{{ 'recipes.editor.missingIngredient' | transloco }}</p>
 }

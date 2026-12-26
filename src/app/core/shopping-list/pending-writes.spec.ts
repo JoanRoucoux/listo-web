@@ -1,6 +1,6 @@
 import type { Article, ListItem, ShoppingList } from '@core/api-client/listoAPI.schemas';
 
-import { type PendingWrite, project, withoutDependents } from './pending-writes';
+import { type PendingWrite, additionOf, project, withoutDependents } from './pending-writes';
 
 const ME = { id: 'm1', firstName: 'Alex' };
 const SAM = { id: 'm2', firstName: 'Sam' };
@@ -88,6 +88,16 @@ describe('project', () => {
       },
     ]);
     expect(result.startedAt).toBeUndefined();
+  });
+
+  it('should ask again for a local article with its word, when it has one', () => {
+    const local = { articleId: 'local:k1', name: 'Ail', aisle: 'fresh', unit: 'pack', quantity: 2 } as ListItem;
+
+    expect(additionOf({ ...local, packWord: 'tête' })).toEqual({
+      article: { name: 'Ail', aisle: 'fresh', unit: 'pack', packWord: 'tête' },
+      quantity: 2,
+    });
+    expect(additionOf(local)).toEqual({ article: { name: 'Ail', aisle: 'fresh', unit: 'pack' }, quantity: 2 });
   });
 
   it('should carry the pack word of the article, and give a new pack article its usual one', () => {

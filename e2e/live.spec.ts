@@ -107,9 +107,12 @@ test('sends three taps made without network, in order and once each', async ({ p
   await expect(page.getByText('Hors connexion', { exact: true })).toBeVisible();
   api.requests.length = 0;
 
-  await page.getByRole('button', { name: /^Lait/ }).tap();
-  await page.getByRole('button', { name: /^Bananes/ }).tap();
-  await page.getByRole('button', { name: /^Café/ }).tap();
+  await page.getByRole('button', { name: 'Prendre Lait' }).tap();
+  await page.waitForTimeout(500);
+  await page.getByRole('button', { name: 'Prendre Bananes' }).tap();
+  await page.waitForTimeout(500);
+  await page.getByRole('button', { name: 'Prendre Café' }).tap();
+  await page.waitForTimeout(500);
 
   await expect(page.getByText('Hors connexion, 3 envois en attente')).toBeVisible();
   await expect(page.getByRole('button', { name: /Remettre Café/ })).toBeVisible();
@@ -119,9 +122,9 @@ test('sends three taps made without network, in order and once each', async ({ p
   await page.getByRole('button', { name: 'Terminer les courses' }).tap();
   const sheet = page.getByRole('dialog');
   await expect(sheet).toContainText('Hors connexion : la liste se terminera quand le réseau reviendra.');
-  await expect(sheet.getByRole('button', { name: 'Terminer et archiver' })).toBeDisabled();
+  await expect(sheet.getByRole('button', { name: 'Terminer les courses' })).toBeDisabled();
   await checkScreen(page);
-  await sheet.getByRole('button', { name: 'Continuer les courses' }).tap();
+  await sheet.getByRole('button', { name: 'Pas encore' }).tap();
 
   api.requests.length = 0;
   api.offline = false;
@@ -140,13 +143,14 @@ test('adds without network and takes the new line at once', async ({ page }) => 
   const api = await open(page, started);
   await page.getByRole('link', { name: 'Ajouter un article' }).tap();
   await page.getByRole('textbox', { name: 'Ajouter un article' }).fill('beu');
-  await expect(page.getByRole('button', { name: 'Ajouter Beurre' })).toBeVisible();
+  const round = page.getByRole('button', { name: 'Mettre Beurre sur la liste' });
+  await expect(round).toBeVisible();
   api.offline = true;
-  await page.getByRole('button', { name: 'Ajouter Beurre' }).tap();
-  await expect(page.getByRole('group', { name: 'Beurre sur la liste' })).toBeVisible();
+  await round.tap();
+  await expect(round).toHaveAttribute('aria-pressed', 'true');
   await page.getByRole('link', { name: 'Fermer' }).tap();
 
-  await page.getByRole('button', { name: /^Beurre/ }).tap();
+  await page.getByRole('button', { name: 'Prendre Beurre' }).tap();
   await expect(page.getByText('Hors connexion, 2 envois en attente')).toBeVisible();
   api.offline = false;
   await page.clock.runFor(5_000);
@@ -169,10 +173,11 @@ test('takes the toast away after 4 seconds, and keeps it quiet in preparation an
   await page.clock.runFor(4_000);
   await expect(page.getByText('Sam a pris Lait')).toHaveCount(0);
 
-  await page.getByRole('button', { name: 'Retirer Pain' }).focus();
+  await page.getByRole('button', { name: /^Pain/ }).focus();
   await page.keyboard.press('Enter');
+  await page.getByRole('button', { name: 'Retirer de la liste' }).press('Enter');
   await take(page, api, 'Café');
-  await expect(page.getByText('Vous avez retiré Pain')).toBeVisible();
+  await expect(page.locator('ui-toast')).toContainText('Retiré de la liste');
   await expect(page.getByRole('button', { name: /Remettre Café/ })).toBeVisible();
   await expect(page.getByText('Sam a pris Café')).toHaveCount(0);
 });
@@ -191,7 +196,7 @@ test('forgets who shops after 30 minutes', async ({ page }) => {
 
 test('closes the sheet of an item removed by someone else', async ({ page }) => {
   const api = await open(page);
-  await page.getByRole('button', { name: 'Modifier Lait' }).focus();
+  await page.getByRole('button', { name: /^Lait/ }).focus();
   await page.keyboard.press('Enter');
   await expect(page.getByRole('dialog', { name: 'Lait' })).toBeVisible();
 

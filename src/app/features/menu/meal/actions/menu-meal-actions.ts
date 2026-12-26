@@ -12,7 +12,7 @@ import type { SlotView } from '../../menu-days';
   selector: 'app-menu-meal-actions',
   imports: [RouterLink, TranslocoPipe, UiButton],
   templateUrl: './menu-meal-actions.html',
-  host: { class: 'grid gap-3', '[class.grid-cols-2]': 'view().next && view().missed' },
+  host: { class: 'flex flex-col gap-3' },
 })
 export class MenuMealActions {
   readonly view = input.required<SlotView>();

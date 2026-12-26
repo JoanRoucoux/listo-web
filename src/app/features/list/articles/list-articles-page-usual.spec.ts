@@ -17,7 +17,7 @@ import { getTranslocoTestingModule } from '@shared/testing/transloco-testing';
 import french from '../../../../../public/i18n/list/fr.json';
 import { ListFeedbackStore } from '../feedback/list-feedback-store';
 import { ListArticlesPage } from './list-articles-page';
-import { listed } from './list-articles-page-harness';
+import { listed, round } from './list-articles-page-harness';
 
 const ADD = 'POST /api/list/items?storeId=s1';
 const ARTICLES = 'GET /api/articles';
@@ -57,25 +57,35 @@ describe('ListArticlesPage, the usual articles', () => {
 
   const usualOnes = (): HTMLElement => screen.getByRole('region', { name: 'Vos habituels' });
   const plus = (name: string): HTMLElement =>
-    within(usualOnes()).getByRole('button', { name: (label) => label.startsWith(`Ajouter ${name}`) });
-  const more = (name: string): HTMLElement => within(usualOnes()).getByRole('button', { name: `Plus de ${name}` });
+    within(usualOnes()).getByRole('button', { name: round(name), pressed: false });
+  const minus = (name: string): HTMLElement =>
+    within(usualOnes()).getByRole('button', { name: round(name), pressed: true });
+  const later = (): void => void vi.spyOn(Date, 'now').mockReturnValue(Date.now() + 1_000);
   const added = (revision: number, item: object): { body: object } => ({ body: { listId: 'l1', revision, item } });
   const sent = (): { mutationId: string }[] =>
     api.calls.filter(({ route }) => route === ADD).map(({ body }) => body as { mutationId: string });
 
-  afterEach(() => vi.unstubAllGlobals());
+  afterEach(() => {
+    vi.restoreAllMocks();
+    vi.unstubAllGlobals();
+  });
 
   const USUAL = 'GET /api/articles/usual?storeId=s1';
   const usual = (next: FakeApi): void => {
     next.on(USUAL, { body: [CRESS, CREAM] });
-    next.on(ADD, added(2, listItem('i2', { articleId: 'cress', name: 'Cresson', unit: 'pack', quantity: 1 })));
+    next.on(
+      ADD,
+      added(2, listItem('i2', { articleId: 'cress', name: 'Cresson', unit: 'pack', packWord: 'botte', quantity: 1 })),
+    );
   };
 
   it('should offer those that are not on the list, with their usual quantity', async () => {
     await renderPage([ON_LIST], usual);
 
     expect(await screen.findByRole('heading', { name: 'Vos habituels' })).toBeInTheDocument();
-    expect(plus('Cresson')).toHaveTextContent(/Cresson.*Fruits et légumes\s*$/);
+    expect(within(usualOnes()).getByRole('button', { name: /^Cresson/ })).toHaveTextContent(
+      /Cresson.*1 botte.*Fruits et légumes/,
+    );
     expect(within(usualOnes()).queryByRole('button', { name: /Crème entière/ })).not.toBeInTheDocument();
   });
 
@@ -85,11 +95,11 @@ describe('ListArticlesPage, the usual articles', () => {
 
     await userEvent.click(plus('Cresson'));
 
-    expect(within(usualOnes()).queryByRole('button', { name: /^Ajouter Cresson/ })).not.toBeInTheDocument();
+    expect(minus('Cresson')).toBeInTheDocument();
     expect(listed()).toEqual(['1 botte', '1 botte', '40 cl']);
     expect(sent()).toEqual([{ articleId: 'cress', quantity: 1, mutationId: expect.any(String) }]);
     expect(screen.getByTestId('article-announcer')).toHaveTextContent('Cresson. Ajouté 1 botte');
-    await vi.waitFor(() => expect(more('Cresson')).toHaveFocus());
+    expect(minus('Cresson')).toHaveFocus();
   });
 
   it('should keep the page still when an article is added or taken off from its aisle', async () => {
@@ -97,9 +107,10 @@ describe('ListArticlesPage, the usual articles', () => {
     await screen.findByRole('region', { name: 'Vos habituels' });
     const aisle = (name: string): HTMLElement => screen.getByRole('region', { name });
 
-    await userEvent.click(within(aisle('Fruits et légumes')).getByRole('button', { name: /^Ajouter Cresson/ }));
-    expect(more('Cresson')).toBeInTheDocument();
-    await userEvent.click(within(aisle('Frais')).getByRole('button', { name: 'Retirer Crème entière de la liste' }));
+    await userEvent.click(within(aisle('Fruits et légumes')).getByRole('button', { name: round('Cresson') }));
+    expect(minus('Cresson')).toBeInTheDocument();
+    later();
+    await userEvent.click(within(aisle('Frais')).getByRole('button', { name: round('Crème entière') }));
 
     expect(within(usualOnes()).queryByRole('button', { name: /Crème entière/ })).not.toBeInTheDocument();
   });
@@ -110,9 +121,11 @@ describe('ListArticlesPage, the usual articles', () => {
     await screen.findByRole('region', { name: 'Vos habituels' });
 
     await userEvent.click(plus('Cresson'));
-    await userEvent.click(within(usualOnes()).getByRole('button', { name: 'Retirer Cresson de la liste' }));
+    later();
+    await userEvent.click(minus('Cresson'));
     expect(plus('Cresson')).toBeInTheDocument();
-    await userEvent.click(within(usualOnes()).getByRole('button', { name: 'Modifier Cresson' }));
+    await userEvent.click(within(usualOnes()).getByRole('button', { name: /^Cresson/ }));
+    await userEvent.click(screen.getByRole('button', { name: /^Nom et rayon/ }));
 
     expect(screen.getByRole('textbox', { name: 'Nom de l’article' })).toHaveValue('Cresson');
   });
@@ -140,6 +153,7 @@ describe('ListArticlesPage, the usual articles', () => {
 
     await userEvent.click(plus('Cresson'));
     await vi.waitFor(() => expect(plus('Cresson')).toBeInTheDocument());
+    later();
     await userEvent.click(plus('Cresson'));
 
     await vi.waitFor(() => expect(sent()).toHaveLength(2));
@@ -154,6 +168,7 @@ describe('ListArticlesPage, the usual articles', () => {
     window.dispatchEvent(new Event('online'));
     TestBed.inject(ShoppingListStore).load();
     await vi.waitFor(() => expect(plus('Cresson')).toBeInTheDocument());
+    later();
     await userEvent.click(plus('Cresson'));
 
     await vi.waitFor(() => expect(sent()).toHaveLength(2));
@@ -181,7 +196,7 @@ describe('ListArticlesPage, the usual articles', () => {
     await renderPage([], (next) => next.on(USUAL, { body: [] }));
     await vi.waitFor(() => expect(api.routes()).toContain(USUAL));
 
-    expect(await screen.findByRole('button', { name: /^Ajouter Cresson/ })).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: round('Cresson') })).toBeInTheDocument();
     expect(screen.queryByRole('heading', { name: 'Vos habituels' })).not.toBeInTheDocument();
   });
 });

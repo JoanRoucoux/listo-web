@@ -25,6 +25,7 @@ import { TranslocoPipe } from '@jsverse/transloco';
       </button>
     } @else {
       <button
+        class="min-h-11"
         data-reuse
         icon="history"
         type="button"

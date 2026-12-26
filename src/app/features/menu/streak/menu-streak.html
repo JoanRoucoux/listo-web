@@ -1,5 +1,5 @@
 @if (streak(); as count) {
-  <div class="mt-4 flex items-center gap-3">
+  <div class="mt-4 flex flex-wrap items-center gap-3">
     <div
       class="shrink-0"
       shape="pill"
@@ -7,11 +7,15 @@
       [label]="(count === 1 ? 'menu.streak.oneLabel' : 'menu.streak.label') | transloco: { count }"
       [title]="(count === 1 ? 'menu.streak.oneWeek' : 'menu.streak.weeks') | transloco: { count }"
     ></div>
-    <p aria-hidden="true" class="type-item m-0">
+    <p aria-hidden="true" class="type-item m-0 min-w-24 flex-1">
       {{ (count === 1 ? 'menu.streak.oneClosed' : 'menu.streak.closed') | transloco }}
     </p>
+    <a size="m" ui-button variant="secondary" [routerLink]="notebookPath">{{ 'menu.trophies' | transloco }}</a>
   </div>
   <p class="type-small mt-3 mb-0 text-(--muted)">{{ 'menu.streak.hint' | transloco }}</p>
 } @else if (streak() === 0) {
   <p class="type-small mt-3 mb-0 text-(--muted)">{{ 'menu.streak.none' | transloco }}</p>
+  <a class="mt-3" size="m" ui-button variant="secondary" [routerLink]="notebookPath">{{
+    'menu.trophies' | transloco
+  }}</a>
 }

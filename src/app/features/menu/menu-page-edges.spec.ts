@@ -6,10 +6,24 @@ import { vi } from 'vitest';
 
 import { meal, menu } from '@core/menu/menu-fixtures';
 import { recipe } from '@core/recipes/recipe-fixtures';
+import { RecipesStore } from '@core/recipes/recipes-store';
 
 import { SAM } from '@shared/testing/list-fixtures';
 
-import { COPY, CURRY, LAST_WEEK, NEXT_WEEK, PLAN, WEEK, WEEKS, click, openMenu, read, slot } from './menu-page-harness';
+import {
+  COPY,
+  CURRY,
+  LAST_WEEK,
+  NEXT_WEEK,
+  PLAN,
+  SOUP,
+  WEEK,
+  WEEKS,
+  click,
+  openMenu,
+  read,
+  slot,
+} from './menu-page-harness';
 
 const LUNCH = meal('m1', '2026-12-23', 'noon');
 const DINNER = meal('m2', '2026-12-23', 'evening', { recipeId: 'soup', name: 'Soupe' });
@@ -34,15 +48,12 @@ describe('MenuPage at its edges', () => {
     const { api } = await openMenu();
 
     await click('Choisir une recette pour jeudi soir');
-    await click('Annuler');
+    await userEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Fermer' }));
 
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     await waitFor(() =>
       expect(screen.getByRole('button', { name: 'Choisir une recette pour jeudi soir' })).toHaveFocus(),
     );
-    await click('Choisir une recette pour jeudi soir');
-    await userEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Fermer' }));
-    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     expect(api.routes()).not.toContain(PLAN);
   });
 
@@ -80,7 +91,7 @@ describe('MenuPage at its edges', () => {
     await click('Reprendre une semaine');
     const sheet = within(screen.getByRole('dialog'));
     expect(sheet.queryByRole('button', { name: /21 décembre/ })).not.toBeInTheDocument();
-    await userEvent.click(await sheet.findByRole('button', { name: /^Semaine du 14 décembre/ }));
+    await userEvent.click(await sheet.findByRole('button', { name: /^Semaine du 14 décembre.*(Curry|Soupe)/ }));
 
     expect(await screen.findByRole('alert')).toHaveTextContent('Listo ne répond pas.');
   });
@@ -94,7 +105,7 @@ describe('MenuPage at its edges', () => {
     api.on(COPY, { body: menu(WEEK, ...copied) });
 
     await click('Reprendre une semaine');
-    await click(/^Semaine du 14 décembre/);
+    await click(/^Semaine du 14 décembre.*(Curry|Soupe)/);
 
     await waitFor(() => expect(screen.getByTestId('menu-announcer')).toHaveTextContent(said));
   });
@@ -111,16 +122,14 @@ describe('MenuPage at its edges', () => {
     expect(chips[0]).toBeDisabled();
   });
 
-  it('counts nothing to send when everything is at hand, and hints nothing without a store', async () => {
-    const { api } = await openMenu({
+  it('offers a recipe whose ingredients are all at hand all the same', async () => {
+    await openMenu({
       meals: [{ ...LUNCH, recipeId: 'soup', name: 'Soupe' }],
       recipes: [recipe('soup', 'Soupe', { ingredients: [] })],
       before: (fake) => fake.on('GET /api/stores', { body: [] }),
     });
 
-    expect(await screen.findByRole('button', { name: 'Mettre le menu sur la liste' })).toBeEnabled();
-    expect(screen.queryByText(/le reste s’ajoute à la liste/)).not.toBeInTheDocument();
-    expect(api.routes()).toContain('GET /api/stores');
+    expect(await screen.findByRole('button', { name: /^Mettre 1 recette/ })).toBeEnabled();
   });
 
   it('ignores a touch on a slot that waits for the server', async () => {
@@ -193,6 +202,45 @@ describe('MenuPage at its edges', () => {
     expect(await screen.findByRole('navigation', { name: 'Sections' })).toBeInTheDocument();
     expect(screen.queryByRole('region')).not.toBeInTheDocument();
     release({ body: menu(WEEK) });
-    expect(await screen.findAllByRole('region')).toHaveLength(5);
+    expect(await screen.findAllByRole('region')).toHaveLength(7);
+  });
+
+  it('closes the evening sheet and says so when its recipe is removed meanwhile', async () => {
+    const { api } = await openMenu({
+      before: (fake) =>
+        fake.on(read(WEEK), {
+          body: {
+            week: WEEK,
+            meals: [],
+            unplanned: [{ recipeId: 'curry', name: 'Curry', servings: 4, shopping: 'listed' }],
+          },
+        }),
+    });
+    await click(/^Curry/);
+    expect(await screen.findByRole('dialog', { name: 'Curry' })).toBeInTheDocument();
+    api.on('GET /api/recipes', { body: [SOUP] });
+
+    await TestBed.inject(RecipesStore).load();
+    TestBed.tick();
+
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(screen.getByTestId('menu-announcer')).toHaveTextContent(
+      'Cette recette a été supprimée sur un autre appareil.',
+    );
+    expect(api.routes()).not.toContain(PLAN);
+  });
+
+  it('says on the slot, without planning, that the recipe picked is gone', async () => {
+    const { api } = await openMenu();
+    await click('Choisir une recette pour jeudi soir');
+    const curry = await screen.findByRole('button', { name: /^Curry/ });
+    vi.spyOn(TestBed.inject(RecipesStore), 'find').mockReturnValue(undefined);
+
+    await userEvent.click(curry);
+
+    expect((await slot('jeudi soir')).getByRole('alert')).toHaveTextContent(
+      'Cette recette a été supprimée sur un autre appareil.',
+    );
+    expect(api.routes()).not.toContain(PLAN);
   });
 });

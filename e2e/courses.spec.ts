@@ -35,12 +35,12 @@ test('starts the first list from a few articles', async ({ page }) => {
 
 test('takes, puts back, changes, removes and undoes', async ({ page }) => {
   const api = member();
-  api.list = shopping();
+  api.list = { ...shopping(), first: true };
   await mockListoApi(page, api);
   await page.goto('/');
 
   await expect(page.getByText('4 articles au total')).toBeVisible();
-  await expect(page.getByText(/touchez un article pour le prendre/)).toBeVisible();
+  await expect(page.getByText(/Touchez son nom pour changer sa quantité/)).toBeVisible();
   await expect(page.getByRole('heading', { level: 2 })).toHaveText([
     'Fruits et légumes',
     'Frais',
@@ -49,24 +49,25 @@ test('takes, puts back, changes, removes and undoes', async ({ page }) => {
   ]);
   await checkScreen(page);
 
-  await page.getByRole('button', { name: /^Bananes/ }).tap();
+  await page.getByRole('button', { name: 'Prendre Bananes' }).tap();
   await expect(page.getByText('En course depuis 1 min')).toBeVisible();
   await expect(page.getByRole('button', { name: /Remettre Bananes/ })).toBeVisible();
   await checkScreen(page);
   await page.getByRole('button', { name: /Remettre Bananes/ }).tap();
   await expect(page.getByRole('button', { name: /^Bananes/ })).toBeVisible();
 
-  await page.getByRole('button', { name: 'Modifier Lait' }).focus();
+  await page.getByRole('button', { name: /^Lait/ }).focus();
   await page.keyboard.press('Enter');
   await expect(page.getByRole('dialog', { name: 'Lait' })).toBeVisible();
   await checkScreen(page);
   await page.getByRole('radio', { name: '50 cl' }).tap();
   await page.getByRole('button', { name: 'Enregistrer 50 cl' }).tap();
-  await expect(page.getByRole('button', { name: /^Lait 50 cl/ })).toBeVisible();
+  await expect(page.getByRole('button', { name: /^Lait\s*50 cl/ })).toBeVisible();
 
-  await page.getByRole('button', { name: 'Retirer Pain' }).focus();
+  await page.getByRole('button', { name: /^Pain/ }).focus();
   await page.keyboard.press('Enter');
-  await expect(page.getByText('Vous avez retiré Pain')).toBeVisible();
+  await page.getByRole('button', { name: 'Retirer de la liste' }).press('Enter');
+  await expect(page.locator('ui-toast')).toContainText('Retiré de la liste');
   await checkScreen(page);
   await page.getByRole('button', { name: 'Annuler' }).tap();
   await expect(page.getByRole('button', { name: /^Pain/ })).toBeVisible();
@@ -96,7 +97,7 @@ test('says so when an item was removed on the other phone', async ({ page }) => 
 
   api.list.items = api.list.items.filter(({ name }) => name !== 'Lait');
   api.list.revision += 1;
-  await page.getByRole('button', { name: /^Lait/ }).tap();
+  await page.getByRole('button', { name: 'Prendre Lait' }).tap();
 
   await expect(page.getByText('Cet article n’est plus sur la liste.')).toBeVisible();
   await expect(page.getByRole('button', { name: /^Lait/ })).toHaveCount(0);

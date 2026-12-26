@@ -58,8 +58,8 @@ test('keeps the whole finish sheet on a phone held sideways', async ({ page }) =
   ]) {
     await expect(part).toBeInViewport({ ratio: 1 });
   }
-  await sheet.getByRole('button', { name: 'Terminer et archiver' }).click();
-  await expect(page.getByRole('dialog', { name: 'Liste archivée' })).toBeVisible();
+  await sheet.getByRole('button', { name: 'Terminer les courses' }).click();
+  await expect(page).toHaveURL(/\/past-lists\//);
 });
 
 type Tick = { row: string; hit: string | undefined };
@@ -76,12 +76,17 @@ const ticksAt = (sheet: Locator, share: number): Promise<{ reach: number; ticks:
     const frame = scroller.getBoundingClientRect();
 
     const ticks = rows.flatMap((row) => {
-      const box = row.querySelector('[ui-check]')!.getBoundingClientRect();
+      const box = row.getBoundingClientRect();
       const y = box.y + box.height / 2;
       const hit = document.elementFromPoint(box.x + box.width / 2, y)?.closest('button');
       return y < frame.top || y >= frame.bottom
         ? []
-        : [{ row: row.textContent!, hit: hit?.getAttribute('aria-label') ?? hit?.textContent ?? undefined }];
+        : [
+            {
+              row: row.getAttribute('aria-label')!,
+              hit: hit?.getAttribute('aria-label') ?? hit?.textContent ?? undefined,
+            },
+          ];
     });
     return { reach, ticks };
   }, share);
@@ -96,7 +101,7 @@ test('scrolls the whole finish sheet with the wheel in a very short window', asy
 
   await expect(async () => {
     await page.mouse.wheel(0, 600);
-    await expect(sheet.getByRole('button', { name: 'Terminer et archiver' })).toBeInViewport({
+    await expect(sheet.getByRole('button', { name: 'Terminer les courses' })).toBeInViewport({
       ratio: 1,
       timeout: 200,
     });
@@ -109,7 +114,7 @@ test('keeps the shopping when a tap lands just under the articles', async ({ pag
   const sheet = page.getByRole('dialog', { name: 'Terminer les courses ?' });
   await expect(sheet).toBeVisible();
   await ticksAt(sheet, 0.5);
-  const finish = (await sheet.getByRole('button', { name: 'Terminer et archiver' }).boundingBox())!;
+  const finish = (await sheet.getByRole('button', { name: 'Terminer les courses' }).boundingBox())!;
 
   for (const above of [2, 6, 10]) {
     await page.mouse.click(finish.x + finish.width - 30, finish.y - above);
@@ -152,7 +157,7 @@ test('keeps the account on screen with a long store name', async ({ page }) => {
   await page.getByRole('button', { name: LONG_NAME }).click();
   await expect(page.getByRole('dialog', { name: 'Vos magasins' })).toBeVisible();
   expect(await sideways(page)).toBe(false);
-  await page.getByRole('link', { name: 'Réglages du magasin' }).click();
+  await page.getByRole('link', { name: /^Réglages d/ }).click();
   await expect(page.getByRole('heading', { level: 1, name: LONG_NAME })).toBeVisible();
   expect(await sideways(page)).toBe(false);
 });
@@ -171,17 +176,12 @@ for (const width of [390, 320]) {
     await page.getByRole('button', { name: 'Terminer les courses' }).click();
     const sheet = page.getByRole('dialog');
 
-    for (const text of [
-      sheet.locator('ui-aisle-tag').first(),
-      sheet.getByText('· Prochaine liste').first(),
-      sheet.locator('ui-aisle-tag').last(),
-    ]) {
+    for (const text of [sheet.getByText('Fruits et légumes'), sheet.getByText('99,999 kg')]) {
       expect((await boxOf(text)).height).toBeLessThan(28);
     }
-    const tag = await boxOf(sheet.getByRole('button', { name: /^Café/ }).getByText('· Prochaine liste'));
     const quantity = await boxOf(sheet.getByText('99,999 kg'));
-    const apart = tag.x + tag.width <= quantity.x || tag.y >= quantity.y + quantity.height;
-    expect(apart).toBe(true);
+    const round = await boxOf(sheet.getByRole('button', { name: 'Garder Café pour la prochaine fois' }));
+    expect(quantity.x + quantity.width).toBeLessThanOrEqual(round.x);
   });
 }
 
@@ -206,8 +206,10 @@ test('shows a message of the articles without covering the field', async ({ page
   await page.getByRole('link', { name: 'Ajouter un article' }).click();
   const field = page.getByRole('textbox', { name: 'Ajouter un article' });
   await field.fill('lait');
-  await page.getByRole('button', { name: 'Supprimer Lait' }).press('Enter');
-  await page.getByRole('dialog').getByRole('button', { name: 'Supprimer' }).click();
+  await page.getByRole('button', { name: /^Lait/ }).press('Enter');
+  await page.getByRole('button', { name: /^Nom et rayon/ }).click();
+  await page.getByRole('button', { name: 'Supprimer l’article' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Supprimer', exact: true }).click();
 
   const message = await boxOf(page.locator('ui-toast'));
   const input = await boxOf(field);
@@ -221,18 +223,18 @@ test('never leaves the focus on the page itself', async ({ page }) => {
   const lost = (): Promise<boolean> => page.evaluate(() => document.activeElement === document.body);
   await open(page, (api) => (api.list = shopping()));
 
-  await page.getByRole('button', { name: 'Modifier Lait' }).focus();
+  await page.getByRole('button', { name: /^Lait/ }).focus();
   await page.keyboard.press('Enter');
   await page.getByRole('button', { name: 'Retirer de la liste' }).press('Enter');
-  await expect(page.getByText('Vous avez retiré Lait')).toBeVisible();
+  await expect(page.locator('ui-toast')).toContainText('Retiré de la liste');
   await expect.poll(lost).toBe(false);
   await page.getByRole('button', { name: 'Annuler' }).press('Enter');
   await expect(page.getByRole('button', { name: /^Lait/ })).toBeVisible();
   await expect.poll(lost).toBe(false);
-  await page.getByRole('button', { name: /^Bananes/ }).press('Enter');
+  await page.getByRole('button', { name: 'Prendre Bananes' }).press('Enter');
   await page.getByRole('button', { name: 'Terminer les courses' }).press('Enter');
-  await page.getByRole('button', { name: 'Terminer et archiver' }).press('Enter');
-  await page.getByRole('button', { name: 'Voir la nouvelle liste' }).press('Enter');
+  await page.getByRole('dialog').getByRole('button', { name: 'Terminer les courses' }).press('Enter');
+  await page.getByRole('button', { name: 'Fermer' }).press('Enter');
   await expect(page.getByRole('dialog')).toHaveCount(0);
   await expect.poll(lost).toBe(false);
 });
@@ -244,7 +246,7 @@ test('keeps the focus on the list when a take is refused', async ({ page }) => {
   await page.route('**/api/list/items/item-milk/taken', (route) =>
     route.fulfill({ status: 400, contentType: 'application/problem+json', body: '{"status":400}' }),
   );
-  const row = page.getByRole('button', { name: /^Lait/ });
+  const row = page.getByRole('button', { name: 'Prendre Lait' });
 
   await row.press('Enter');
 

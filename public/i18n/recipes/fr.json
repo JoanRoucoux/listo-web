@@ -26,13 +26,11 @@
   "retry": "Réessayer",
   "detail": {
     "back": "Retour aux recettes",
-    "edit": "Modifier",
+    "edit": "Modifier la recette",
     "portions": "Portions",
-    "follow": "Les quantités suivent",
     "less": "Une portion de moins",
     "more": "Une portion de plus",
     "ingredients": "Ingrédients",
-    "order": "Dans l’ordre des rayons {{store}}.",
     "steps": "Étapes",
     "noSteps": "Aucune étape notée.",
     "source": "Voir la page d’origine",
@@ -43,7 +41,7 @@
     "add": "Ajouter à la liste",
     "addCount": "{{count}} articles",
     "addCountOne": "1 article",
-    "update": "Mettre à {{servings}}",
+    "update": "Mettre à jour",
     "onList": "Sur la liste",
     "forServings": "pour {{servings}}",
     "withdraw": "Retirer de la liste",
@@ -57,7 +55,10 @@
       "article": "Un article n’existe plus.",
       "store": "Ce magasin a été supprimé sur un autre appareil.",
       "refused": "La liste n’a pas pu être changée."
-    }
+    },
+    "portion": "portion",
+    "portionUnit": "portions",
+    "cookDetail": "pas à pas"
   },
   "editor": {
     "edit": "Modifier",
@@ -75,15 +76,13 @@
     "vegetarian": "Végétarien",
     "oven": "Au four",
     "ingredients": "Ingrédients",
-    "tap": "Touchez un ingrédient pour le modifier ou le retirer.",
-    "click": "Cliquez sur un ingrédient pour le modifier ou le retirer.",
     "sort": "À ranger",
     "addIngredient": "Ajouter un ingrédient",
     "maxIngredients": "Une recette s’arrête à 60 ingrédients.",
     "steps": "Étapes",
     "up": "Monter l’étape {{number}}",
     "down": "Descendre l’étape {{number}}",
-    "editStep": "Modifier l’étape {{number}}",
+    "editStep": "Modifier l’étape",
     "addStep": "Ajouter une étape",
     "maxSteps": "Une recette s’arrête à 40 étapes.",
     "remove": "Supprimer la recette",
@@ -95,8 +94,6 @@
     "read": "Voir la nouvelle version",
     "saveMine": "Enregistrer ma version",
     "saveAsNew": "Enregistrer comme nouvelle recette",
-    "change": "Modifier",
-    "drop": "Retirer",
     "moveStep": "Déplacer l’étape {{number}} sur {{count}}"
   },
   "leave": {
@@ -162,18 +159,19 @@
     "write": "Écrire à la main",
     "sort": "À ranger : choisissez un rayon",
     "shelfOf": "Rayon de {{name}}",
-    "change": "Changer le rayon de {{name}}",
-    "recovered": "{{steps}} dans la recette",
+    "recovered": "{{count}} étapes récupérées",
     "pending": "Choisissez un rayon pour chaque ingrédient à ranger.",
     "add": "Ajouter aux recettes",
     "edit": "Modifier avant d’ajouter",
     "added": "Recette ajoutée",
-    "summary": "Rangée par rayon : {{ingredients}}, {{steps}}. Elle rejoint les autres recettes du foyer.",
     "see": "Voir la recette",
-    "back": "Retour aux recettes",
     "found": "Recette trouvée.",
     "toFile": "À ranger : {{ingredients}}.",
-    "announced": "La recette est ajoutée."
+    "announced": "La recette est ajoutée.",
+    "recoveredOne": "1 étape récupérée",
+    "summaryOne": "1 ingrédient rangé par rayon, {{steps}}. Elle rejoint les autres recettes du foyer.",
+    "summary": "{{count}} ingrédients rangés par rayon, {{steps}}. Elle rejoint les autres recettes du foyer.",
+    "toList": "Ajouter ses ingrédients à la liste"
   },
   "failure": {
     "offline": "Hors connexion : réessayez quand le réseau reviendra.",
@@ -220,5 +218,6 @@
     "back": "Retour à la recette",
     "backToMenu": "Retour au menu",
     "title": "Cuisine"
-  }
+  },
+  "newRecipe": "Nouvelle recette"
 }

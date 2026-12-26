@@ -6,8 +6,8 @@ import { TranslocoPipe } from '@jsverse/transloco';
   selector: 'app-list-hint',
   imports: [TranslocoPipe],
   template: `
-    <span class="pointer-fine:hidden">{{ 'list.hint.touch' | transloco }}</span>
-    <span class="hidden pointer-fine:inline">{{ 'list.hint.pointer' | transloco }}</span>
+    <span class="pointer-fine:hidden">{{ 'list.consigne.touch' | transloco }}</span>
+    <span class="hidden pointer-fine:inline">{{ 'list.consigne.pointer' | transloco }}</span>
   `,
   host: { class: 'type-small block text-(--muted)' },
 })

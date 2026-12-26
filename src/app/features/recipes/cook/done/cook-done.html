@@ -4,7 +4,7 @@
   >
     {{ 'recipes.cook.cooked' | transloco }}
   </p>
-  <h1 appHeadingFocus class="type-title mt-8 max-w-full wrap-anywhere">{{ name() }}</h1>
+  <h1 appHeadingFocus class="type-title-s mt-8 max-w-full wrap-anywhere">{{ name() }}</h1>
   <p class="type-body mt-3 max-w-[28ch]">
     {{ (nth() ? 'recipes.cook.nth' : 'recipes.cook.first') | transloco: { nth: nth() } }}
   </p>

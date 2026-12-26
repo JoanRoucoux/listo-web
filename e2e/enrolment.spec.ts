@@ -67,6 +67,26 @@ test('takes the founder from the link to a household', async ({ page }) => {
   await checkScreen(page);
 });
 
+test('leaves the aisles for later and remembers it on the device', async ({ page }) => {
+  const api = member();
+  Object.assign(api, { state: 'without-household', household: undefined });
+  await mockListoApi(page, api);
+  await page.goto('/welcome');
+
+  await page.getByRole('button', { name: 'Continuer' }).click();
+  await page.getByRole('button', { name: 'Lidl' }).click();
+  await page.getByRole('button', { name: 'Continuer' }).click();
+  await expect(heading(page, 'Vos rayons')).toBeVisible();
+  await checkScreen(page);
+  await page.getByRole('button', { name: 'Plus tard' }).click();
+  await expect(heading(page, 'Inviter le foyer')).toBeVisible();
+  await page.getByRole('button', { name: 'Plus tard' }).click();
+
+  await expect(page.getByText(/Listo vous proposera de ranger les rayons/)).toBeVisible();
+  await checkScreen(page);
+  expect(await page.evaluate(() => localStorage.getItem('listo.aisles-later'))).toBe(api.store.id);
+});
+
 test.describe('on an iPhone', () => {
   test.use({ userAgent: IPHONE });
 

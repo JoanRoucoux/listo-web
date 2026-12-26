@@ -130,7 +130,12 @@ export const fakeHousehold = (size: number): Household => {
       return problem(409, 'article-exists');
     }
     const found = article
-      ? { ...articleOf(article.name, articles.length), aisle: article.aisle, unit: article.unit }
+      ? {
+          ...articleOf(article.name, articles.length),
+          aisle: article.aisle,
+          unit: article.unit,
+          ...(article.unit === 'pack' && { packWord: article.packWord ?? 'paquet' }),
+        }
       : articles.find(({ id }) => id === articleId)!;
     if (article) {
       articles = [...articles, found];
@@ -141,9 +146,10 @@ export const fakeHousehold = (size: number): Household => {
     }
     let item = list.items.find((other) => other.articleId === found.id);
     if (!item) {
-      const { id, name, aisle, unit } = found;
+      const { id, name, aisle, unit, packWord } = found;
       lines += 1;
       item = { id: `it${lines}`, articleId: id, name, aisle, unit, quantity, addedBy: author, addedAt: now() };
+      Object.assign(item, packWord && { packWord });
       list.items.push(item);
       homes.set(item.id, storeId);
     } else if (item.takenAt) {

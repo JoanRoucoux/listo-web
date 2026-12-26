@@ -1,7 +1,23 @@
 @if (!confirmation() && !creating()) {
-  <h1 class="outline-none" tabindex="-1" [class]="fromList ? 'sr-only' : 'type-title mb-6'">
-    {{ 'list.articles.title' | transloco }}
-  </h1>
+  @if (fromList) {
+    <h1 class="sr-only outline-none" tabindex="-1">{{ 'list.articles.title' | transloco }}</h1>
+  } @else {
+    <div class="mb-6 flex items-center justify-between gap-3">
+      <h1 class="type-title outline-none" tabindex="-1">{{ 'list.articles.title' | transloco }}</h1>
+      @if (storeName(); as name) {
+        <button
+          aria-haspopup="dialog"
+          class="min-w-0 [&>span]:min-w-0 [&>span]:truncate"
+          type="button"
+          ui-chip
+          [chevron]="true"
+          (click)="choosing.set(true)"
+        >
+          {{ name }}
+        </button>
+      }
+    </div>
+  }
 }
 
 <div class="flex items-center gap-3">
@@ -23,10 +39,13 @@
   </ui-field>
   @if (fromList) {
     <a
-      class="type-button flex h-(--control) flex-none items-center text-(--ink) no-underline"
+      class="flex-none"
+      icon="close"
+      ui-icon-button
+      [attr.aria-label]="'list.add.close' | transloco"
+      [label]="'list.add.close' | transloco"
       [routerLink]="listPath"
-      >{{ 'list.add.close' | transloco }}</a
-    >
+    ></a>
   }
 </div>
 
@@ -59,6 +78,7 @@
       <p class="type-body mx-1 text-(--muted)" role="status">{{ 'list.articles.loading' | transloco }}</p>
     }
   } @else if (typed()) {
+    <p class="type-small mx-1 mb-6 text-(--muted)">{{ 'list.articles.hint' | transloco }}</p>
     <section class="mx-1" [attr.aria-label]="'list.add.suggestions' | transloco">
       <div padding="none" ui-card>
         <app-list-article-rows
@@ -66,9 +86,8 @@
           [items]="items()"
           [matches]="matches()"
           [sent]="sent()"
-          (added)="add($event)"
-          (changed)="change($event)"
-          (corrected)="correct($event)"
+          (opened)="open($event)"
+          (toggled)="toggle($event)"
         />
         @if (newName(); as name) {
           <button
@@ -84,11 +103,10 @@
           </button>
         }
       </div>
-      <p class="type-small mt-4 text-(--muted)">{{ 'list.add.learn' | transloco }}</p>
     </section>
   } @else {
-    @if (bands().length && !learnt()) {
-      <p class="type-small mx-1 mb-4 text-(--muted) pointer-fine:hidden">{{ 'list.articles.hint' | transloco }}</p>
+    @if (bands().length) {
+      <p class="type-small mx-1 mb-6 text-(--muted)">{{ 'list.articles.hint' | transloco }}</p>
     }
     @if (usual().length) {
       <section aria-labelledby="usual-title" class="mx-1 mb-8">
@@ -99,9 +117,8 @@
             [items]="items()"
             [matches]="usual()"
             [sent]="sent()"
-            (added)="add($event)"
-            (changed)="change($event)"
-            (corrected)="correct($event)"
+            (opened)="open($event)"
+            (toggled)="toggle($event)"
           />
         </div>
       </section>
@@ -114,9 +131,8 @@
             [items]="items()"
             [matches]="band.matches"
             [sent]="sent()"
-            (added)="add($event)"
-            (changed)="change($event)"
-            (corrected)="correct($event)"
+            (opened)="open($event)"
+            (toggled)="toggle($event)"
           />
         </ui-aisle-band>
       } @empty {
@@ -128,12 +144,15 @@
 
 <app-tab-bar current="articles" />
 
-@if (correcting(); as correction) {
-  <app-list-article-dialog
-    [article]="correction.article"
-    [asking]="correction.removing"
-    (closed)="closeCorrection()"
-    (removed)="forgotten($event)"
-    (saved)="corrected($event)"
+@if (opened(); as row) {
+  <app-list-article-sheet
+    [article]="row.article"
+    (closed)="closeSheet()"
+    (forgotten)="forgotten($event)"
+    (removed)="removedFromSheet($event)"
+    (saved)="saved($event)"
   />
+}
+@if (choosing()) {
+  <app-list-stores-sheet (closed)="choosing.set(false)" />
 }

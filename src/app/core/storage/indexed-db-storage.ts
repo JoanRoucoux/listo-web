@@ -19,7 +19,7 @@ const SHAPES = {
   lists: 1,
   catalogue: 1,
   recipes: 1,
-  menu: 1,
+  menu: 2,
   past: 1,
   usual: 1,
   notebook: 1,

@@ -3,13 +3,13 @@ import { Component, computed, input, output, signal } from '@angular/core';
 import { UiAisleBand } from '@joanroucoux/listo-ui/aisle-band';
 import { UiAisleTag } from '@joanroucoux/listo-ui/aisle-tag';
 import { UiChip } from '@joanroucoux/listo-ui/chip';
-import { UiIconButton } from '@joanroucoux/listo-ui/icon-button';
+import { UiItemRow } from '@joanroucoux/listo-ui/item-row';
 import { TranslocoPipe } from '@jsverse/transloco';
 
 import type { Aisle } from '@core/api-client/listoAPI.schemas';
 import { aisleTone, orderedAisles } from '@core/catalogue/aisle-tones';
 import { groupByAisle } from '@core/recipes/ingredient-groups';
-import { amountLabel, minutesLabel, servingCount, stepCount } from '@core/recipes/measure-format';
+import { amountLabel, minutesLabel, servingCount } from '@core/recipes/measure-format';
 
 import type { DraftIngredient, RecipeForm } from '../../recipe-draft';
 
@@ -20,7 +20,7 @@ const rowOf = (ingredient: DraftIngredient): DraftIngredient & { quantity: strin
 
 @Component({
   selector: 'app-recipe-import-preview',
-  imports: [TranslocoPipe, UiAisleBand, UiAisleTag, UiChip, UiIconButton],
+  imports: [TranslocoPipe, UiAisleBand, UiAisleTag, UiChip, UiItemRow],
   templateUrl: './recipe-import-preview.html',
   host: { class: 'block' },
 })
@@ -36,7 +36,6 @@ export class RecipeImportPreview {
     const { servings, minutes } = this.form();
     return minutes ? `${servingCount(servings)} · ${minutesLabel(minutes)}` : servingCount(servings);
   });
-  protected readonly steps = computed(() => stepCount(this.form().steps.length));
   protected readonly unsorted = computed(() =>
     this.form()
       .ingredients.filter(({ aisle }) => !aisle)

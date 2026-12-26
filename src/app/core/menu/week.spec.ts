@@ -6,14 +6,15 @@ import {
   addDays,
   dayLabel,
   daysBetween,
-  freeFrom,
   localDay,
   mondayOf,
   parseWeek,
   stretchRefusal,
   untilNextDay,
   weekLabel,
+  weekName,
   weekSlots,
+  weekSpan,
   weekdayName,
 } from './week';
 
@@ -89,15 +90,6 @@ describe('week', () => {
     ]);
   });
 
-  it('should count the free slots in a row, three at most and never after Sunday', () => {
-    const slots = weekSlots(WEEK, [meal('curry', '2026-12-22', 'evening')]);
-
-    expect(freeFrom(slots, 0)).toBe(3);
-    expect(freeFrom(slots, 2)).toBe(1);
-    expect(freeFrom(slots, 3)).toBe(0);
-    expect(freeFrom(slots, 13)).toBe(1);
-  });
-
   it('should say why the server would refuse a longer meal', () => {
     const curry = meal('curry', '2026-12-21', 'evening', 2);
     const last = meal('last', '2026-12-27', 'evening');
@@ -107,5 +99,16 @@ describe('week', () => {
     expect(stretchRefusal(slots, WEEK, curry, 1)).toBeUndefined();
     expect(stretchRefusal(slots, WEEK, last, 2)).toBe('sunday');
     expect(stretchRefusal(weekSlots(WEEK, [curry]), WEEK, curry, 3)).toBeUndefined();
+  });
+
+  it.each([
+    ['2026-12-21', 'Cette semaine', 'Du 21 au 27 décembre'],
+    ['2026-12-14', 'Semaine dernière', 'Du 14 au 20 décembre'],
+    ['2026-12-28', 'Semaine prochaine', 'Du 28 décembre au 3 janvier 2027'],
+    ['2026-11-30', 'Semaine du 30 novembre', 'Du 30 novembre au 6 décembre'],
+    ['2025-12-01', 'Semaine du 1er décembre 2025', 'Du 1er au 7 décembre 2025'],
+  ])('should name and span the week of %s', (week, name, span) => {
+    expect(weekName(week, '2026-12-23')).toBe(name);
+    expect(weekSpan(week, '2026-12-23')).toBe(span);
   });
 });

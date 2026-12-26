@@ -5,7 +5,8 @@ import userEvent from '@testing-library/user-event';
 import { vi } from 'vitest';
 
 import { Logger } from '@core/logger/logger';
-import { recipe } from '@core/recipes/recipe-fixtures';
+import { ingredient, recipe } from '@core/recipes/recipe-fixtures';
+import { RecipesStore } from '@core/recipes/recipes-store';
 
 import { CREATE, IMPORT, bodyOf, click, renderScreen, sheet, type } from '../recipes-page-harness';
 import { RecipeCreatePage } from './recipe-create-page';
@@ -62,7 +63,7 @@ describe('RecipeCreatePage', () => {
     expect(bodyOf(api, IMPORT)).toEqual({ url: ADDRESS });
     expect(dialog.getByText('recettes.example')).toBeInTheDocument();
     expect(dialog.getByText('4 portions · 40 min')).toBeInTheDocument();
-    expect(dialog.getByText('1 étape dans la recette')).toBeInTheDocument();
+    expect(dialog.getByText('1 étape récupérée')).toBeInTheDocument();
     expect(dialog.getByText('À ranger : choisissez un rayon')).toBeInTheDocument();
     const add = dialog.getByRole('button', { name: 'Ajouter aux recettes' });
     expect(add).toBeDisabled();
@@ -71,7 +72,7 @@ describe('RecipeCreatePage', () => {
       within(dialog.getByRole('group', { name: 'Rayon de Vin blanc' })).getByRole('button', { name: 'Boissons' }),
     );
     expect(dialog.queryByRole('group', { name: 'Rayon de Vin blanc' })).not.toBeInTheDocument();
-    await userEvent.click(dialog.getByRole('button', { name: 'Changer le rayon de Vin blanc' }));
+    await userEvent.click(dialog.getByRole('button', { name: /^Vin blanc/ }));
     expect(add).toBeDisabled();
     await userEvent.click(
       within(dialog.getByRole('group', { name: 'Rayon de Vin blanc' })).getByRole('button', { name: 'Boissons' }),
@@ -80,7 +81,7 @@ describe('RecipeCreatePage', () => {
 
     const done = await sheet('Risotto');
     expect(await done.findByText('Recette ajoutée')).toBeInTheDocument();
-    expect(done.getByText(/2 ingrédients, 1 étape/)).toBeInTheDocument();
+    expect(done.getByText(/2 ingrédients rangés par rayon, 1 étape/)).toBeInTheDocument();
     expect(bodyOf(api, CREATE)).toEqual({
       mutationId: expect.any(String),
       name: 'Risotto',
@@ -96,8 +97,6 @@ describe('RecipeCreatePage', () => {
     });
     await userEvent.click(done.getByRole('button', { name: 'Voir la recette' }));
     expect(navigate).toHaveBeenCalledWith('/recipes/r1', { replaceUrl: true });
-    await userEvent.click(done.getByRole('button', { name: 'Retour aux recettes' }));
-    expect(navigate).toHaveBeenCalledWith('/recipes', { replaceUrl: true });
   });
 
   it('should keep the preview when adding fails', async () => {
@@ -256,5 +255,84 @@ describe('RecipeCreatePage', () => {
     await type('Nom de la recette', 'Tarte{Enter}');
 
     expect(await screen.findByRole('heading', { level: 1, name: 'Nouvelle recette' })).toBeInTheDocument();
+  });
+
+  it('should end on the added recipe by offering to put its ingredients on the list', async () => {
+    const { api } = await imported({
+      ...IMPORTED,
+      steps: ['Laver.', 'Ciseler.'],
+      ingredients: [{ name: 'Coriandre', unit: 'pack', packWord: 'botte', measure: 'pack', amount: 1, aisle: 'fresh' }],
+    });
+    api.on(CREATE, {
+      status: 201,
+      body: recipe('r1', 'Risotto', {
+        ingredients: [ingredient('Coriandre', { unit: 'pack', packWord: 'botte', measure: 'pack' })],
+      }),
+    });
+    expect(screen.getByText('1 botte')).toBeInTheDocument();
+    expect(screen.getByText('2 étapes récupérées')).toBeInTheDocument();
+    await click('Ajouter aux recettes');
+    expect(await screen.findByText(/1 ingrédient rangé par rayon/)).toBeInTheDocument();
+    expect(bodyOf(api, CREATE)).toMatchObject({
+      ingredients: [{ article: { unit: 'pack', packWord: 'botte' } }],
+    });
+
+    await click('Ajouter ses ingrédients à la liste');
+    const cupboard = await sheet('Risotto');
+    expect(cupboard.getByText('Vérifier le placard')).toBeInTheDocument();
+    await userEvent.click(cupboard.getByRole('button', { name: 'Une portion de plus' }));
+    expect(cupboard.getByRole('group', { name: 'Portions' })).toHaveTextContent('5');
+    await userEvent.click(cupboard.getByRole('button', { name: 'Fermer' }));
+
+    await vi.waitFor(() =>
+      expect(screen.getByRole('button', { name: 'Ajouter ses ingrédients à la liste' })).toHaveFocus(),
+    );
+  });
+
+  const added = async (): ReturnType<typeof renderScreen> => {
+    const view = await imported({ ...IMPORTED, ingredients: [IMPORTED.ingredients[0]] });
+    const risotto = recipe('r1', 'Risotto', { ingredients: [ingredient('Riz', { articleId: 'a3' })] });
+    view.api.on(CREATE, { status: 201, body: risotto });
+    view.api.on('GET /api/recipes', { body: [risotto] });
+    await userEvent.click((await sheet('Risotto')).getByRole('button', { name: 'Ajouter aux recettes' }));
+    await click(/à la liste$/);
+    view.api.on('POST /api/list/additions?storeId=s1', {
+      body: { id: 'l1', revision: 2, first: false, items: [], recipes: [] },
+    });
+    return view;
+  };
+
+  const send = async (): Promise<void> => click(/^Ajouter 1 article à la liste$/);
+
+  it('should offer to see the recipe, and no longer to add it, once its ingredients are on the list', async () => {
+    const { navigate } = await added();
+    await send();
+    await userEvent.click((await screen.findAllByRole('button', { name: 'Fermer' })).at(-1)!);
+
+    const done = await sheet('Risotto');
+    expect(done.getByRole('button', { name: 'Voir la recette' })).toHaveAttribute('data-primary');
+    expect(done.queryByRole('button', { name: /à la liste$/ })).not.toBeInTheDocument();
+    await userEvent.click(done.getByRole('button', { name: 'Voir la recette' }));
+    expect(navigate).toHaveBeenCalledWith('/recipes/r1', { replaceUrl: true });
+  });
+
+  it('should not bring the sheet back on the way to the list', async () => {
+    await added();
+    await send();
+
+    await click('Voir la liste', 'link');
+
+    expect(screen.queryByRole('dialog', { name: 'Risotto' })).not.toBeInTheDocument();
+  });
+
+  it('should come back to the sheet when the recipe is removed while its ingredients are chosen', async () => {
+    const view = await added();
+    view.api.on('GET /api/recipes', { body: [] });
+
+    await TestBed.inject(RecipesStore).load();
+    TestBed.tick();
+
+    const done = await sheet('Risotto');
+    expect(done.getByRole('button', { name: /à la liste$/ })).toBeDisabled();
   });
 });

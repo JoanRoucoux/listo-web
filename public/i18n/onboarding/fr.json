@@ -20,15 +20,16 @@
   },
   "aisles": {
     "title": "Vos rayons",
-    "text": "Gardez ceux de votre magasin et faites-les glisser par leur poignée, dans l’ordre de votre parcours. Vous pourrez l’ajuster plus tard.",
-    "uncheck": "Retirer {{name}} de ce magasin",
+    "text": "Glissez-les par leur poignée, dans l’ordre de votre parcours. La croix retire ceux que votre magasin n’a pas.",
     "up": "Monter {{name}}",
     "down": "Descendre {{name}}",
     "position": "{{name}}, position {{position}} sur {{count}}",
     "move": "Déplacer {{name}}, position {{position}} sur {{count}}",
     "off": "Pas dans ce magasin",
     "addTouch": "Touchez un rayon pour l’ajouter à la fin du parcours.",
-    "addPointer": "Cliquez sur un rayon pour l’ajouter à la fin du parcours."
+    "addPointer": "Cliquez sur un rayon pour l’ajouter à la fin du parcours.",
+    "later": "Plus tard",
+    "remove": "Retirer {{name}}"
   },
   "invite": {
     "title": "Inviter le foyer",
@@ -43,7 +44,8 @@
   },
   "ready": {
     "title": "C’est prêt",
-    "text": "Le foyer {{household}} et le magasin {{store}} sont réglés, avec {{count}} dans votre ordre."
+    "text": "Le foyer {{household}} et le magasin {{store}} sont réglés, avec {{count}} dans votre ordre.",
+    "later": "Le foyer {{household}} et le magasin {{store}} sont réglés. Listo vous proposera de ranger les rayons après vos premières courses."
   },
   "install": {
     "title": "Gardez Listo sous la main",

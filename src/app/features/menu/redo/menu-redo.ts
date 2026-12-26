@@ -13,8 +13,8 @@ import type { Redo } from './redo-recipes';
 })
 export class MenuRedo {
   readonly recipes = input.required<readonly Redo[]>();
-  readonly evening = input<string>();
+  readonly full = input.required<boolean>();
   readonly offline = input.required<boolean>();
 
-  readonly placed = output<Redo>();
+  readonly picked = output<Redo>();
 }

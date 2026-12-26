@@ -57,9 +57,9 @@ describe('ListArticlesPage, messages and focus', () => {
     await renderPage((next) => next.on(ADD, added));
     await type('oe');
 
-    await click(/^Ajouter Œufs/);
+    await click('Mettre Œufs sur la liste');
 
-    await vi.waitFor(() => expect(announced()).toHaveTextContent('Œufs. Ajouté ×1'));
+    await vi.waitFor(() => expect(announced()).toHaveTextContent('Œufs. Ajouté ×6'));
     expect(announced()).toHaveAttribute('aria-live', 'polite');
   });
 
@@ -90,7 +90,7 @@ describe('ListArticlesPage, messages and focus', () => {
     let release!: (reply: Reply) => void;
     const view = await renderPage((next) => (release = next.hold(ADD)));
     await type('oe');
-    await click(/^Ajouter Œufs/);
+    await click('Mettre Œufs sur la liste');
 
     view.fixture.destroy();
     release({ status: 400 });

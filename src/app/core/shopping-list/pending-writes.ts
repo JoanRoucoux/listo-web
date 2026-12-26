@@ -1,4 +1,11 @@
-import type { Article, Author, ItemAddition, ListItem, ShoppingList } from '@core/api-client/listoAPI.schemas';
+import type {
+  Article,
+  Author,
+  ItemAddition,
+  ListItem,
+  PackWord,
+  ShoppingList,
+} from '@core/api-client/listoAPI.schemas';
 import { foldName } from '@core/catalogue/article-search';
 
 import { upsert } from './list-rules';
@@ -16,8 +23,10 @@ export type Addition = Extract<PendingWrite, { kind: 'add' }>;
 
 export const LOCAL = 'local:';
 
-export const additionOf = ({ articleId, name, aisle, unit, quantity }: ListItem): AddRequest =>
-  articleId.startsWith(LOCAL) ? { article: { name, aisle, unit }, quantity } : { articleId, quantity };
+export const additionOf = ({ articleId, name, aisle, unit, packWord, quantity }: ListItem): AddRequest =>
+  articleId.startsWith(LOCAL)
+    ? { article: { name, aisle, unit, ...(packWord && { packWord: packWord as PackWord }) }, quantity }
+    : { articleId, quantity };
 
 const articleKey = ({ article, articleId }: AddRequest): string =>
   article ? `name:${foldName(article.name)}` : `id:${articleId}`;
@@ -74,7 +83,7 @@ const lineOf = ({ request, from }: Addition, { items, articles }: Projection): L
 const newLine = ({ itemId, request, at, from }: Addition, { member, articles }: Projection): ListItem | undefined => {
   const { article, articleId, quantity } = request;
   const known = article
-    ? { id: itemId, ...article, packWord: article.unit === 'pack' ? PACK_WORD : undefined }
+    ? { id: itemId, ...article, packWord: article.unit === 'pack' ? (article.packWord ?? PACK_WORD) : undefined }
     : (articles.find(({ id }) => id === articleId) ?? (from && { ...from, id: from.articleId }));
 
   return (

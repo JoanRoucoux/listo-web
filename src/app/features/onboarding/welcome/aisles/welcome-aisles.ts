@@ -1,7 +1,7 @@
 import { Component, ElementRef, Injector, afterNextRender, computed, inject, model, signal } from '@angular/core';
 
 import { UiCard } from '@joanroucoux/listo-ui/card';
-import { UiCheck } from '@joanroucoux/listo-ui/check';
+import { UiIconButton } from '@joanroucoux/listo-ui/icon-button';
 import { UiSortHandle } from '@joanroucoux/listo-ui/sort-handle';
 import { TranslocoPipe } from '@jsverse/transloco';
 
@@ -12,7 +12,7 @@ import { PickPill } from '@shared/pick-pill/pick-pill';
 
 @Component({
   selector: 'app-welcome-aisles',
-  imports: [PickPill, TranslocoPipe, UiCard, UiCheck, UiSortHandle],
+  imports: [PickPill, TranslocoPipe, UiCard, UiIconButton, UiSortHandle],
   templateUrl: './welcome-aisles.html',
   host: { class: 'block' },
 })

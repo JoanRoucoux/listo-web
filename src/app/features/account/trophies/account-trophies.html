@@ -1,0 +1,20 @@
+<h2 class="type-section">{{ 'account.trophies.title' | transloco }}</h2>
+<div class="mx-1 mt-3" padding="none" ui-card>
+  @if (badges().length) {
+    <div aria-hidden="true" class="flex items-center justify-between gap-2 px-4 pt-4 pb-3">
+      @for (badge of badges(); track badge.code) {
+        <div
+          size="m"
+          ui-sticker-badge
+          [aisle]="badge.aisle"
+          [shape]="badge.shape"
+          [title]="badge.name"
+          [tone]="badge.tone"
+        ></div>
+      }
+    </div>
+  }
+  <a ui-list-row [description]="streak()" [label]="label()" [routerLink]="notebookPath" [separator]="!!badges().length">
+    <ng-container />
+  </a>
+</div>

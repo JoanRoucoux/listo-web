@@ -1,30 +1,33 @@
-import { Component, inject, input, output, signal } from '@angular/core';
+import { Component, computed, input, output, signal } from '@angular/core';
 
 import { UiButton } from '@joanroucoux/listo-ui/button';
 import { UiCard } from '@joanroucoux/listo-ui/card';
-import { UiChip } from '@joanroucoux/listo-ui/chip';
 import { type SegmentedValue, UiSegmented } from '@joanroucoux/listo-ui/segmented';
-import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
+import { TranslocoPipe } from '@jsverse/transloco';
 
-import { type Aisle, Unit } from '@core/api-client/listoAPI.schemas';
+import type { Aisle } from '@core/api-client/listoAPI.schemas';
 import { AisleChoice } from '@core/catalogue/aisle-choice/aisle-choice';
-import { defaultQuantity } from '@core/catalogue/quantity-format';
+import {
+  NEW_UNIT_CHOICES,
+  type UnitAnswer,
+  type UnitChoice,
+  defaultQuantity,
+  unitAnswerOf,
+} from '@core/catalogue/quantity-format';
 
 import { HeadingFocus } from '@shared/heading-focus/heading-focus';
 
 import { ListQuantityPicker } from '../../quantity-picker/list-quantity-picker';
 
-export type NewArticle = { aisle: Aisle; unit: Unit; quantity: number };
+export type NewArticle = UnitAnswer & { aisle: Aisle; quantity: number };
 
 @Component({
   selector: 'app-list-new-article',
-  imports: [AisleChoice, HeadingFocus, ListQuantityPicker, TranslocoPipe, UiButton, UiCard, UiChip, UiSegmented],
+  imports: [AisleChoice, HeadingFocus, ListQuantityPicker, TranslocoPipe, UiButton, UiCard, UiSegmented],
   templateUrl: './list-new-article.html',
   host: { class: 'block' },
 })
 export class ListNewArticle {
-  #translocoService = inject(TranslocoService);
-
   readonly name = input.required<string>();
   readonly aisleOrder = input.required<Aisle[]>();
 
@@ -32,19 +35,17 @@ export class ListNewArticle {
   readonly back = output<void>();
 
   protected readonly aisle = signal<Aisle | undefined>(undefined);
-  protected readonly unit = signal<Unit>('piece');
+  protected readonly choice = signal<UnitChoice>('piece');
+  protected readonly answer = computed(() => unitAnswerOf(this.choice()));
   protected readonly quantity = signal(defaultQuantity('piece'));
-  protected readonly units = Object.values(Unit).map((value) => ({
-    value,
-    label: this.#translocoService.translate(`list.add.units.${value}`),
-  }));
+  protected readonly choices = NEW_UNIT_CHOICES;
 
   protected pickUnit(value: SegmentedValue | undefined): void {
-    this.unit.set(value as Unit);
-    this.quantity.set(defaultQuantity(this.unit()));
+    this.choice.set(value as UnitChoice);
+    this.quantity.set(defaultQuantity(this.answer().unit));
   }
 
   protected confirm(): void {
-    this.confirmed.emit({ aisle: this.aisle()!, unit: this.unit(), quantity: this.quantity() });
+    this.confirmed.emit({ aisle: this.aisle()!, ...this.answer(), quantity: this.quantity() });
   }
 }

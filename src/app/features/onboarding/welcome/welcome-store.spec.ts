@@ -5,6 +5,7 @@ import { vi } from 'vitest';
 
 import { Platform } from '@core/platform/platform';
 import { SessionStore } from '@core/session/session-store';
+import { AISLES_LATER_KEY, AislesLater } from '@core/shopping-list/aisles-later';
 
 import { type FakeApi, fakeApi } from '@shared/testing/fake-api';
 
@@ -46,5 +47,26 @@ describe('WelcomeStore', () => {
     await store.invite();
 
     expect(api.routes()).toEqual(['POST /api/household/invitations']);
+  });
+
+  it('should forget the aisles left for later, even when the device refuses storage', () => {
+    const aisles = TestBed.inject(AislesLater);
+    aisles.skip('s1');
+    expect(aisles.store()).toBe('s1');
+
+    aisles.forget();
+
+    expect(aisles.store()).toBeNull();
+    expect(localStorage.getItem(AISLES_LATER_KEY)).toBeNull();
+    const refused = (): never => {
+      throw new Error('refused');
+    };
+    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(refused);
+    vi.spyOn(Storage.prototype, 'getItem').mockImplementation(refused);
+    aisles.skip('s2');
+    expect(aisles.store()).toBe('s2');
+    TestBed.resetTestingModule();
+    expect(TestBed.inject(AislesLater).store()).toBeNull();
+    vi.restoreAllMocks();
   });
 });

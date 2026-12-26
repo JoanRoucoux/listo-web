@@ -26,16 +26,16 @@
     "menu": "Menu",
     "pastLists": "Listes passées",
     "recap": "Récap",
-    "notebook": "Carnet"
+    "notebook": "Trophées"
   },
   "notFound": {
     "title": "Page introuvable",
-    "description": "La page demandée n'existe pas.",
-    "home": "Retour à l'accueil"
+    "description": "La page demandée n’existe pas.",
+    "home": "Retour à l’accueil"
   },
   "navigationError": {
-    "title": "Cette page n'a pas pu être chargée",
-    "description": "L'application a peut-être été mise à jour. Rechargez la page pour réessayer.",
+    "title": "Cette page n’a pas pu être chargée",
+    "description": "L’application a peut-être été mise à jour. Rechargez la page pour réessayer.",
     "reload": "Recharger la page"
   },
   "device": {

@@ -65,7 +65,7 @@ describe('ListStorePage', () => {
 
   const shown = async (setup?: (next: FakeApi) => void, options?: { previous?: string }): Promise<void> => {
     await renderPage(setup, options);
-    await screen.findByRole('checkbox', { name: 'Retirer Frais de ce magasin' });
+    await screen.findByRole('button', { name: 'Retirer Frais de ce magasin' });
   };
 
   const two = (next: FakeApi, left = 3): void => {
@@ -140,7 +140,7 @@ describe('ListStorePage', () => {
   it('should play the arrival of an aisle that is added, not of one that moves', async () => {
     await shown((next) => void next.hold(PUT));
     const row = (name: string): HTMLElement =>
-      screen.getByRole('checkbox', { name: `Retirer ${name} de ce magasin` }).closest('li')!;
+      screen.getByRole('button', { name: `Retirer ${name} de ce magasin` }).closest('li')!;
 
     await move('Monter', 'Frais');
     expect(row('Frais')).not.toHaveClass('rise');
@@ -184,12 +184,12 @@ describe('ListStorePage', () => {
 
     await click('Surgelés');
     await vi.waitFor(() => expect(order()).toEqual(['Fruits et légumes', 'Frais', 'Épicerie', 'Surgelés']));
-    await userEvent.click(screen.getByRole('checkbox', { name: 'Retirer Épicerie de ce magasin' }));
-    await userEvent.click(screen.getByRole('checkbox', { name: 'Retirer Fruits et légumes de ce magasin' }));
-    await userEvent.click(screen.getByRole('checkbox', { name: 'Retirer Frais de ce magasin' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Retirer Épicerie de ce magasin' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Retirer Fruits et légumes de ce magasin' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Retirer Frais de ce magasin' }));
 
     await vi.waitFor(() => expect(order()).toEqual(['Surgelés']));
-    expect(screen.getByRole('checkbox', { name: 'Retirer Surgelés de ce magasin' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Retirer Surgelés de ce magasin' })).toBeDisabled();
   });
 
   it('should hide the other aisles when the store has them all', async () => {
@@ -204,7 +204,7 @@ describe('ListStorePage', () => {
 
     await userEvent.click(await screen.findByRole('button', { name: 'Réessayer' }));
 
-    expect(await screen.findByRole('checkbox', { name: 'Retirer Frais de ce magasin' })).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: 'Retirer Frais de ce magasin' })).toBeInTheDocument();
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
 

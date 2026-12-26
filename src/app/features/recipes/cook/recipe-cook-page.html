@@ -3,7 +3,13 @@
 @if (cooked(); as result) {
   <app-cook-done [at]="cookedAt()" [name]="result.name" [nth]="result.nth" [toMenu]="fromMenu" (left)="leave()" />
 } @else {
-  <div class="flex items-center gap-3">
+  <div class="flex items-center gap-4">
+    <div class="min-w-0 flex-1">
+      @if (recipe(); as current) {
+        <p class="type-item m-0 wrap-anywhere">{{ current.name }}</p>
+        <p class="type-small mt-1 mb-0 text-(--muted)">{{ portions() }}</p>
+      }
+    </div>
     <button
       icon="close"
       type="button"
@@ -12,20 +18,14 @@
       [label]="'recipes.cook.close' | transloco"
       (click)="leave()"
     ></button>
-    @if (recipe(); as current) {
-      <div class="min-w-0">
-        <p class="type-item m-0 wrap-anywhere">{{ current.name }}</p>
-        <p class="type-small mt-1 mb-0 text-(--muted)">{{ portions() }}</p>
-      </div>
-    }
   </div>
 
   @if (recipe(); as current) {
     @if (steps().length) {
-      <div class="mt-5 flex gap-1" role="img" [attr.aria-label]="'recipes.cook.step' | transloco: position()">
+      <div class="mt-5 flex gap-2" role="img" [attr.aria-label]="'recipes.cook.step' | transloco: position()">
         @for (other of steps(); track $index) {
           <span
-            class="h-1.5 flex-1 rounded-(--radius-pill)"
+            class="h-2 flex-1 rounded-(--radius-pill)"
             [class]="$index < index() ? 'bg-(--mark)' : $index === index() ? 'bg-(--ink)' : 'bg-(--paper-2)'"
           ></span>
         }
@@ -64,7 +64,7 @@
       <div class="mx-auto flex w-full max-w-(--column) gap-3">
         @if (steps().length > 1) {
           <button
-            class="flex-none"
+            class="min-w-0 flex-1 px-3!"
             type="button"
             ui-button
             variant="secondary"
@@ -76,7 +76,7 @@
         }
         @if (last()) {
           <button
-            class="min-w-0 flex-1"
+            class="min-w-0 flex-[1.3] px-3!"
             data-next
             type="button"
             ui-button
@@ -88,11 +88,10 @@
           </button>
         } @else {
           <button
-            class="min-w-0 flex-1"
+            class="min-w-0 flex-[1.3] px-3!"
             data-next
             type="button"
             ui-button
-            variant="ink"
             [block]="true"
             (click)="move(1, $event)"
             (keydown)="ignoreRepeat($event)"

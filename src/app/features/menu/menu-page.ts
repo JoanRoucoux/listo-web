@@ -7,7 +7,6 @@ import {
   computed,
   effect,
   inject,
-  linkedSignal,
   signal,
   untracked,
 } from '@angular/core';
@@ -19,39 +18,44 @@ import { UiButton } from '@joanroucoux/listo-ui/button';
 import { UiCard } from '@joanroucoux/listo-ui/card';
 import { UiEmpty } from '@joanroucoux/listo-ui/empty';
 import { UiTag } from '@joanroucoux/listo-ui/tag';
+import { UiWeekStrip } from '@joanroucoux/listo-ui/week-strip';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 
-import { CatalogueStore } from '@core/catalogue/catalogue-store';
+import type { Meal } from '@core/api-client/listoAPI.schemas';
 import { MenuCupboard } from '@core/cupboard-sheet/menu/menu-cupboard';
-import { menuLines, menuPortions } from '@core/cupboard-sheet/menu/menu-lines';
+import { menuPortions } from '@core/cupboard-sheet/menu/menu-lines';
+import { mealsToShop } from '@core/menu/meals-to-shop';
 import { MenuStore, slotKey } from '@core/menu/menu-store';
 import { Today } from '@core/menu/today';
 import {
-  MOST_MEALS,
-  SLOTS_A_WEEK,
   addDays,
   dayLabel,
-  freeFrom,
+  daysBetween,
   mondayOf,
   parseWeek,
   slotIndex,
-  weekLabel,
-  weekSlots,
+  weekName,
+  weekSpan,
+  weekTitle,
 } from '@core/menu/week';
-import { ofStore } from '@core/recipes/ingredient-groups';
 import { RecipesStore } from '@core/recipes/recipes-store';
 import { followSession } from '@core/session/follow-session';
+import { listedRecipes } from '@core/shopping-list/listed-recipes';
 import { ShoppingListStore } from '@core/shopping-list/shopping-list-store';
 import { TabBar } from '@core/tab-bar/tab-bar';
 
 import { RECIPES_PATHS } from '@features/recipes/contract/recipes-paths';
 
 import { MENU_PATHS } from './contract/menu-paths';
-import { MenuGone } from './gone/menu-gone';
-import { type SlotView, menuDays } from './menu-days';
-import { MenuPickDialog, type Pick } from './pick-dialog/menu-pick-dialog';
+import { MenuEveningDialog } from './evening/menu-evening-dialog';
+import { type Loose, looseRecipes } from './loose/loose-recipes';
+import { MenuLoose } from './loose/menu-loose';
+import { type SlotView, freeEvenings, menuDays, stripDays, takenSlots } from './menu-days';
+import { focusFirst } from './menu-focus';
+import { MenuPastDays } from './past/menu-past-days';
+import { MenuPickDialog } from './pick-dialog/menu-pick-dialog';
 import { MenuRedo } from './redo/menu-redo';
-import { type Redo, redoRecipes } from './redo/redo-recipes';
+import { redoRecipes } from './redo/redo-recipes';
 import { MenuReuse } from './reuse/menu-reuse';
 import { MenuSend } from './send/menu-send';
 import { MenuSlot } from './slot/menu-slot';
@@ -63,7 +67,9 @@ import { MenuWeeksDialog } from './weeks-dialog/menu-weeks-dialog';
   selector: 'app-menu-page',
   imports: [
     MenuCupboard,
-    MenuGone,
+    MenuEveningDialog,
+    MenuLoose,
+    MenuPastDays,
     MenuPickDialog,
     MenuRedo,
     MenuReuse,
@@ -80,22 +86,24 @@ import { MenuWeeksDialog } from './weeks-dialog/menu-weeks-dialog';
     UiCard,
     UiEmpty,
     UiTag,
+    UiWeekStrip,
   ],
   templateUrl: './menu-page.html',
-  host: { class: 'mx-auto block max-w-(--column) pb-(--tabbar-clearance)' },
+  host: {
+    class:
+      'mx-auto block max-w-(--column) pb-(--tabbar-clearance) [&_[data-slot]]:scroll-mt-28 [&_[data-slot]_:is(a,button)]:scroll-mt-28',
+  },
 })
 export class MenuPage {
   #menus = inject(MenuStore);
   #recipes = inject(RecipesStore);
   #shoppingList = inject(ShoppingListStore);
-  #catalogue = inject(CatalogueStore);
   #translocoService = inject(TranslocoService);
   #router = inject(Router);
   #element = inject<ElementRef<HTMLElement>>(ElementRef);
   #injector = inject(Injector);
   #destroyRef = inject(DestroyRef);
   #today = inject(Today);
-  readonly #placing = new Set<string>();
   readonly #params = toSignal(inject(ActivatedRoute).queryParamMap, { requireSync: true });
 
   protected readonly createPath = RECIPES_PATHS.create;
@@ -103,10 +111,11 @@ export class MenuPage {
   protected readonly week = computed(() => parseWeek(this.#params().get(MENU_PATHS.weekParam), this.today()));
   readonly #current = computed(() => mondayOf(this.today()));
   protected readonly past = computed(() => this.week() < this.#current());
-  protected readonly label = computed(() => weekLabel(this.week(), this.today()));
-  protected readonly heading = computed(() => this.label().replace(/^s/, 'S'));
-  protected readonly previous = computed(() => weekLabel(addDays(this.week(), -7), this.today()));
-  protected readonly next = computed(() => weekLabel(addDays(this.week(), 7), this.today()));
+  protected readonly name = computed(() => weekName(this.week(), this.today()));
+  protected readonly span = computed(() => weekSpan(this.week(), this.today()));
+  protected readonly away = computed(() => this.week() !== this.#current());
+  protected readonly previous = computed(() => weekTitle(addDays(this.week(), -7), this.today()));
+  protected readonly next = computed(() => weekTitle(addDays(this.week(), 7), this.today()));
 
   protected readonly meals = computed(() => this.#menus.meals(this.week()));
   readonly #meals = computed(() => this.meals() ?? []);
@@ -117,16 +126,13 @@ export class MenuPage {
   protected readonly offline = this.#shoppingList.offline;
   protected readonly shownOffline = this.#shoppingList.shownOffline;
   protected readonly aisles = computed(() => this.#shoppingList.store()?.aisles ?? []);
-  protected readonly storeName = computed(() => {
-    const name = this.#shoppingList.store()?.name;
-    return name ? ofStore(name) : '';
-  });
+  readonly #listed = computed<ReadonlySet<string>>(
+    () => new Set(listedRecipes(this.#shoppingList.list()).map(({ recipeId }) => recipeId)),
+  );
   protected readonly empty = computed(
     () => this.#recipes.loaded() && !this.recipes().length && !this.meals()?.length && !this.past(),
   );
 
-  protected readonly reusable = computed(() => !this.past() && !this.empty());
-  protected readonly blank = computed(() => this.reusable() && this.meals()?.length === 0);
   protected readonly unavailable = computed(() => (this.offline() ? 'menu.notKept' : 'menu.unreachable'));
 
   protected readonly days = computed(() => {
@@ -141,6 +147,7 @@ export class MenuPage {
         recipes: this.recipes(),
         recipesLoaded: this.#recipes.loaded(),
         aisles: this.aisles(),
+        listed: this.#listed(),
         cooked: (meal) => this.#menus.cooked(meal),
         wanted: (meal) => this.#menus.wanted(meal),
       })
@@ -148,60 +155,63 @@ export class MenuPage {
   });
   protected readonly settled = computed(() => !!this.days() || this.empty() || this.failed());
 
-  protected readonly gone = computed(() =>
-    this.week() === this.#current() ? (this.days() ?? []).filter(({ day }) => day < this.today()) : [],
+  protected readonly strip = computed(() =>
+    stripDays(this.days()!, this.today(), (day, meals) =>
+      this.#translocoService.translate(`menu.strip.${meals > 1 ? 'many' : meals ? 'one' : 'none'}`, {
+        day,
+        count: meals,
+      }),
+    ),
   );
-  protected readonly showGone = linkedSignal({ source: this.week, computation: () => false });
-  protected readonly shownDays = computed(() =>
-    this.showGone() ? this.days()! : this.days()!.filter((view) => !this.gone().includes(view)),
+  protected readonly pastDays = computed(() =>
+    this.away() ? [] : this.days()!.filter(({ day }) => day < this.today()),
+  );
+  protected readonly shownDays = computed(() => this.days()!.filter((view) => !this.pastDays().includes(view)));
+
+  readonly #slots = computed(() => takenSlots(this.week(), this.#meals(), (key) => this.#menus.busy(key)));
+  protected readonly evenings = computed(() => freeEvenings(this.days()!, this.#slots(), this.today()));
+
+  readonly #toCome = computed(() =>
+    this.#meals().filter(
+      (meal) => meal.day >= this.today() && !this.#menus.cooked(meal) && !!this.#recipes.find(meal.recipeId),
+    ),
+  );
+  protected readonly waiting = computed(() =>
+    mealsToShop(this.#toCome(), {
+      today: this.today(),
+      cooked: (meal) => this.#menus.cooked(meal),
+      listed: this.#listed(),
+    }),
+  );
+  protected readonly waitingNames = computed(() =>
+    menuPortions(this.waiting(), this.recipes()).map(({ recipe }) => recipe.name),
+  );
+  protected readonly allListed = computed(() =>
+    this.#toCome().some((meal) => this.#listed().has(meal.recipeId) || meal.shopping === 'listed'),
   );
 
-  readonly #slots = computed<readonly unknown[]>(() => {
-    const week = this.week();
-    return weekSlots(week, this.#meals()).map((taken, index) => {
-      const key = slotKey({ day: addDays(week, Math.floor(index / 2)), slot: index % 2 ? 'evening' : 'noon' });
-      return taken || this.#menus.busy(key) || undefined;
-    });
-  });
+  protected readonly reusable = computed(() => !this.past() && !this.empty());
+  protected readonly prominent = computed(
+    () => this.reusable() && !!this.meals() && this.#recipes.loaded() && !this.#toCome().length,
+  );
+
+  protected readonly loose = computed(() =>
+    this.away() || !this.days() ? [] : looseRecipes(this.#menus.unplanned(this.week()), this.recipes()),
+  );
   protected readonly redo = computed(() => {
     const planned = [...this.#meals(), ...(this.#menus.meals(this.#current()) ?? [])];
-    return this.past() ? [] : redoRecipes(this.recipes(), planned, this.today());
-  });
-  protected readonly freeEvening = computed(() => {
-    const slots = this.#slots();
-    return Array.from({ length: 7 }, (_, index) => addDays(this.week(), index)).find(
-      (day, index) => day >= this.today() && !slots[index * 2 + 1],
-    );
-  });
-  protected readonly freeEveningName = computed(() => {
-    const day = this.freeEvening();
-    return day ? this.days()?.find((view) => view.day === day)?.slots[1]!.when : undefined;
+    const loose = new Set(this.loose().map(({ recipeId }) => recipeId));
+    return this.past()
+      ? []
+      : redoRecipes(
+          this.recipes().filter(({ id }) => !loose.has(id)),
+          planned,
+          this.today(),
+        );
   });
 
-  protected readonly toSend = computed(() =>
-    this.#meals().filter((meal) => meal.day >= this.today() && !this.#menus.cooked(meal)),
-  );
-  protected readonly planned = computed(() => !this.past() && this.#meals().length > 0);
-  protected readonly repeatable = computed(() => this.reusable() && !this.blank());
-  protected readonly sent = linkedSignal({
-    source: () =>
-      this.#meals()
-        .map(({ id, recipeId, meals }) => `${this.week()} ${id} ${recipeId} ${meals}`)
-        .join(),
-    computation: () => false,
-  });
-  protected readonly sending = signal(false);
-  protected readonly sendable = computed(() => menuPortions(this.toSend(), this.recipes()));
-  protected readonly removedLeftOut = computed(
-    () => this.#recipes.loaded() && this.toSend().some(({ recipeId }) => !this.#recipes.find(recipeId)),
-  );
-  protected readonly lineCount = computed(
-    () =>
-      menuLines(
-        this.sendable(),
-        (articleId) => this.#catalogue.articles().find(({ id }) => id === articleId)?.usualQuantity,
-      ).filter(({ ticked }) => ticked).length,
-  );
+  protected readonly dating = signal<Pick<Loose, 'recipeId' | 'name'> | undefined>(undefined);
+  protected readonly sending = signal<readonly Meal[] | undefined>(undefined);
 
   protected readonly picking = signal<SlotView | undefined>(undefined);
   protected readonly pickingSlot = computed(() => {
@@ -209,17 +219,11 @@ export class MenuPage {
     const [weekday, moment] = view.when.split(' ');
     return `${weekday!.charAt(0).toUpperCase()}${weekday!.slice(1)} ${dayLabel(view.day)}, ${moment}`;
   });
-  protected readonly free = computed(() => freeFrom(this.#slots(), slotIndex(this.week(), this.picking()!)));
-  protected readonly limit = computed(() => {
-    const end = slotIndex(this.week(), this.picking()!) + this.free();
-    if (!this.free() || this.free() === MOST_MEALS) {
-      return undefined;
-    }
-    return end === SLOTS_A_WEEK ? 'sunday' : 'taken';
-  });
+  protected readonly free = computed(() => !this.#slots()[slotIndex(this.week(), this.picking()!)]);
   protected readonly reusing = signal(false);
   protected readonly copying = computed(() => this.#menus.busy('copy'));
   protected readonly said = signal('');
+  protected readonly gone = signal<string | undefined>(undefined);
 
   constructor() {
     followSession();
@@ -230,9 +234,21 @@ export class MenuPage {
         this.said.set('');
         this.picking.set(undefined);
         this.reusing.set(false);
-        this.sending.set(false);
+        this.sending.set(undefined);
+        this.dating.set(undefined);
+        this.gone.set(undefined);
         this.#menus.watch(week);
       });
+    });
+    effect(() => {
+      const dating = this.dating();
+      if (dating && this.#recipes.loaded() && !this.#recipes.find(dating.recipeId)) {
+        untracked(() => {
+          this.dating.set(undefined);
+          this.#sayGone();
+          this.#focus('[data-date]', 'h2[tabindex]');
+        });
+      }
     });
   }
 
@@ -244,11 +260,25 @@ export class MenuPage {
     });
   }
 
+  protected goNow(): void {
+    this.go(daysBetween(this.week(), this.#current()) / 7);
+  }
+
+  protected goTo(day: string): void {
+    const host = this.#element.nativeElement;
+    const still = host.ownerDocument.defaultView!.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    host.querySelector(`[data-day="${day}"]`)!.scrollIntoView({ behavior: still ? 'auto' : 'smooth', block: 'start' });
+    host.querySelector<HTMLElement>(`#day-${day}`)!.focus({ preventScroll: true });
+  }
+
   protected busy({ key, meal }: SlotView): boolean {
     return this.#menus.busy(meal ? slotKey(meal) : key);
   }
 
   protected failureOf(key: string): string | undefined {
+    if (this.gone() === key) {
+      return 'recipe';
+    }
     const failure = this.#menus.failure();
     return failure?.key === key ? failure.reason : undefined;
   }
@@ -257,10 +287,10 @@ export class MenuPage {
     this.#menus.retry(this.week());
   }
 
-  protected async pick({ recipeId, meals }: Pick): Promise<void> {
+  protected async pick(recipeId: string): Promise<void> {
     const view = this.picking()!;
     this.closePick();
-    await this.#plan(view, recipeId, meals);
+    await this.#plan(view, recipeId);
   }
 
   protected closePick(): void {
@@ -269,15 +299,24 @@ export class MenuPage {
     this.#focus(`[data-slot="${key}"] [data-choose]`, `[data-slot="${key}"]`);
   }
 
-  protected async place({ recipeId }: Redo): Promise<void> {
-    if (this.#placing.has(recipeId)) {
+  protected date({ recipeId, name }: Pick<Loose, 'recipeId' | 'name'>): void {
+    this.dating.set({ recipeId, name });
+  }
+
+  protected closeDating(): void {
+    const { recipeId } = this.dating()!;
+    this.dating.set(undefined);
+    this.#focus(`[data-date="${recipeId}"]`);
+  }
+
+  protected async place(day: string): Promise<void> {
+    const dating = this.dating();
+    if (!dating) {
       return;
     }
-    const day = this.freeEvening()!;
+    this.dating.set(undefined);
     const view = this.days()!.find((other) => other.day === day)!.slots[1]!;
-    this.#placing.add(recipeId);
-    await this.#plan(view, recipeId, 1);
-    this.#placing.delete(recipeId);
+    await this.#plan(view, dating.recipeId);
   }
 
   protected stretch(view: SlotView, meals: number): void {
@@ -305,7 +344,7 @@ export class MenuPage {
   }
 
   protected async copy(from: string): Promise<void> {
-    const target = this.blank() ? '[data-send]' : '[data-reuse]';
+    const target = this.prominent() ? '[data-send]' : '[data-reuse]';
     this.closeWeeks();
     this.said.set('');
     const added = await this.#menus.copy(from, this.week());
@@ -322,16 +361,19 @@ export class MenuPage {
   }
 
   protected closeSending(): void {
-    this.sending.set(false);
+    this.sending.set(undefined);
     this.#focus('[data-send]', '[data-see]');
   }
 
-  async #plan(view: SlotView, recipeId: string, meals: number): Promise<void> {
-    const { name } = this.#recipes.find(recipeId)!;
+  async #plan(view: SlotView, recipeId: string): Promise<void> {
+    const recipe = this.#recipes.find(recipeId);
     this.said.set('');
-    const planned = await this.#menus.plan({ recipeId, day: view.day, slot: view.slot, meals });
-    if (planned) {
-      this.#say('menu.said.added', name, view.when);
+    this.gone.set(undefined);
+    if (!recipe) {
+      this.gone.set(slotKey(view));
+      this.#sayGone();
+    } else if (await this.#menus.plan({ recipeId, day: view.day, slot: view.slot, meals: 1 })) {
+      this.#say('menu.said.added', recipe.name, view.when);
     }
     this.#focus(`[data-slot="${slotKey(view)}"] a`, `[data-slot="${slotKey(view)}"]`);
   }
@@ -340,22 +382,14 @@ export class MenuPage {
     this.said.set(this.#translocoService.translate(key, { name, when }));
   }
 
+  #sayGone(): void {
+    this.said.set(this.#translocoService.translate('menu.failure.recipe'));
+  }
+
   #focus(...selectors: string[]): void {
     if (this.#destroyRef.destroyed) {
       return;
     }
-    afterNextRender(
-      () => {
-        const host = this.#element.nativeElement;
-        const { activeElement, body } = host.ownerDocument;
-        if (activeElement === body) {
-          selectors
-            .map((selector) => host.querySelector<HTMLElement>(selector))
-            .find((element) => element)
-            ?.focus();
-        }
-      },
-      { injector: this.#injector },
-    );
+    afterNextRender(() => focusFirst(this.#element.nativeElement, selectors), { injector: this.#injector });
   }
 }

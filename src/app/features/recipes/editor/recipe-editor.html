@@ -5,6 +5,7 @@
         icon="chevron-left"
         type="button"
         ui-icon-button
+        variant="lift"
         [attr.aria-label]="'recipes.editor.back' | transloco"
         [label]="'recipes.editor.back' | transloco"
         (click)="backed.emit()"
@@ -13,6 +14,7 @@
       <a
         icon="chevron-left"
         ui-icon-button
+        variant="lift"
         [attr.aria-label]="(recipeId() ? 'recipes.editor.back' : 'recipes.editor.backList') | transloco"
         [label]="(recipeId() ? 'recipes.editor.back' : 'recipes.editor.backList') | transloco"
         [replaceUrl]="true"
@@ -57,7 +59,8 @@
     </div>
   </div>
 
-  <div class="mt-5 flex flex-wrap gap-2" role="group" [attr.aria-label]="'recipes.editor.labels' | transloco">
+  <p aria-hidden="true" class="type-meta mt-5 mb-0 text-(--muted)">{{ 'recipes.editor.labels' | transloco }}</p>
+  <div class="mt-2 flex flex-wrap gap-2" role="group" [attr.aria-label]="'recipes.editor.labels' | transloco">
     <button
       type="button"
       ui-chip
@@ -83,7 +86,6 @@
     [aisles]="aisles()"
     [ingredients]="form().ingredients"
     (added)="adding.set(true)"
-    (dropped)="dropIngredient($event)"
     (picked)="ingredient.set($event)"
   />
   <app-recipe-editor-steps

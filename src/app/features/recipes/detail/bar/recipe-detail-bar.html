@@ -3,7 +3,7 @@
     @if (failure(); as reason) {
       <ui-alert>{{ 'recipes.detail.failure.' + reason | transloco }}</ui-alert>
     }
-    @if (listedServings() !== undefined) {
+    @if (synced()) {
       <div class="flex justify-end">
         <button
           data-withdraw
@@ -34,39 +34,47 @@
         </p>
       } @else {
         <div class="min-w-0 flex-1">
-          <button
-            class="px-3! leading-tight whitespace-normal!"
-            data-add
-            type="button"
-            ui-button
-            [block]="true"
-            (click)="added.emit()"
-          >
-            @if (listedServings() === undefined) {
+          @if (listedServings() === undefined) {
+            <button
+              class="px-3! leading-tight whitespace-normal!"
+              data-add
+              type="button"
+              ui-button
+              [block]="true"
+              [detail]="
+                (count() === 1 ? 'recipes.detail.addCountOne' : 'recipes.detail.addCount')
+                  | transloco: { count: count() }
+              "
+              (click)="added.emit()"
+            >
               {{ 'recipes.detail.add' | transloco }}
-              <ui-badge
-                class="ml-2"
-                [count]="count()"
-                [label]="
-                  (count() === 1 ? 'recipes.detail.addCountOne' : 'recipes.detail.addCount')
-                    | transloco: { count: count() }
-                "
-              />
-            } @else {
-              {{ 'recipes.detail.update' | transloco: { servings: asked() } }}
-            }
-          </button>
+            </button>
+          } @else {
+            <button
+              class="px-3! leading-tight whitespace-normal!"
+              data-add
+              type="button"
+              ui-button
+              [block]="true"
+              [detail]="'recipes.detail.forServings' | transloco: { servings: asked() }"
+              (click)="added.emit()"
+            >
+              {{ 'recipes.detail.update' | transloco }}
+            </button>
+          }
         </div>
       }
-      <div class="w-30 flex-none">
+      <div class="w-32 flex-none">
         <a
+          class="px-3!"
           data-cook
           ui-button
-          variant="ink"
           [block]="true"
+          [detail]="'recipes.detail.cookDetail' | transloco"
           [queryParams]="cookQuery()"
           [routerLink]="cookPath()"
           [state]="{ fromDetail: true }"
+          [variant]="synced() ? 'primary' : 'secondary'"
         >
           {{ 'recipes.detail.cook' | transloco }}
         </a>

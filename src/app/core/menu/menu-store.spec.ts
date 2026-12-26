@@ -89,12 +89,12 @@ describe('MenuStore', () => {
     const store = await ready();
 
     expect(store.failed(WEEK)).toBe(false);
-    await vi.waitFor(() => expect(disk.get(ALEX.id, 'menu')).toEqual({ [WEEK]: [CURRY] }));
+    await vi.waitFor(() => expect(disk.get(ALEX.id, 'menu')).toEqual({ [WEEK]: { meals: [CURRY], unplanned: [] } }));
   });
 
   it('should show the kept weeks without network, and tell a week it does not have', async () => {
     disk.records.set('session', { member: ALEX });
-    disk.records.set(`${ALEX.id}/menu`, { [WEEK]: [SOUP] });
+    disk.records.set(`${ALEX.id}/menu`, { [WEEK]: { meals: [SOUP], unplanned: [] } });
     api.on(read(WEEK), 'offline');
     api.on(read(NEXT), 'offline');
 
@@ -108,6 +108,19 @@ describe('MenuStore', () => {
     store.watch(NEXT);
     await vi.waitFor(() => expect(store.meals(NEXT)).toEqual([]));
     expect(store.failed(NEXT)).toBe(false);
+  });
+
+  it('should keep the recipes of the week that have no meal yet, after a removal too', async () => {
+    const unplanned = [{ recipeId: 'soup', name: 'Soupe' }];
+    api.on(read(WEEK), { body: { ...menu(WEEK, CURRY), unplanned } });
+    api.on(REMOVE, { status: 204 });
+    const store = await open();
+    expect(store.unplanned(NEXT)).toEqual([]);
+    await vi.waitFor(() => expect(store.unplanned(WEEK)).toEqual(unplanned));
+
+    await store.remove(CURRY);
+
+    expect(store.unplanned(WEEK)).toEqual(unplanned);
   });
 
   it('should ignore a kept menu of another shape', async () => {

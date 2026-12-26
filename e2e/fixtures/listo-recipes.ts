@@ -29,6 +29,7 @@ export type RecipeState = {
   cookedAt?: string;
   articles: Article[];
   list: ShoppingList;
+  extra?: { store: { id: string }; list: ShoppingList }[];
   recipes: Recipe[];
   imports: Imported[];
   sequence: number;
@@ -36,6 +37,7 @@ export type RecipeState = {
   creations: Record<string, string>;
   additions: Set<string>;
   shares: Map<string, number>;
+  bought: Set<string>;
   meals?: { id: string; cookedAt?: string }[];
 };
 
@@ -46,7 +48,8 @@ const ingredient = (
   unit: Article['unit'],
   measure: string,
   amount?: number,
-): Ingredient => ({ articleId, name, aisle, unit, measure, amount });
+  packWord?: string,
+): Ingredient => ({ articleId, name, aisle, unit, measure, amount, packWord });
 
 export const cookbook = (): Recipe[] => [
   {
@@ -59,7 +62,7 @@ export const cookbook = (): Recipe[] => [
     author: SAM,
     createdAt: '2026-12-01T10:00:00Z',
     ingredients: [
-      ingredient('coriander', 'Coriandre', 'fruits-vegetables', 'pack', 'pack', 1),
+      ingredient('coriander', 'Coriandre', 'fruits-vegetables', 'pack', 'pack', 1, 'botte'),
       ingredient('cream', 'Crème entière', 'fresh', 'volume', 'volume', 20),
       ingredient('pasta', 'Pâtes', 'grocery', 'weight', 'weight', 300),
       ingredient('coffee', 'Café', 'grocery', 'weight', 'pinch'),
@@ -91,7 +94,13 @@ const ingredientsOf = (state: RecipeState, body: Body): Ingredient[] =>
   body.ingredients.map(({ articleId, article, measure, amount }: Body) => {
     let known = state.articles.find(({ id }) => id === articleId);
     if (!known) {
-      known = { ...article, id: `new-${(state.sequence += 1)}`, usualQuantity: 1, uses: 0 } as Article;
+      known = {
+        ...article,
+        id: `new-${(state.sequence += 1)}`,
+        packWord: article.unit === 'pack' ? (article.packWord ?? 'paquet') : undefined,
+        usualQuantity: 1,
+        uses: 0,
+      } as Article;
       state.articles.push(known);
     }
     const { id, name, aisle, unit, packWord } = known;
@@ -189,8 +198,11 @@ const add = (state: RecipeState, body: Body): void => {
 
 const useRecipes = (state: RecipeState, route: Route, key: string, body: Body): Promise<void> | undefined => {
   if (key === 'POST /list/additions') {
-    add(state, body);
-    return listed(state, route);
+    const storeId = new URL(route.request().url()).searchParams.get('storeId');
+    const other = state.extra?.find(({ store }) => store.id === storeId);
+    const asked = other ? { ...state, list: other.list } : state;
+    add(asked, body);
+    return listed(asked, route);
   }
   const [, withdrawn] = /^DELETE \/list\/recipes\/([^/]+)$/.exec(key) ?? [];
   if (withdrawn) {
@@ -201,6 +213,7 @@ const useRecipes = (state: RecipeState, route: Route, key: string, body: Body): 
   if (cooked) {
     const recipe = state.recipes.find(({ id }) => id === cooked)!;
     recipe.cookedCount += 1;
+    state.bought.delete(cooked!);
     recipe.lastCookedAt = state.cookedAt ?? new Date().toISOString();
     const meal = state.meals?.find(({ id }) => id === body?.mealId);
     if (meal) {

@@ -2,9 +2,10 @@
   icon="chevron-left"
   ui-icon-button
   variant="lift"
-  [attr.aria-label]="'notebook.back' | transloco"
-  [label]="'notebook.back' | transloco"
-  [routerLink]="listPath"
+  [attr.aria-label]="backKey | transloco"
+  [attr.href]="backPath"
+  [label]="backKey | transloco"
+  (click)="back($event)"
 ></a>
 <h1 appHeadingFocus class="type-title mt-5">{{ 'notebook.title' | transloco }}</h1>
 
@@ -24,11 +25,11 @@
   }
 
   <ul
-    class="mt-8 grid grid-cols-[repeat(auto-fill,minmax(6.75rem,1fr))] items-start justify-items-center gap-x-2 gap-y-6"
+    class="mt-8 grid grid-cols-3 items-start justify-items-center gap-x-2 gap-y-6"
     [attr.aria-label]="'notebook.list' | transloco"
   >
     @for (sticker of all; track sticker.code) {
-      <li>
+      <li class="flex min-w-0 justify-center">
         <button
           class="max-w-[7rem]"
           type="button"

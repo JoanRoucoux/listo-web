@@ -33,8 +33,8 @@ describe('RecipeListPage, adding to the list', () => {
     await click('Ajouter Curry à la liste');
     const dialog = await sheet('Curry');
     await userEvent.click(dialog.getByRole('button', { name: 'Une portion de plus' }));
-    await userEvent.click(dialog.getByRole('button', { name: 'Ajouter 1 article' }));
-    const added = await sheet('Sur la liste');
+    await userEvent.click(dialog.getByRole('button', { name: 'Ajouter 1 article à la liste' }));
+    const added = await sheet('Sur la liste Lidl');
     await userEvent.click(added.getAllByRole('button', { name: 'Fermer' }).at(-1)!);
 
     expect(api.calls.find((call) => call.route === ADDITION)!.body).toMatchObject({

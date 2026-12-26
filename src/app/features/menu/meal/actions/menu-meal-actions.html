@@ -11,16 +11,14 @@
     >{{ 'menu.cook' | transloco }}</a
   >
 }
-@if (view().missed) {
-  <button
-    size="m"
-    type="button"
-    ui-button
-    variant="secondary"
-    [attr.aria-label]="'menu.didCookLabel' | transloco: { name: view().name, when: view().when }"
-    [block]="true"
-    (click)="cooked.emit()"
-  >
-    {{ 'menu.didCook' | transloco }}
-  </button>
-}
+<button
+  size="m"
+  type="button"
+  ui-button
+  variant="secondary"
+  [attr.aria-label]="'menu.didCookLabel' | transloco: { name: view().name, when: view().when }"
+  [block]="true"
+  (click)="cooked.emit()"
+>
+  {{ 'menu.didCook' | transloco }}
+</button>

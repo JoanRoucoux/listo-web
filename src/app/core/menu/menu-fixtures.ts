@@ -11,4 +11,4 @@ export const meal = (id: string, day: string, slot: Meal['slot'], overrides: Par
   ...overrides,
 });
 
-export const menu = (week: string, ...meals: Meal[]): Menu => ({ week, meals });
+export const menu = (week: string, ...meals: Meal[]): Menu => ({ week, meals, unplanned: [] });

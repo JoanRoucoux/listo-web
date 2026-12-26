@@ -1,6 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 
-import { screen, waitFor, within } from '@testing-library/angular';
+import { screen, waitFor } from '@testing-library/angular';
 import userEvent from '@testing-library/user-event';
 import { vi } from 'vitest';
 
@@ -52,8 +52,8 @@ describe('RecipeDetailPage and the list', () => {
 
     const add = await screen.findByRole('button', { name: /Ajouter à la liste/ });
     expect(add).toHaveTextContent('Ajouter à la liste');
-    expect(within(add).getByRole('img', { name: '1 article' })).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Cuisiner' })).toHaveAttribute('href', '/recipes/curry/cook?servings=4');
+    expect(add).toHaveTextContent('1 article');
+    expect(screen.getByRole('link', { name: /^Cuisiner/ })).toHaveAttribute('href', '/recipes/curry/cook?servings=4');
     await click('Une portion de plus');
     await click('Une portion de plus');
     await click(/Ajouter à la liste/);
@@ -61,8 +61,8 @@ describe('RecipeDetailPage and the list', () => {
     const dialog = await sheet('Curry');
     expect(dialog.getByRole('group', { name: 'Portions' })).toHaveTextContent('6');
     expect(dialog.getByRole('button', { name: /^Riz/ })).toBeInTheDocument();
-    await userEvent.click(dialog.getByRole('button', { name: 'Ajouter 1 article' }));
-    const added = await sheet('Sur la liste');
+    await userEvent.click(dialog.getByRole('button', { name: 'Ajouter 1 article à la liste' }));
+    const added = await sheet('Sur la liste Lidl');
     expect(bodies(api, ADDITION)[0]).toMatchObject({
       recipes: [{ recipeId: 'curry', servings: 6 }],
       lines: [{ articleId: 'a-Riz', quantity: 450, recipeId: 'curry' }],
@@ -72,7 +72,7 @@ describe('RecipeDetailPage and the list', () => {
 
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     expect(screen.getByText('pour 6 portions')).toBeInTheDocument();
-    await waitFor(() => expect(screen.getByRole('link', { name: 'Cuisiner' })).toHaveFocus());
+    await waitFor(() => expect(screen.getByRole('link', { name: /^Cuisiner/ })).toHaveFocus());
   });
 
   it('keeps the portions chosen when the sheet is closed, and the focus on what opened it', async () => {
@@ -93,12 +93,15 @@ describe('RecipeDetailPage and the list', () => {
     expect(await screen.findByText('pour 6 portions')).toBeInTheDocument();
     expect(screen.getByRole('group', { name: 'Portions' })).toHaveTextContent('6');
     expect(screen.getByRole('button', { name: 'Retirer de la liste' })).toBeEnabled();
-    expect(screen.queryByRole('button', { name: /Ajouter à la liste|Mettre à/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Ajouter à la liste|Mettre à jour/ })).not.toBeInTheDocument();
 
     await click('Une portion de moins');
 
-    expect(screen.getByRole('button', { name: /Mettre à 5 portions/ })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Retirer de la liste' })).toBeEnabled();
+    expect(screen.getByRole('button', { name: /Mettre à jour/ })).toHaveTextContent('pour 5 portions');
+    expect(screen.queryByRole('button', { name: 'Retirer de la liste' })).not.toBeInTheDocument();
+
+    await click(/Mettre à jour/);
+    expect((await sheet('Curry')).getByRole('group', { name: 'Portions' })).toHaveTextContent('5');
   });
 
   it('takes the recipe back, then adds the same thing again on demand', async () => {
@@ -113,7 +116,7 @@ describe('RecipeDetailPage and the list', () => {
     await click('Retirer de la liste');
 
     expect(await screen.findByText('Recette retirée de la liste')).toBeInTheDocument();
-    await waitFor(() => expect(screen.getByRole('button', { name: /Ajouter à la liste|Mettre à/ })).toHaveFocus());
+    await waitFor(() => expect(screen.getByRole('button', { name: /Ajouter à la liste|Mettre à jour/ })).toHaveFocus());
 
     await click('Annuler');
 
@@ -127,7 +130,7 @@ describe('RecipeDetailPage and the list', () => {
         skipped: 0,
       },
     ]);
-    await waitFor(() => expect(screen.getByRole('link', { name: 'Cuisiner' })).toHaveFocus());
+    await waitFor(() => expect(screen.getByRole('link', { name: /^Cuisiner/ })).toHaveFocus());
   });
 
   it('keeps the way back after a failure, with the same mutation id, and drops it on request', async () => {
