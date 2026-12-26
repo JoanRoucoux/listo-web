@@ -31,6 +31,8 @@ import { WakeLock } from '@core/wake-lock/wake-lock';
 
 import { HISTORY_PATHS } from '@features/history/contract/history-paths';
 
+import { Fold } from '@shared/fold/fold';
+
 import { ListArticleSheet } from '../article-sheet/list-article-sheet';
 import { ListFeedback } from '../feedback/list-feedback';
 import { ListFeedbackStore, type Removal } from '../feedback/list-feedback-store';
@@ -62,6 +64,7 @@ type Part = keyof typeof PARTS;
 @Component({
   selector: 'app-list-page',
   imports: [
+    Fold,
     TabBar,
     ListAddBar,
     ListHeader,

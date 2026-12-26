@@ -24,9 +24,11 @@
         (opened)="choosingRecipe.set(true)"
       />
 
-      @if (!current.startedAt && waiting().length && !(current.first && empty())) {
-        <app-list-menu-row class="mt-3" [names]="waiting()" (opened)="shopMeals()" />
-      }
+      <div appFold="app-list-menu-row" [appFoldWaits]="true">
+        @if (!current.startedAt && waiting().length && !(current.first && empty())) {
+          <app-list-menu-row class="pt-3" [names]="waiting()" (opened)="shopMeals()" />
+        }
+      </div>
 
       <app-list-add-bar class="mt-1.5" />
 

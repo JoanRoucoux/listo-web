@@ -4,17 +4,66 @@ import { playMotion, sendOff } from '@joanroucoux/listo-ui/motion';
 
 const MOTION = { duration: '--dur-medium', easing: '--ease-move' } as const;
 const CLIP = 'inset(-8px -8px 0)';
+const QUIET = 450;
 
 @Directive({ selector: '[appFold]' })
 export class Fold {
   readonly appFold = input.required<string>();
   readonly appFoldOpens = input(false);
+  readonly appFoldWaits = input(false);
+
+  readonly #closing = new Set<Animation>();
+  #pressed = false;
+  #quiet: ReturnType<typeof setTimeout> | undefined;
 
   constructor() {
     const host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
     const observer = new MutationObserver((changes) => this.#follow(changes));
     observer.observe(host, { childList: true, subtree: true });
-    inject(DestroyRef).onDestroy(() => observer.disconnect());
+    const document = host.ownerDocument;
+    const press = (): void => this.#press();
+    const release = (): void => this.#release();
+    document.addEventListener('pointerdown', press);
+    document.addEventListener('pointerup', release);
+    document.addEventListener('pointercancel', release);
+    inject(DestroyRef).onDestroy(() => {
+      observer.disconnect();
+      clearTimeout(this.#quiet);
+      document.removeEventListener('pointerdown', press);
+      document.removeEventListener('pointerup', release);
+      document.removeEventListener('pointercancel', release);
+    });
+  }
+
+  #press(): void {
+    this.#pressed = true;
+    clearTimeout(this.#quiet);
+    this.#closing.forEach((animation) => animation.pause());
+  }
+
+  #release(): void {
+    if (this.#pressed) {
+      this.#pressed = false;
+      this.#rest();
+    }
+  }
+
+  #rest(): void {
+    clearTimeout(this.#quiet);
+    this.#quiet = setTimeout(() => this.#closing.forEach((animation) => animation.play()), QUIET);
+  }
+
+  #wait(animation: Animation | undefined): Animation | undefined {
+    if (animation && this.appFoldWaits()) {
+      const drop = (): boolean => this.#closing.delete(animation);
+      animation.finished.then(drop, drop);
+      this.#closing.add(animation);
+      this.#closing.forEach((other) => other.pause());
+      if (!this.#pressed) {
+        this.#rest();
+      }
+    }
+    return animation;
   }
 
   #follow(changes: MutationRecord[]): void {
@@ -48,7 +97,7 @@ export class Fold {
         const { height, paddingBlock, marginBottom } = getComputedStyle(node);
         const gap = parseFloat(getComputedStyle(target as Element).rowGap) || 0;
         const open = { height, paddingBlock, marginBottom, opacity: 1, clipPath: CLIP };
-        return playMotion(node, [open, this.#shut(gap)], MOTION);
+        return this.#wait(playMotion(node, [open, this.#shut(gap)], MOTION));
       },
     );
   }

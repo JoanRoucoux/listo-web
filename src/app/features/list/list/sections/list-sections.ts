@@ -1,4 +1,4 @@
-import { Component, computed, input, output } from '@angular/core';
+import { ChangeDetectorRef, Component, computed, inject, input, output } from '@angular/core';
 
 import { UiAisleBand } from '@joanroucoux/listo-ui/aisle-band';
 import { UiButton } from '@joanroucoux/listo-ui/button';
@@ -24,6 +24,8 @@ import { ListHint } from '../hint/list-hint';
   hostDirectives: [SameRowClick],
 })
 export class ListSections {
+  #changes = inject(ChangeDetectorRef);
+
   readonly sections = input.required<ListSection[]>();
   readonly shopping = input(false);
   readonly first = input(false);
@@ -48,4 +50,9 @@ export class ListSections {
       })),
     }));
   });
+
+  protected take(item: ListItem): void {
+    this.#changes.detectChanges();
+    this.taken.emit(item);
+  }
 }
