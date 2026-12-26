@@ -63,14 +63,13 @@ test('finishes the shopping and reads the recap', async ({ page }) => {
   await open(page, '/', api);
 
   await page.getByRole('button', { name: 'Terminer les courses' }).tap();
-  await page.getByRole('button', { name: 'Terminer et archiver' }).tap();
-  await page.getByRole('link', { name: 'Voir le récap' }).tap();
+  await page.getByRole('dialog').getByRole('button', { name: 'Terminer les courses' }).tap();
 
   await expect(page.getByRole('heading', { level: 1, name: 'Courses terminées !' })).toBeFocused();
   await expect(page).toHaveTitle('Récap | Listo');
   await expect(page.getByText('24 min')).toBeVisible();
   await expect(page.getByText('Record du foyer : 21 min')).toBeVisible();
-  await expect(page.getByText('Nouvel autocollant')).toBeVisible();
+  await expect(page.getByText('Nouveau trophée')).toBeVisible();
   await expect(page.getByText('Zéro oubli').first()).toBeVisible();
   await expect(page.getByText('Première liste')).toHaveCount(0);
   await expect(page.getByText('Série : 5 semaines')).toBeVisible();
@@ -92,7 +91,7 @@ test('reaches the past lists from the list, reads one again and comes back', asy
   await page.getByRole('link', { name: 'Samedi 19 décembre' }).tap();
 
   await expect(page.getByRole('heading', { level: 1, name: 'Courses terminées !' })).toBeVisible();
-  await expect(page.getByText('Nouvel autocollant')).toHaveCount(0);
+  await expect(page.getByText('Nouveau trophée')).toHaveCount(0);
   await checkScreen(page);
   await page.getByRole('button', { name: 'Fermer' }).tap();
   await expect(page).toHaveURL(/\/past-lists$/);
@@ -170,4 +169,22 @@ test('reads the past lists and the usual articles without network', async ({ pag
 
   await expect(page.getByRole('heading', { name: 'Samedi 19 décembre' })).toBeVisible();
   await checkScreen(page);
+});
+
+test('offers once to order the aisles to the device that put them off', async ({ page }) => {
+  const api = household();
+  const at = new Date(NOW).toISOString();
+  Object.assign(api.list.items[0]!, { takenAt: at, takenBy: SAM });
+  api.list.startedAt = at;
+  api.recaps[api.list.id] = recapOf({ ...pastList(api.list.id, at, 24), storeId: api.store.id });
+  await page.addInitScript((storeId) => localStorage.setItem('listo.aisles-later', storeId), api.store.id);
+  await open(page, '/', api);
+
+  await page.getByRole('button', { name: 'Terminer les courses' }).tap();
+  await page.getByRole('dialog').getByRole('button', { name: 'Terminer les courses' }).tap();
+
+  await expect(page.getByRole('heading', { name: 'Les rayons étaient dans le bon ordre ?' })).toBeVisible();
+  await checkScreen(page);
+  await page.getByRole('link', { name: 'Ranger les rayons de Lidl' }).tap();
+  await expect(page.getByRole('heading', { level: 1, name: 'Lidl' })).toBeVisible();
 });

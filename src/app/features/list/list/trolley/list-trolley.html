@@ -21,9 +21,14 @@
     }
   </div>
 </section>
-<div class="mt-10">
-  <button type="button" ui-button [block]="true" (click)="finished.emit()">
-    {{ 'list.finishButton' | transloco }}
-  </button>
-  <p class="type-small mx-1 mt-3.5 text-center text-(--muted)">{{ 'list.finishHint' | transloco }}</p>
-</div>
+@if (!allTaken()) {
+  <div class="mt-10">
+    <button type="button" ui-button [block]="true" (click)="finished.emit()">
+      {{ 'list.finishButton' | transloco }}
+    </button>
+    <p class="type-small mx-1 mt-3.5 text-center text-(--muted)">{{ 'list.finishHint' | transloco }}</p>
+    <a class="type-button mt-2 grid h-12 place-items-center text-(--ink) no-underline" [routerLink]="pastListsPath">{{
+      'list.pastLists' | transloco
+    }}</a>
+  </div>
+}

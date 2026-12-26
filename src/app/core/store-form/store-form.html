@@ -1,7 +1,7 @@
 <form novalidate (submit)="create($event)">
   <ui-field
     requiredText=""
-    [error]="refusal() === 'exists' ? ('stores.exists' | transloco) : undefined"
+    [error]="exists() ? ('stores.exists' | transloco) : undefined"
     [label]="'stores.name' | transloco"
     [showLabel]="true"
   >
@@ -31,7 +31,7 @@
     <ui-alert class="mt-4">{{ 'stores.' + refusal() | transloco }}</ui-alert>
   }
   <div class="mt-5 flex flex-col gap-3">
-    <button type="submit" ui-button [block]="true" [disabled]="!name() || pending()">
+    <button type="submit" ui-button [block]="true" [disabled]="!name() || exists() || pending()">
       {{ 'stores.create' | transloco }}
     </button>
     <button

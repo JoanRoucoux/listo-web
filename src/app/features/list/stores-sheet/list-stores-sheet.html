@@ -19,7 +19,6 @@
           [disabled]="busy()"
           (click)="choose(store.id)"
         >
-          <span ui-check [checked]="store.selected"></span>
           <span class="flex min-w-0 flex-1 flex-col gap-1">
             <span class="type-item wrap-anywhere">{{ store.name }}</span>
             <span class="type-meta text-(--muted)">{{
@@ -27,13 +26,18 @@
             }}</span>
           </span>
         </button>
+        @if (store.selected) {
+          <span ui-check [checked]="true"></span>
+        }
         @if (!busy()) {
           <a
-            ui-chip
-            [attr.aria-label]="'list.stores.settingsOf' | transloco: { name: store.name }"
+            icon="settings"
+            ui-icon-button
+            variant="plain"
+            [attr.aria-label]="'list.stores.settingsOf' | transloco: { of: store.of }"
+            [label]="'list.stores.settingsOf' | transloco: { of: store.of }"
             [routerLink]="storePath(store.id)"
-            >{{ 'list.stores.settings' | transloco }}</a
-          >
+          ></a>
         }
       </div>
     }

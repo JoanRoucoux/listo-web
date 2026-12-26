@@ -32,10 +32,10 @@ const open = async (page: Page, path: string, api = household()): Promise<ListoA
 
 test('reaches the notebook from the list and explains a sticker', async ({ page }) => {
   await open(page, '/');
-  await page.getByRole('link', { name: 'Carnet' }).tap();
+  await page.getByRole('link', { name: 'Trophées' }).tap();
 
   await expect(page.getByRole('heading', { level: 1, name: 'Carnet du foyer' })).toBeFocused();
-  await expect(page).toHaveTitle('Carnet | Listo');
+  await expect(page).toHaveTitle('Trophées | Listo');
   await expect(page.getByText('3 autocollants sur 24')).toBeVisible();
   await expect(page.getByRole('list', { name: 'Autocollants' }).getByRole('button')).toHaveCount(24);
   await checkScreen(page);
@@ -71,10 +71,10 @@ test('shows the sticker a cooking has just earned', async ({ page }) => {
   await page.getByRole('button', { name: 'Suivant' }).tap();
   await page.getByRole('button', { name: 'J’ai cuisiné' }).press('Enter');
 
-  await expect(page.getByText('Nouvel autocollant')).toBeVisible();
+  await expect(page.getByText('Nouveau trophée')).toBeVisible();
   await expect(page.getByText('10 recettes cuisinées').first()).toBeVisible();
   await checkScreen(page);
-  await page.getByRole('link', { name: 'Voir le carnet' }).tap();
+  await page.getByRole('link', { name: 'Voir les trophées' }).tap();
   await expect(page.getByRole('heading', { level: 1, name: 'Carnet du foyer' })).toBeVisible();
 });
 

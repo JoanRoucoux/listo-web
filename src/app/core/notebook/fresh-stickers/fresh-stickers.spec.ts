@@ -50,17 +50,17 @@ describe('FreshStickers', () => {
     await open(AT);
 
     expect(load).toHaveBeenCalledTimes(1);
-    expect(await screen.findByText('Nouvel autocollant')).toBeInTheDocument();
+    expect(await screen.findByText('Nouveau trophée')).toBeInTheDocument();
     expect(screen.getByText('Le foyer a terminé sa première liste de courses.')).toBeInTheDocument();
     expect(screen.queryByText(/moins de 20 minutes/)).not.toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Voir le carnet' })).toHaveAttribute('href', '/notebook');
+    expect(screen.getByRole('link', { name: 'Voir les trophées' })).toHaveAttribute('href', '/notebook');
   });
 
   it('should ask for nothing and show nothing without a moment', async () => {
     await open(undefined);
 
     expect(load).not.toHaveBeenCalled();
-    expect(screen.queryByText('Nouvel autocollant')).not.toBeInTheDocument();
+    expect(screen.queryByText('Nouveau trophée')).not.toBeInTheDocument();
   });
 
   it('should show nothing before the notebook is read', async () => {
@@ -68,7 +68,7 @@ describe('FreshStickers', () => {
 
     await open(AT);
 
-    expect(screen.queryByText('Nouvel autocollant')).not.toBeInTheDocument();
+    expect(screen.queryByText('Nouveau trophée')).not.toBeInTheDocument();
   });
 
   it('should show every sticker of the same instant under one title, with one way to the notebook', async () => {
@@ -82,8 +82,8 @@ describe('FreshStickers', () => {
     await open(AT);
 
     expect(await screen.findAllByRole('listitem')).toHaveLength(3);
-    expect(screen.getAllByText('Nouveaux autocollants')).toHaveLength(1);
-    expect(screen.queryByText('Nouvel autocollant')).not.toBeInTheDocument();
-    expect(screen.getAllByRole('link', { name: 'Voir le carnet' })).toHaveLength(1);
+    expect(screen.getAllByText('Nouveaux trophées')).toHaveLength(1);
+    expect(screen.queryByText('Nouveau trophée')).not.toBeInTheDocument();
+    expect(screen.getAllByRole('link', { name: 'Voir les trophées' })).toHaveLength(1);
   });
 });

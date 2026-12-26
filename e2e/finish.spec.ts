@@ -12,6 +12,14 @@ test('finishes the shopping and carries over what is left', async ({ page }) => 
   const taken = new Date().toISOString();
   Object.assign(api.list.items[0]!, { takenAt: taken, takenBy: SAM });
   api.list.startedAt = taken;
+  api.recaps[api.list.id] = {
+    id: api.list.id,
+    storeId: api.store.id,
+    finishedAt: taken,
+    items: [],
+    carried: 1,
+    completeRecipes: 0,
+  };
   await mockListoApi(page, api);
   await page.goto('/');
   await page.getByRole('button', { name: 'Prendre Lait' }).tap();
@@ -21,18 +29,15 @@ test('finishes the shopping and carries over what is left', async ({ page }) => 
   const sheet = page.getByRole('dialog', { name: 'Terminer les courses ?' });
   await expect(sheet).toContainText('2 articles dans le caddie.');
   await expect(sheet).toContainText('Pris par Sam et vous.');
-  await expect(sheet).toContainText('2 restent à prendre');
+  await expect(sheet).toContainText('2 articles pour la prochaine fois');
   await checkScreen(page);
-  await sheet.getByRole('button', { name: /^Pain/ }).tap();
+  await sheet.getByRole('button', { name: 'Garder Pain pour la prochaine fois' }).tap();
+  await expect(sheet).toContainText('1 article pour la prochaine fois');
   await checkScreen(page);
-  await sheet.getByRole('button', { name: 'Terminer et archiver' }).tap();
+  await sheet.getByRole('button', { name: 'Terminer les courses' }).tap();
 
-  await expect(page.getByRole('dialog', { name: 'Liste archivée' })).toContainText(
-    '1 article reporté sur la nouvelle liste.',
-  );
-  await checkScreen(page);
-  await page.getByRole('button', { name: 'Voir la nouvelle liste' }).tap();
-
+  await expect(page.getByRole('heading', { level: 1, name: 'Courses terminées !' })).toBeVisible();
+  await page.getByRole('button', { name: 'Fermer' }).tap();
   await expect(page.getByRole('dialog')).toHaveCount(0);
   await expect(page.getByRole('button', { name: /^Café\s*250 g/ })).toBeVisible();
   await expect(page.getByRole('button', { name: /^Pain/ })).toHaveCount(0);
@@ -68,4 +73,20 @@ test('gives room to a missing recipe told on several lines', async ({ page }) =>
   expect(box.side).toBeGreaterThanOrEqual(16);
   expect(box.top).toBeGreaterThanOrEqual(8);
   expect(box.radius).toBeLessThanOrEqual(24);
+});
+
+test('offers to finish right under the message once everything is in the trolley', async ({ page }) => {
+  const api = member();
+  api.list = shopping();
+  const at = new Date().toISOString();
+  api.list.items.forEach((item) => Object.assign(item, { takenAt: at, takenBy: ME }));
+  api.list.startedAt = at;
+  await mockListoApi(page, api);
+  await page.goto('/');
+
+  await expect(page.getByText('Tout est dans le caddie.')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Terminer les courses' })).toHaveCount(1);
+  await checkScreen(page);
+  await page.getByRole('button', { name: 'Terminer les courses' }).tap();
+  await expect(page.getByRole('dialog', { name: 'Terminer les courses ?' })).toBeVisible();
 });

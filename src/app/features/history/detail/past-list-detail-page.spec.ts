@@ -72,7 +72,7 @@ describe('PastListDetailPage', () => {
     const facts = within(screen.getByRole('list', { name: 'En bref' })).getAllByRole('listitem');
     expect(
       facts.map((fact) => [...fact.querySelectorAll('span')].map((part) => part.textContent!.trim()).join(' ')),
-    ).toEqual(['2 articles', '3 reportés', '2 recettes complètes']);
+    ).toEqual(['2 articles', '3 pour la prochaine fois', '2 recettes complètes']);
     const together = within(screen.getByRole('list', { name: 'Ensemble' })).getAllByRole('listitem');
     expect(together.map((tag) => tag.textContent?.trim())).toEqual(['Lait', 'Riz']);
     expect(await screen.findByText('Série : 5 semaines')).toBeInTheDocument();
@@ -87,7 +87,7 @@ describe('PastListDetailPage', () => {
 
     expect(await screen.findByRole('heading', { level: 1, name: 'Courses terminées\u202f!' })).toBeInTheDocument();
     expect(screen.queryByText(/Courses faites en|Record du foyer|Série/)).not.toBeInTheDocument();
-    expect(screen.queryByText(/report|recette/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/prochaine fois|recette/)).not.toBeInTheDocument();
   });
 
   it.each([
@@ -119,7 +119,7 @@ describe('PastListDetailPage', () => {
     const facts = within(await screen.findByRole('list', { name: 'En bref' })).getAllByRole('listitem');
     expect(
       facts.map((fact) => [...fact.querySelectorAll('span')].map((part) => part.textContent!.trim()).join(' ')),
-    ).toEqual(['5 articles', '1 reporté', '1 recette complète']);
+    ).toEqual(['5 articles', '1 pour la prochaine fois', '1 recette complète']);
     expect(screen.getByText('C’est le record du foyer !')).toBeInTheDocument();
     expect(await screen.findByText('Série : 1 semaine')).toBeInTheDocument();
     expect(screen.getByText('La semaine est bouclée.')).toBeInTheDocument();
@@ -182,26 +182,26 @@ describe('PastListDetailPage', () => {
   it('should announce the fresh stickers right after finishing, and offer the new list', async () => {
     await open(recap(), { state: { finished: true } });
 
-    expect(await screen.findByText('Nouvel autocollant')).toBeInTheDocument();
+    expect(await screen.findByText('Nouveau trophée')).toBeInTheDocument();
     expect(screen.getAllByText('Zéro oubli')).not.toHaveLength(0);
     expect(screen.getByRole('link', { name: 'Voir la nouvelle liste' })).toHaveAttribute('href', '/');
   });
 
   it('should not announce them again when the recap is opened later', async () => {
     const { router } = await open(recap(), { state: { finished: true } });
-    await screen.findByText('Nouvel autocollant');
+    await screen.findByText('Nouveau trophée');
 
     await router.navigateByUrl('/');
     await router.navigateByUrl('/past-lists/p1');
 
     expect(await screen.findByText('Série : 5 semaines')).toBeInTheDocument();
-    expect(screen.queryByText('Nouvel autocollant')).not.toBeInTheDocument();
+    expect(screen.queryByText('Nouveau trophée')).not.toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Voir la liste' })).toBeInTheDocument();
   });
 
   it('should forget that the list was just finished once it has been shown', async () => {
     await open(recap(), { state: { finished: true } });
-    await screen.findByText('Nouvel autocollant');
+    await screen.findByText('Nouveau trophée');
 
     await vi.waitFor(() =>
       expect((TestBed.inject(Location).getState() as { finished?: boolean }).finished).toBeUndefined(),
@@ -234,7 +234,7 @@ describe('PastListDetailPage', () => {
     online(true);
     window.dispatchEvent(new Event('online'));
 
-    expect(await screen.findByText('Nouvel autocollant')).toBeInTheDocument();
+    expect(await screen.findByText('Nouveau trophée')).toBeInTheDocument();
   });
 
   it('should offer to try again when the server does not answer', async () => {
@@ -267,14 +267,14 @@ describe('PastListDetailPage', () => {
 
   it('should read the notebook once for one finish', async () => {
     const { api } = await open(recap(), { state: { finished: true } });
-    await screen.findByText('Nouvel autocollant');
+    await screen.findByText('Nouveau trophée');
 
     expect(api.routes().filter((route) => route === NOTEBOOK)).toHaveLength(1);
   });
 
   it('should hold the update while the list just finished is on screen, and only then', async () => {
     const { router } = await open(recap(), { state: { finished: true } });
-    await screen.findByText('Nouvel autocollant');
+    await screen.findByText('Nouveau trophée');
     expect(TestBed.inject(UpdateHold).held()).toBe(true);
 
     await router.navigateByUrl('/');
@@ -309,5 +309,42 @@ describe('PastListDetailPage', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Réessayer' }));
 
     expect(again).toHaveBeenCalled();
+  });
+
+  describe('the offer to order the aisles', () => {
+    const offer = (): HTMLElement | null =>
+      screen.queryByRole('heading', { name: 'Les rayons étaient dans le bon ordre\u202f?' });
+    const finish = async (skipped: string | undefined, state: Record<string, boolean>): Promise<HistoryScreen> => {
+      if (skipped) {
+        localStorage.setItem('listo.aisles-later', skipped);
+      }
+      const view = await open(recap(), { state });
+      await screen.findByText('Série : 5 semaines');
+      return view;
+    };
+
+    afterEach(() => localStorage.clear());
+
+    it('should lead the device that skipped the aisles to the page of the store, once', async () => {
+      const { router } = await finish('s1', { finished: true });
+      const link = await screen.findByRole('link', { name: 'Ranger les rayons de Lidl' });
+      const navigate = vi.spyOn(router, 'navigateByUrl').mockResolvedValue(true);
+
+      await userEvent.click(link);
+
+      expect(navigate.mock.calls[0]![0].toString()).toBe('/stores/s1');
+      expect(localStorage.getItem('listo.aisles-later')).toBeNull();
+      expect(offer()).not.toBeInTheDocument();
+    });
+
+    it.each([
+      ['a device that ordered them', undefined, { finished: true }],
+      ['another store', 's2', { finished: true }],
+      ['a recap read again', 's1', {}],
+    ])('should not offer it for %s', async (_, skipped, state: Record<string, boolean>) => {
+      await finish(skipped, state);
+
+      expect(offer()).not.toBeInTheDocument();
+    });
   });
 });

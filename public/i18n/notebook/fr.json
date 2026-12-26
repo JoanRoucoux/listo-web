@@ -13,8 +13,8 @@
   "unreachable": "Listo ne répond pas. Réessayez dans un instant.",
   "offline": "Hors connexion : le carnet s’affichera dès que le réseau reviendra.",
   "retry": "Réessayer",
-  "fresh": "Nouvel autocollant",
-  "see": "Voir le carnet",
+  "fresh": "Nouveau trophée",
+  "see": "Voir les trophées",
   "stickers": {
     "first-list": {
       "name": "Première liste",
@@ -162,5 +162,5 @@
     }
   },
   "list": "Autocollants",
-  "freshMany": "Nouveaux autocollants"
+  "freshMany": "Nouveaux trophées"
 }

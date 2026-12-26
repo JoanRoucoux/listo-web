@@ -245,17 +245,5 @@ describe('ListPage, messages and focus', () => {
 
       await vi.waitFor(() => expect(heading()).toHaveFocus());
     });
-
-    it('should go to the heading after the archived sheet', async () => {
-      await renderPage([{ ...MILK, ...takenBy(SAM) }], STARTED, (next) =>
-        next.on('POST /api/list/completion', { body: shoppingList([], { id: 'l2', revision: 0 }) }),
-      );
-      await click('Terminer les courses');
-      await click('Terminer et archiver');
-
-      await click('Voir la nouvelle liste');
-
-      await vi.waitFor(() => expect(heading()).toHaveFocus());
-    });
   });
 });

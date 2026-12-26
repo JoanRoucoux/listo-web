@@ -12,7 +12,9 @@ import { TranslocoPipe } from '@jsverse/transloco';
 import { aisleTone, orderedAisles } from '@core/catalogue/aisle-tones';
 import { FreshStickers } from '@core/notebook/fresh-stickers/fresh-stickers';
 import { UpdateHoldDirective } from '@core/pwa/update-hold-directive';
+import { ofStore } from '@core/recipes/ingredient-groups';
 import { followSession } from '@core/session/follow-session';
+import { AislesLater } from '@core/shopping-list/aisles-later';
 
 import { LIST_PATHS } from '@features/list/contract/list-paths';
 
@@ -48,6 +50,7 @@ export class PastListDetailPage {
   #store = inject(PastListDetailStore);
   #location = inject(Location);
   #router = inject(Router);
+  #aislesLater = inject(AislesLater);
 
   readonly #visit = this.#location.getState() as Visit;
   protected readonly finished = !!this.#visit?.[HISTORY_PATHS.finishedState];
@@ -74,13 +77,21 @@ export class PastListDetailPage {
       beaten: minutes === recordMinutes,
       facts: [
         ...fact(items.length, 'oneArticle', 'articles'),
-        ...fact(carried, 'oneCarried', 'carried'),
+        ...fact(carried, 'carried', 'carried'),
         ...fact(completeRecipes, 'oneRecipe', 'recipes'),
       ],
       items: [...items]
         .sort((one, other) => order.indexOf(one.aisle) - order.indexOf(other.aisle))
         .map(({ name, aisle }) => ({ name, tone: aisleTone(aisle) })),
     };
+  });
+
+  protected readonly aislesOffer = computed(() => {
+    const storeId = this.#store.recap()?.storeId;
+    const store = this.#store.stores().find(({ id }) => id === storeId);
+    return this.finished && store && this.#aislesLater.store() === storeId
+      ? { path: LIST_PATHS.store(store.id), of: ofStore(store.name) }
+      : undefined;
   });
 
   protected readonly streak = computed(() => {
@@ -112,6 +123,10 @@ export class PastListDetailPage {
     } else {
       void this.#router.navigateByUrl(LIST_PATHS.home, { replaceUrl: true });
     }
+  }
+
+  protected orderAisles(): void {
+    this.#aislesLater.forget();
   }
 
   protected reload(): void {

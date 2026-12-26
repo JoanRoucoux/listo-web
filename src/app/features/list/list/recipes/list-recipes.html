@@ -10,5 +10,7 @@
       [total]="pill.total"
     ></a>
   }
-  <a icon="plus" ui-chip [routerLink]="recipesPath">{{ 'list.recipes.add' | transloco }}</a>
+  <button aria-haspopup="dialog" icon="plus" type="button" ui-chip (click)="opened.emit()">
+    {{ 'list.recipes.add' | transloco }}
+  </button>
 </nav>

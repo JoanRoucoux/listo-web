@@ -26,6 +26,10 @@ export class StoreFormStore {
   readonly pending = signal(false);
   readonly refusal = signal<StoreRefusal | undefined>(undefined);
 
+  taken(name: string): boolean {
+    return this.#shoppingList.stores().some((store) => foldName(store.name) === foldName(name));
+  }
+
   async create(name: string): Promise<boolean> {
     this.pending.set(true);
     this.refusal.set(undefined);

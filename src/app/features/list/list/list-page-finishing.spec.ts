@@ -44,110 +44,91 @@ describe('ListPage, finishing and starting', () => {
       return screen.getByRole('dialog', { name: 'Terminer les courses ?' });
     };
 
-    it('should tell what is in the trolley and what is left', async () => {
+    const completion = (next: FakeApi, carried: object[] = [APPLES]): void =>
+      next.on('POST /api/list/completion', { body: shoppingList(carried, { id: 'l2', revision: 0 }) });
+    const spyNavigation = (): ReturnType<typeof vi.spyOn> =>
+      vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
+    const confirm = async (sheet: HTMLElement): Promise<void> =>
+      userEvent.click(within(sheet).getByRole('button', { name: 'Terminer les courses' }));
+    const keep = (sheet: HTMLElement, name: string): HTMLElement =>
+      within(sheet).getByRole('button', { name: `Garder ${name} pour la prochaine fois` });
+
+    it('should tell what is in the trolley and what goes to the next list', async () => {
       const sheet = await open();
 
       expect(within(sheet).getByText('2 articles')).toBeInTheDocument();
       expect(within(sheet).getByText('Pris par Sam et vous.')).toBeInTheDocument();
-      expect(within(sheet).getByRole('heading', { name: '2 restent à prendre' })).toBeInTheDocument();
-      expect(within(sheet).getByRole('button', { name: /Pommes.*Prochaine liste.*1,2 kg/ })).toHaveAttribute(
-        'aria-pressed',
-        'true',
-      );
+      expect(within(sheet).getByRole('heading', { name: '2 articles pour la prochaine fois' })).toBeInTheDocument();
+      expect(keep(sheet, 'Pommes')).toHaveAttribute('aria-pressed', 'true');
+      expect(within(sheet).getByText('1,2 kg')).toBeInTheDocument();
     });
 
-    it('should leave the unticked items behind and count what the new list holds', async () => {
-      const sheet = await open((next) =>
-        next.on('POST /api/list/completion', { body: shoppingList([APPLES], { id: 'l2', revision: 0 }) }),
-      );
-      const soap = within(sheet).getByRole('button', { name: /Savon/ });
-      await userEvent.click(soap);
-      expect(soap).toHaveAttribute('aria-pressed', 'false');
-      expect(soap).toHaveTextContent('Oublié');
-      await userEvent.click(soap);
-      await userEvent.click(soap);
+    it('should drop the rows that are crossed out and follow in the title', async () => {
+      const sheet = await open((next) => completion(next));
 
-      await click('Terminer et archiver');
+      await userEvent.click(keep(sheet, 'Savon'));
+      expect(keep(sheet, 'Savon')).toHaveAttribute('aria-pressed', 'false');
+      expect(within(sheet).getByRole('heading', { name: '1 article pour la prochaine fois' })).toBeInTheDocument();
+      await userEvent.click(keep(sheet, 'Pommes'));
+      expect(within(sheet).getByRole('heading', { name: 'Rien ne passe à la prochaine fois' })).toBeInTheDocument();
+      await userEvent.click(keep(sheet, 'Pommes'));
+      spyNavigation();
+      await confirm(sheet);
 
-      const archived = await screen.findByRole('dialog', { name: 'Liste archivée' });
-      expect(within(archived).getByText('1 article reporté sur la nouvelle liste.')).toBeInTheDocument();
       expect(body('POST /api/list/completion')).toEqual({ listId: 'l1', forgottenItemIds: ['soap'] });
-      await click('Voir la nouvelle liste');
-      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
-      expect(screen.getByRole('button', { name: /^Pommes\s*1,2 kg$/ })).toBeInTheDocument();
     });
 
-    it('should offer the recap of the list just finished', async () => {
-      await open((next) => next.on('POST /api/list/completion', { body: shoppingList([], { id: 'l2', revision: 0 }) }));
-      await click('Terminer et archiver');
-      const archived = await screen.findByRole('dialog', { name: 'Liste archivée' });
+    it('should go straight to the recap, as that of a list just finished', async () => {
+      const sheet = await open((next) => completion(next, []));
+      const navigate = spyNavigation();
 
-      expect(within(archived).getByRole('link', { name: 'Voir le récap' })).toHaveAttribute('href', '/past-lists/l1');
-      expect(within(archived).queryByRole('button', { name: /Annuler/ })).not.toBeInTheDocument();
+      await confirm(sheet);
+
+      await vi.waitFor(() => expect(navigate).toHaveBeenCalledWith('/past-lists/l1', { state: { finished: true } }));
+      expect(navigate).toHaveBeenCalledTimes(1);
+      expect(within(sheet).getByRole('button', { name: 'Terminer les courses' })).toBeDisabled();
     });
 
-    it('should open the recap as that of a list just finished', async () => {
-      await open((next) => next.on('POST /api/list/completion', { body: shoppingList([], { id: 'l2', revision: 0 }) }));
-      await click('Terminer et archiver');
-      const archived = await screen.findByRole('dialog', { name: 'Liste archivée' });
-      const navigate = vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
-
-      await userEvent.click(within(archived).getByRole('link', { name: 'Voir le récap' }));
-
-      expect(navigate.mock.calls[0]![1]).toMatchObject({ state: { finished: true } });
-    });
-
-    it('should lead to the past lists and the notebook while the list is prepared', async () => {
+    it('should lead to the past lists and the trophies while the list is prepared', async () => {
       await renderPage(items);
 
       expect(screen.getByRole('link', { name: 'Listes passées' })).toHaveAttribute('href', '/past-lists');
-      expect(screen.getByRole('link', { name: 'Carnet' })).toHaveAttribute('href', '/notebook');
+      expect(screen.getByRole('link', { name: 'Trophées' })).toHaveAttribute('href', '/notebook');
     });
 
-    it('should close the archived sheet from its cross', async () => {
-      await open((next) => next.on('POST /api/list/completion', { body: shoppingList([], { id: 'l2', revision: 0 }) }));
-      await click('Terminer et archiver');
-      const archived = await screen.findByRole('dialog', { name: 'Liste archivée' });
+    it('should lead to the past lists under the way to finish during the shopping', async () => {
+      await renderPage(items, COURSE);
 
-      await userEvent.click(within(archived).getByRole('button', { name: 'Fermer' }));
-
-      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+      const past = screen.getAllByRole('link', { name: 'Listes passées' }).filter((link) => !link.closest('.hidden'));
+      expect(past).toHaveLength(1);
+      expect(past[0]!.closest('app-list-trolley')).not.toBeNull();
     });
 
-    it.each([
-      [[], 'Rien n’est reporté, la prochaine liste part de zéro.'],
-      [[APPLES, YOGHURT], '2 articles reportés sur la nouvelle liste.'],
-    ])('should word the carried items %#', async (carried, text) => {
-      await open((next) =>
-        next.on('POST /api/list/completion', { body: shoppingList(carried, { id: 'l2', revision: 0 }) }),
-      );
+    it('should offer to finish right under the message once everything is taken, and only there', async () => {
+      await renderPage([items[0]!, items[1]!], COURSE);
 
-      await click('Terminer et archiver');
-
-      expect(await screen.findByText(text, {}, AFTER_TROUBLE)).toBeInTheDocument();
+      expect(screen.getByText('Tout est dans le caddie.')).toBeInTheDocument();
+      expect(screen.getAllByRole('button', { name: 'Terminer les courses' })).toHaveLength(1);
+      expect(screen.getByRole('button', { name: 'Terminer les courses' }).closest('app-list-sections')).not.toBeNull();
+      expect(screen.queryByText('Ce qui reste à prendre peut passer sur la prochaine liste.')).not.toBeInTheDocument();
+      await click('Terminer les courses');
+      expect(screen.getByRole('dialog', { name: 'Terminer les courses ?' })).toBeInTheDocument();
     });
 
-    it('should speak of one article, one left and nothing left', async () => {
-      const sheet = await open(undefined, [items[1]!, APPLES]);
+    it('should speak of one article taken and show no row when nothing is left', async () => {
+      const sheet = await open(undefined, [items[1]!]);
 
       expect(within(sheet).getByText('1 article')).toBeInTheDocument();
       expect(within(sheet).getByText('Pris par vous.')).toBeInTheDocument();
-      expect(within(sheet).getByRole('heading', { name: '1 reste à prendre' })).toBeInTheDocument();
-      await click('Continuer les courses');
-      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
-    });
-
-    it('should skip what is left when everything is taken', async () => {
-      const sheet = await open(undefined, [items[0]!]);
-
-      expect(within(sheet).getByText('Pris par Sam.')).toBeInTheDocument();
       expect(within(sheet).queryByRole('heading', { level: 3 })).not.toBeInTheDocument();
+      await userEvent.click(within(sheet).getByRole('button', { name: 'Pas encore' }));
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     });
 
     it('should stay open when the server does not answer', async () => {
       const sheet = await open((next) => next.on('POST /api/list/completion', 'offline'));
 
-      await click('Terminer et archiver');
+      await confirm(sheet);
 
       expect(await within(sheet).findByRole('alert')).toHaveTextContent(UNREACHABLE);
       await userEvent.click(within(sheet).getByRole('button', { name: 'Fermer' }));
@@ -162,7 +143,7 @@ describe('ListPage, finishing and starting', () => {
       expect(
         await within(sheet).findByText('Hors connexion : la liste se terminera quand le réseau reviendra.'),
       ).toBeInTheDocument();
-      expect(within(sheet).getByRole('button', { name: 'Terminer et archiver' })).toBeDisabled();
+      expect(within(sheet).getByRole('button', { name: 'Terminer les courses' })).toBeDisabled();
       vi.restoreAllMocks();
       window.dispatchEvent(new Event('online'));
     });
@@ -201,8 +182,10 @@ describe('ListPage, finishing and starting', () => {
       expect(screen.getByText('Touchez ceux qu’il vous faut.')).toBeInTheDocument();
       expect(screen.getByText('Cliquez sur ceux qu’il vous faut.')).toBeInTheDocument();
       expect(screen.getByText('Listo apprend vos habitudes au fil des courses.')).toBeInTheDocument();
-      expect(screen.getByRole('link', { name: /^Ajouter une recette/ })).toHaveAttribute('href', '/recipes');
-      expect(screen.getByRole('link', { name: /^Prévoir le menu/ })).toHaveAttribute('href', '/menu');
+      expect(screen.getByRole('button', { name: /^Choisir une recette/ })).toHaveTextContent(
+        'Ses ingrédients vont sur la liste.',
+      );
+      expect(screen.getByRole('link', { name: /^Prévoir la semaine/ })).toHaveAttribute('href', '/menu');
       expect(pills()).toHaveLength(10);
       await userEvent.click(pill);
 

@@ -3,11 +3,12 @@ import { RouterLink } from '@angular/router';
 
 import { UiButton } from '@joanroucoux/listo-ui/button';
 import { UiCheck } from '@joanroucoux/listo-ui/check';
-import { UiChip } from '@joanroucoux/listo-ui/chip';
+import { UiIconButton } from '@joanroucoux/listo-ui/icon-button';
 import { UiSheet } from '@joanroucoux/listo-ui/sheet';
 import { TranslocoPipe } from '@jsverse/transloco';
 
 import { UpdateHoldDirective } from '@core/pwa/update-hold-directive';
+import { ofStore } from '@core/recipes/ingredient-groups';
 import { ShoppingListStore } from '@core/shopping-list/shopping-list-store';
 import { StoreForm } from '@core/store-form/store-form';
 
@@ -17,7 +18,7 @@ import { LIST_PATHS } from '../contract/list-paths';
 
 @Component({
   selector: 'app-list-stores-sheet',
-  imports: [Fold, RouterLink, StoreForm, TranslocoPipe, UiButton, UiCheck, UiChip, UiSheet, UpdateHoldDirective],
+  imports: [Fold, RouterLink, StoreForm, TranslocoPipe, UiButton, UiCheck, UiIconButton, UiSheet, UpdateHoldDirective],
   templateUrl: './list-stores-sheet.html',
   host: { class: 'contents' },
 })
@@ -36,7 +37,7 @@ export class ListStoresSheet {
     const shown = this.#shoppingList.list() ? this.#shoppingList.left() : undefined;
     return this.#shoppingList.stores().map(({ id, name, left }) => {
       const selected = id === current;
-      return { id, name, selected, left: selected ? (shown ?? left) : left };
+      return { id, name, of: ofStore(name), selected, left: selected ? (shown ?? left) : left };
     });
   });
 

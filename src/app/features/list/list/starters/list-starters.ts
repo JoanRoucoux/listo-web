@@ -13,7 +13,6 @@ import { UsualArticles } from '@core/catalogue/usual-articles';
 import { ShoppingListStore } from '@core/shopping-list/shopping-list-store';
 
 import { MENU_PATHS } from '@features/menu/contract/menu-paths';
-import { RECIPES_PATHS } from '@features/recipes/contract/recipes-paths';
 
 import { PickPill } from '@shared/pick-pill/pick-pill';
 
@@ -37,8 +36,8 @@ export class ListStarters {
   #usual = inject(UsualArticles);
 
   readonly added = output<void>();
+  readonly recipeAsked = output<void>();
 
-  protected readonly recipesPath = RECIPES_PATHS.home;
   protected readonly menuPath = MENU_PATHS.home;
   protected readonly failed = this.#catalogue.failed;
 

@@ -72,16 +72,16 @@ describe('the sheet of the stores', () => {
   it('should show each store with what is left, and the way to its settings', async () => {
     await open();
 
-    expect(choices()).toEqual(['Lidl1 à prendre', 'Auchan13 à prendre', 'PharmacieRien à prendre']);
+    expect(choices()).toEqual(['Lidl1 à prendre', 'Auchan13 à prendre', 'PharmacieListe vide']);
     expect(within(sheet()).getByRole('button', { name: /^Lidl/ })).toHaveAttribute('aria-pressed', 'true');
     expect(
       within(sheet())
         .getAllByRole('link')
         .map((link) => [link.getAttribute('aria-label'), link.getAttribute('href')]),
     ).toEqual([
-      ['Réglages du magasin Lidl', '/stores/s1'],
-      ['Réglages du magasin Auchan', '/stores/s2'],
-      ['Réglages du magasin Pharmacie', '/stores/s3'],
+      ['Réglages de Lidl', '/stores/s1'],
+      ['Réglages d’Auchan', '/stores/s2'],
+      ['Réglages de Pharmacie', '/stores/s3'],
     ]);
     await click('Fermer');
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
@@ -152,6 +152,11 @@ describe('the sheet of the stores', () => {
       expect(field()).toHaveValue('');
       await userEvent.type(field(), '{Enter}');
       expect(sent()).toEqual([]);
+      await userEvent.type(field(), ' lidl {Enter}');
+      expect(await message('Vous avez déjà un magasin de ce nom.')).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Créer le magasin' })).toBeDisabled();
+      expect(sent()).toEqual([]);
+      await userEvent.clear(field());
       await click('Annuler');
       expect(screen.getByRole('button', { name: 'Ajouter un magasin' })).toHaveFocus();
     });
@@ -195,9 +200,7 @@ describe('the sheet of the stores', () => {
 
       await userEvent.type(field(), 'Monoprix{Enter}');
 
-      await vi.waitFor(() =>
-        expect(screen.queryByRole('link', { name: /^Réglages du magasin/ })).not.toBeInTheDocument(),
-      );
+      await vi.waitFor(() => expect(screen.queryByRole('link', { name: /^Réglages de/ })).not.toBeInTheDocument());
     });
 
     it('should send one request at a time', async () => {

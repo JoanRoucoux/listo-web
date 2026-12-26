@@ -30,14 +30,15 @@ describe('ListPage and recipes', () => {
     expect(curry).toHaveAttribute('href', '/recipes/curry');
     expect(curry).toHaveTextContent('Curry {{name}} <b>, 1 ingrédient sur 2 à prendre');
     expect(within(recipes).getByRole('link', { name: /Gratin/ })).toHaveTextContent('2 ingrédients sur 2');
-    expect(within(recipes).getByRole('link', { name: 'Recette' })).toHaveAttribute('href', '/recipes');
+    expect(within(recipes).getByRole('button', { name: 'Recette' })).toHaveAttribute('aria-haspopup', 'dialog');
   });
 
   it('offers the recipes on a list without any', async () => {
     await harness.renderPage([MILK]);
 
     const recipes = screen.getByRole('navigation', { name: 'Recettes sur la liste' });
-    expect(within(recipes).getAllByRole('link')).toHaveLength(1);
+    expect(within(recipes).queryByRole('link')).not.toBeInTheDocument();
+    expect(within(recipes).getByRole('button', { name: 'Recette' })).toBeInTheDocument();
   });
 
   it('names the recipes of an item, and keeps them when its quantity changes', async () => {
@@ -74,6 +75,7 @@ describe('ListPage and recipes', () => {
     const dialog = within(await screen.findByRole('dialog', { name: /Terminer les courses/ }));
 
     expect(dialog.getByText('Tous les ingrédients sont pris', { exact: false })).toBeInTheDocument();
+    expect(dialog.getByText(/complet$/)).toHaveTextContent('Curry {{name}} <b> complet');
     expect(
       dialog.getByText('Gratin : il manque Crème'.replace(' :', '\u202f:'), { normalizer: (text) => text }),
     ).toBeInTheDocument();
@@ -91,9 +93,9 @@ describe('ListPage and recipes', () => {
     expect(await screen.findByText(/il manque 3 ingrédients/)).toBeInTheDocument();
   });
 
-  it('hides the past lists and the notebook during the shopping', async () => {
+  it('hides the preparation links during the shopping', async () => {
     await harness.renderPage([MILK], { startedAt: '2026-12-22T09:00:00Z' });
 
-    expect(screen.getByRole('link', { name: 'Carnet' }).closest('app-list-links')).toHaveClass('hidden');
+    expect(screen.getByRole('link', { name: 'Trophées' }).closest('app-list-links')).toHaveClass('hidden');
   });
 });

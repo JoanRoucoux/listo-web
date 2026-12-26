@@ -8,17 +8,28 @@ import {
   computed,
   effect,
   inject,
+  linkedSignal,
   signal,
   untracked,
 } from '@angular/core';
+import { Router } from '@angular/router';
 
-import type { ListItem } from '@core/api-client/listoAPI.schemas';
+import type { ListItem, Meal } from '@core/api-client/listoAPI.schemas';
+import { MenuCupboard } from '@core/cupboard-sheet/menu/menu-cupboard';
+import { RecipeCupboard } from '@core/cupboard-sheet/recipe/recipe-cupboard';
+import { mealsToShop } from '@core/menu/meals-to-shop';
+import { MenuStore } from '@core/menu/menu-store';
+import { Today } from '@core/menu/today';
+import { mondayOf } from '@core/menu/week';
+import { RecipesStore } from '@core/recipes/recipes-store';
 import { followSession } from '@core/session/follow-session';
 import { SessionStore } from '@core/session/session-store';
 import { listedRecipes } from '@core/shopping-list/listed-recipes';
 import { ShoppingListStore } from '@core/shopping-list/shopping-list-store';
 import { TabBar } from '@core/tab-bar/tab-bar';
 import { WakeLock } from '@core/wake-lock/wake-lock';
+
+import { HISTORY_PATHS } from '@features/history/contract/history-paths';
 
 import { ListArticleSheet } from '../article-sheet/list-article-sheet';
 import { ListFeedback } from '../feedback/list-feedback';
@@ -29,9 +40,12 @@ import { ListAddBar } from './add-bar/list-add-bar';
 import { ListFinishDialog } from './finish-dialog/list-finish-dialog';
 import { ListHeader } from './header/list-header';
 import { ListLinks } from './links/list-links';
+import { ListMenuRow } from './menu-row/list-menu-row';
 import { ListNews } from './news/list-news';
 import { ListOffline } from './offline/list-offline';
+import { plannedRecipes } from './planned-recipes';
 import { ListPresence } from './presence/list-presence';
+import { ListRecipeSheet } from './recipe-sheet/list-recipe-sheet';
 import { ListRecipes } from './recipes/list-recipes';
 import { ListSections } from './sections/list-sections';
 import { ListSplash } from './splash/list-splash';
@@ -52,6 +66,10 @@ type Part = keyof typeof PARTS;
     ListAddBar,
     ListHeader,
     ListLinks,
+    ListMenuRow,
+    ListRecipeSheet,
+    MenuCupboard,
+    RecipeCupboard,
     ListNews,
     ListOffline,
     ListPresence,
@@ -78,6 +96,10 @@ export class ListPage {
   #injector = inject(Injector);
   #destroyRef = inject(DestroyRef);
   #wakeLock = inject(WakeLock);
+  #router = inject(Router);
+  #menu = inject(MenuStore);
+  #recipesStore = inject(RecipesStore);
+  #today = inject(Today);
   #held: { element: Element; position: number; part: Part } | undefined;
   #editedAt = 0;
   #aisleOrder: string | undefined;
@@ -98,13 +120,41 @@ export class ListPage {
   protected readonly recipes = computed(() => listedRecipes(this.list()));
   readonly #shopping = computed(() => !!this.startedAt());
 
+  protected readonly allRecipes = this.#recipesStore.recipes;
+  protected readonly toShop = computed(() => {
+    const today = this.#today.day();
+    const known = new Set(this.allRecipes().map(({ id }) => id));
+    return mealsToShop(this.#menu.meals(mondayOf(today)) ?? [], {
+      today,
+      cooked: (meal) => this.#menu.cooked(meal),
+      listed: new Set(this.recipes().map(({ recipeId }) => recipeId)),
+    }).filter(({ recipeId }) => known.has(recipeId));
+  });
+  protected readonly waiting = computed(() => plannedRecipes(this.toShop()).map(({ name }) => name));
+
   protected readonly editing = signal<ListItem | undefined>(undefined);
   protected readonly finishing = signal(false);
   protected readonly choosing = signal(false);
+  protected readonly choosingRecipe = signal(false);
+  protected readonly sentMeals = signal<readonly Meal[] | undefined>(undefined);
+  readonly #adding = signal<string | undefined>(undefined);
+  protected readonly addedRecipe = computed(() => this.allRecipes().find(({ id }) => id === this.#adding()));
+  protected readonly servings = linkedSignal<string | undefined, number>({
+    source: this.#adding,
+    computation: (recipeId) => this.#recipesStore.find(recipeId!)!.servings,
+  });
   protected readonly present = computed(() => (this.shownOffline() ? [] : this.trolley()));
   protected readonly empty = computed(() => this.total() === 0);
   protected readonly unreachable = computed(() => this.failure() && !this.offline());
-  protected readonly muted = computed(() => !!this.editing() || this.finishing() || this.choosing());
+  protected readonly muted = computed(
+    () =>
+      !!this.editing() ||
+      this.finishing() ||
+      this.choosing() ||
+      this.choosingRecipe() ||
+      !!this.sentMeals() ||
+      !!this.addedRecipe(),
+  );
   protected readonly freshId = signal<string | undefined>(undefined);
   protected readonly settling = signal(false);
   protected readonly shopper = computed(
@@ -157,6 +207,27 @@ export class ListPage {
 
   protected closeFinishing(): void {
     this.finishing.set(false);
+    this.refocus(0);
+  }
+
+  protected finished(listId: string): void {
+    void this.#router.navigateByUrl(HISTORY_PATHS.detail(listId), { state: { [HISTORY_PATHS.finishedState]: true } });
+  }
+
+  protected shopMeals(): void {
+    this.choosingRecipe.set(false);
+    this.sentMeals.set(this.toShop());
+  }
+
+  protected pickRecipe(recipeId: string): void {
+    this.choosingRecipe.set(false);
+    this.#adding.set(recipeId);
+  }
+
+  protected closeRecipes(): void {
+    this.choosingRecipe.set(false);
+    this.sentMeals.set(undefined);
+    this.#adding.set(undefined);
     this.refocus(0);
   }
 

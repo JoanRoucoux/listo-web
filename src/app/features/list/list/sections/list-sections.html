@@ -20,5 +20,10 @@
   }
 </div>
 @if (allTaken()) {
-  <p class="type-title mt-6">{{ 'list.allTaken' | transloco }}</p>
+  <div class="mt-6">
+    <p class="type-title mb-5">{{ 'list.allTaken' | transloco }}</p>
+    <button type="button" ui-button [block]="true" (click)="finished.emit()">
+      {{ 'list.finishButton' | transloco }}
+    </button>
+  </div>
 }

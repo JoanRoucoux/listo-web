@@ -11,7 +11,7 @@ test('orders the aisles from the list, and the list follows', async ({ page }) =
   await mockListoApi(page, api);
   await page.goto('/');
   await page.getByRole('button', { name: 'Lidl' }).tap();
-  await page.getByRole('link', { name: 'Réglages du magasin' }).tap();
+  await page.getByRole('link', { name: 'Réglages de Lidl' }).tap();
 
   await expect(page.getByRole('heading', { level: 1, name: 'Lidl' })).toBeFocused();
   await checkScreen(page);

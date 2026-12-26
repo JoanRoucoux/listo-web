@@ -2,6 +2,7 @@ import { DOCUMENT } from '@angular/common';
 import { Injectable, computed, inject } from '@angular/core';
 
 import { ListService } from '@core/api-client/list/list.service';
+import { CatalogueStore } from '@core/catalogue/catalogue-store';
 import { Today } from '@core/menu/today';
 import { ShoppingListStore } from '@core/shopping-list/shopping-list-store';
 import { storeShelf } from '@core/storage/store-shelf';
@@ -15,6 +16,7 @@ export class PastListListStore {
   #window = inject(DOCUMENT).defaultView!;
   #shelf = storeShelf('past', (storeId) => this.#listService.listPastLists({ storeId }, REQUEST));
 
+  readonly articles = inject(CatalogueStore).articles;
   readonly lists = this.#shelf.value;
   readonly failed = this.#shelf.failed;
   readonly offline = computed(() => this.failed() && !this.#window.navigator.onLine);

@@ -43,7 +43,7 @@ export type ListPageHarness = {
   change: (revision: number, item?: object, startedAt?: string) => { body: object };
 };
 
-export const listPageHarness = (): ListPageHarness => {
+export const listPageHarness = (...scopes: [string, object][]): ListPageHarness => {
   let api: FakeApi;
   const click = async (name: string | RegExp): Promise<void> =>
     userEvent.click(await screen.findByRole('button', { name }));
@@ -55,11 +55,11 @@ export const listPageHarness = (): ListPageHarness => {
       api = listApi(items, overrides);
       setup?.(api);
       const view = await render(ListPage, {
-        imports: [getTranslocoTestingModule({ langs: { fr: {}, 'list/fr': french } })],
+        imports: [getTranslocoTestingModule({ langs: { fr: {}, 'list/fr': french, ...Object.fromEntries(scopes) } })],
         providers: [
           provideHttpClient(),
           provideRouter([]),
-          provideTranslocoScope('list'),
+          provideTranslocoScope('list', 'cupboard'),
           ListFeedbackStore,
           { provide: SessionStore, useValue: sessionStub(signal<SessionStatus>('ready')) },
         ],

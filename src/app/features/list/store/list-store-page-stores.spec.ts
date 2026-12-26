@@ -62,7 +62,7 @@ describe('ListStorePage, a store that goes or waits', () => {
 
   const shown = async (setup?: (next: FakeApi) => void, options?: { previous?: string }): Promise<void> => {
     await renderPage(setup, options);
-    await screen.findByRole('checkbox', { name: 'Retirer Frais de ce magasin' });
+    await screen.findByRole('button', { name: 'Retirer Frais de ce magasin' });
   };
 
   const two = (next: FakeApi, left = 3): void => {
@@ -95,6 +95,17 @@ describe('ListStorePage, a store that goes or waits', () => {
     await click('Changer le nom du magasin');
     await userEvent.type(screen.getByRole('textbox', { name: 'Nom du magasin' }), 's{Enter}');
   };
+
+  it.each([
+    ['s1', null],
+    ['s2', 's2'],
+  ])('should keep the aisles put off for %s only while its page is not opened', async (later, kept) => {
+    localStorage.setItem('listo.aisles-later', later);
+
+    await shown();
+
+    expect(localStorage.getItem('listo.aisles-later')).toBe(kept);
+  });
 
   it('should keep the sheet of the name while it is being saved', async () => {
     let release!: (reply: never) => void;

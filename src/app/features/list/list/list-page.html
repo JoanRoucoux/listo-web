@@ -17,12 +17,21 @@
     }
 
     @if (list(); as current) {
-      <app-list-recipes class="mt-4" [class.hidden]="empty()" [recipes]="recipes()" />
+      <app-list-recipes
+        class="mt-4"
+        [class.hidden]="empty()"
+        [recipes]="recipes()"
+        (opened)="choosingRecipe.set(true)"
+      />
+
+      @if (!current.startedAt && waiting().length && !(current.first && empty())) {
+        <app-list-menu-row class="mt-3" [names]="waiting()" (opened)="shopMeals()" />
+      }
 
       <app-list-add-bar class="mt-1.5" />
 
       @if (empty()) {
-        <app-list-starters class="mt-3" (added)="started()" />
+        <app-list-starters class="mt-3" (added)="started()" (recipeAsked)="choosingRecipe.set(true)" />
       } @else {
         <app-list-sections
           [allTaken]="left() === 0"
@@ -32,12 +41,14 @@
           [recipes]="current.recipes"
           [sections]="sections()"
           [shopping]="!!current.startedAt"
+          (finished)="finishing.set(true)"
           (opened)="edit($event)"
           (taken)="take($event)"
         />
         @if (current.startedAt) {
           <app-list-trolley
             class="mt-8.5"
+            [allTaken]="left() === 0"
             [freshId]="freshId()"
             [items]="trolley()"
             [memberId]="member()?.id"
@@ -61,8 +72,29 @@
   @if (choosing()) {
     <app-list-stores-sheet (closed)="choosing.set(false)" />
   }
+  @if (choosingRecipe() && store(); as shop) {
+    <app-list-recipe-sheet
+      [aisles]="shop.aisles"
+      [meals]="toShop()"
+      [storeName]="shop.name"
+      (closed)="closeRecipes()"
+      (picked)="pickRecipe($event)"
+      (shopped)="shopMeals()"
+    />
+  }
+  @if (sentMeals(); as meals) {
+    <app-menu-cupboard [meals]="meals" [recipes]="allRecipes()" (closed)="closeRecipes()" />
+  }
+  @if (addedRecipe(); as recipe) {
+    <app-recipe-cupboard
+      [recipe]="recipe"
+      [servings]="servings()"
+      (closed)="closeRecipes()"
+      (servingsChange)="servings.set($event)"
+    />
+  }
   @if (finishing()) {
-    <app-list-finish-dialog (closed)="closeFinishing()" />
+    <app-list-finish-dialog (closed)="closeFinishing()" (finished)="finished($event)" />
   }
 } @else {
   <app-list-splash [unreachable]="status() === 'unreachable'" />

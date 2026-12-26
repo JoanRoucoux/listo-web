@@ -1,6 +1,7 @@
 import { Component, computed, input, output } from '@angular/core';
 
 import { UiAisleBand } from '@joanroucoux/listo-ui/aisle-band';
+import { UiButton } from '@joanroucoux/listo-ui/button';
 import { UiItemRow } from '@joanroucoux/listo-ui/item-row';
 import { TranslocoPipe } from '@jsverse/transloco';
 
@@ -17,7 +18,7 @@ import { ListHint } from '../hint/list-hint';
 
 @Component({
   selector: 'app-list-sections',
-  imports: [Fold, ListHint, TranslocoPipe, UiAisleBand, UiItemRow],
+  imports: [Fold, ListHint, TranslocoPipe, UiAisleBand, UiButton, UiItemRow],
   templateUrl: './list-sections.html',
   host: { class: 'block' },
   hostDirectives: [SameRowClick],
@@ -32,6 +33,7 @@ export class ListSections {
 
   readonly taken = output<ListItem>();
   readonly opened = output<ListItem>();
+  readonly finished = output<void>();
 
   protected readonly rows = computed(() => {
     const names = recipeNames({ recipes: this.recipes() });

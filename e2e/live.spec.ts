@@ -122,9 +122,9 @@ test('sends three taps made without network, in order and once each', async ({ p
   await page.getByRole('button', { name: 'Terminer les courses' }).tap();
   const sheet = page.getByRole('dialog');
   await expect(sheet).toContainText('Hors connexion : la liste se terminera quand le réseau reviendra.');
-  await expect(sheet.getByRole('button', { name: 'Terminer et archiver' })).toBeDisabled();
+  await expect(sheet.getByRole('button', { name: 'Terminer les courses' })).toBeDisabled();
   await checkScreen(page);
-  await sheet.getByRole('button', { name: 'Continuer les courses' }).tap();
+  await sheet.getByRole('button', { name: 'Pas encore' }).tap();
 
   api.requests.length = 0;
   api.offline = false;

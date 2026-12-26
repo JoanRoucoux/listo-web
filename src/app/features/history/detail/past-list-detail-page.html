@@ -1,19 +1,29 @@
-<button
-  icon="close"
-  type="button"
-  ui-icon-button
-  [attr.aria-label]="'history.recap.close' | transloco"
-  [label]="'history.recap.close' | transloco"
-  (click)="close()"
-></button>
-
 @if (finished) {
   <span appUpdateHold hidden></span>
 }
 
-@if (view(); as recap) {
-  <h1 appHeadingFocus class="type-title mt-6">{{ 'history.recap.done' | transloco }}</h1>
+<div class="flex items-start justify-between gap-3">
+  <div class="min-w-0">
+    @if (view()) {
+      <h1 appHeadingFocus class="type-title">{{ 'history.recap.done' | transloco }}</h1>
+    } @else if (gone()) {
+      <h1 appHeadingFocus class="type-title">{{ 'history.recap.gone' | transloco }}</h1>
+    } @else {
+      <h1 appHeadingFocus class="type-title">{{ 'history.recap.title' | transloco }}</h1>
+    }
+  </div>
+  <button
+    class="shrink-0"
+    icon="close"
+    type="button"
+    ui-icon-button
+    [attr.aria-label]="'history.recap.close' | transloco"
+    [label]="'history.recap.close' | transloco"
+    (click)="close()"
+  ></button>
+</div>
 
+@if (view(); as recap) {
   @if (recap.time) {
     <p class="type-item mt-4 mb-0">{{ 'history.recap.duration' | transloco }}</p>
     <p class="slap type-hero mt-1 mb-0 tabular-nums">{{ recap.time }}</p>
@@ -56,6 +66,23 @@
 
   <app-fresh-stickers class="mt-8" [at]="finished ? recap.finishedAt : undefined" />
 
+  @if (aislesOffer(); as offer) {
+    <section class="mt-6 mr-2" ui-card>
+      <h2 class="type-section">{{ 'history.recap.aisles' | transloco }}</h2>
+      <p class="type-body mt-2 mb-4">{{ 'history.recap.aislesText' | transloco }}</p>
+      <a
+        class="h-auto! min-h-(--control) py-2 text-center wrap-anywhere whitespace-normal!"
+        size="m"
+        ui-button
+        variant="ink"
+        [block]="true"
+        [routerLink]="offer.path"
+        (click)="orderAisles()"
+        >{{ 'history.recap.orderAisles' | transloco: { of: offer.of } }}</a
+      >
+    </section>
+  }
+
   @if (streak(); as series) {
     <div class="mt-6 flex flex-col items-start gap-2">
       <ui-tag size="m">{{ series.label | transloco: { count: series.count } }}</ui-tag>
@@ -69,11 +96,9 @@
     }}</a>
   </div>
 } @else if (gone()) {
-  <h1 appHeadingFocus class="type-title mt-6">{{ 'history.recap.gone' | transloco }}</h1>
   <p class="type-body mt-3">{{ 'history.recap.goneText' | transloco }}</p>
   <a class="mt-6" ui-button [block]="true" [routerLink]="listsPath">{{ 'history.recap.lists' | transloco }}</a>
 } @else {
-  <h1 appHeadingFocus class="type-title mt-6">{{ 'history.recap.title' | transloco }}</h1>
   @if (failed()) {
     <ui-alert class="mt-6">{{
       (offline() ? 'history.recap.offline' : 'history.recap.unreachable') | transloco

@@ -51,8 +51,8 @@ test('takes, changes, removes and finishes with a mouse', async ({ page }) => {
   await expect(page.locator('ui-toast')).toContainText('Retiré de la liste');
 
   await page.getByRole('button', { name: 'Terminer les courses' }).click();
-  await page.getByRole('button', { name: 'Terminer et archiver' }).click();
-  await page.getByRole('button', { name: 'Voir la nouvelle liste' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Terminer les courses' }).click();
+  await page.getByRole('button', { name: 'Fermer' }).click();
   await expect(page.getByText('2 articles au total')).toBeVisible();
 });
 
@@ -81,9 +81,9 @@ test('takes, changes, removes and finishes with the keyboard alone', async ({ pa
 
   await tabTo(page, page.getByRole('button', { name: 'Terminer les courses' }));
   await page.keyboard.press('Enter');
-  await tabTo(page, page.getByRole('button', { name: 'Terminer et archiver' }));
+  await tabTo(page, page.getByRole('dialog').getByRole('button', { name: 'Terminer les courses' }));
   await page.keyboard.press('Enter');
-  await tabTo(page, page.getByRole('button', { name: 'Voir la nouvelle liste' }));
+  await tabTo(page, page.getByRole('button', { name: 'Fermer' }));
   await page.keyboard.press('Enter');
   await expect(page.getByText('2 articles au total')).toBeVisible();
 });
@@ -154,7 +154,7 @@ test('switches, adds and renames a store with the keyboard alone', async ({ page
   await expect(page.getByRole('button', { name: 'Monoprix' })).toBeFocused();
 
   await page.keyboard.press('Enter');
-  await tabTo(page, sheet.getByRole('link', { name: 'Réglages du magasin Monoprix' }));
+  await tabTo(page, sheet.getByRole('link', { name: 'Réglages de Monoprix' }));
   await page.keyboard.press('Enter');
   await expect(page.getByRole('heading', { level: 1, name: 'Monoprix' })).toBeFocused();
   await expectNoAccessibilityViolations(page);

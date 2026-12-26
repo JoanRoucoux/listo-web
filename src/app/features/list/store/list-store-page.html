@@ -7,13 +7,15 @@
     [label]="'list.aisles.backToList' | transloco"
     [routerLink]="listPath"
   ></a>
-  <h1 appHeadingFocus class="type-title min-w-0 wrap-anywhere">{{ name() ?? ('list.store.title' | transloco) }}</h1>
+  <h1 appHeadingFocus class="type-title min-w-0 flex-1 wrap-anywhere">
+    {{ name() ?? ('list.store.title' | transloco) }}
+  </h1>
   @if (name()) {
     <button
       icon="pencil"
       type="button"
       ui-icon-button
-      variant="plain"
+      variant="lift"
       [attr.aria-label]="'list.store.edit' | transloco"
       [label]="'list.store.edit' | transloco"
       (click)="renaming.set(true)"
@@ -31,25 +33,25 @@
 <ol class="mt-6 flex list-none flex-col gap-3 p-0">
   @for (row of rows(); track row.id) {
     <li
-      class="box-border flex min-h-(--row) items-center gap-2 rounded-(--radius-tile) pr-2 pl-3 text-(--r-ink) shadow-(--lift)"
+      class="box-border flex min-h-(--row) items-center gap-2 rounded-(--radius-tile) pr-2 pl-4 text-(--r-ink) shadow-(--lift)"
       data-sort-row
       [attr.data-row]="row.id"
       [style.--ink]="'var(--r-ink)'"
       [style.background]="'var(--' + row.tone + ')'"
       (animationend)="settled($event)"
     >
+      <span class="type-item min-w-0 flex-1">{{ row.name }}</span>
       <button
-        tone="ink"
+        icon="close"
         type="button"
-        ui-check
+        ui-icon-button
+        variant="plain"
         [attr.aria-label]="'list.aisles.drop' | transloco: { name: row.name }"
-        [attr.data-control]="row.id + ':check'"
-        [checked]="true"
+        [attr.data-control]="row.id + ':drop'"
         [disabled]="rows().length === 1"
         [label]="'list.aisles.drop' | transloco: { name: row.name }"
         (click)="drop(row.id)"
       ></button>
-      <span class="type-item min-w-0 flex-1">{{ row.name }}</span>
       <ui-sort-handle
         [downLabel]="'list.aisles.down' | transloco: { name: row.name }"
         [first]="$first"

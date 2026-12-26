@@ -16,8 +16,12 @@ import { toCurrentStore } from './store/list-store-redirect';
 export const LIST_ROUTES: Routes = [
   {
     path: '',
-    providers: [provideTranslocoScope('list'), ListFeedbackStore],
-    resolve: { translations: preloadScope('list'), storeForm: preloadScope('stores') },
+    providers: [provideTranslocoScope('list', 'cupboard'), ListFeedbackStore],
+    resolve: {
+      translations: preloadScope('list'),
+      storeForm: preloadScope('stores'),
+      cupboard: preloadScope('cupboard'),
+    },
     children: [
       {
         path: '',
