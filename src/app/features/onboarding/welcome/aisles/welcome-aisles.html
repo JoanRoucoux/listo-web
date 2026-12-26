@@ -1,22 +1,22 @@
 <ol class="flex list-none flex-col gap-3 p-0">
   @for (row of rows(); track row.id) {
     <li
-      class="box-border flex min-h-(--row) items-center gap-2 rounded-(--radius-tile) pr-2 pl-3 text-(--r-ink) shadow-(--lift)"
+      class="box-border flex min-h-(--row) items-center gap-2 rounded-(--radius-tile) pr-2 pl-4 text-(--r-ink) shadow-(--lift)"
       data-sort-row
       [style.--ink]="'var(--r-ink)'"
       [style.background]="'var(--' + row.tone + ')'"
     >
+      <span class="type-item min-w-0 flex-1">{{ row.name }}</span>
       <button
-        tone="ink"
+        icon="close"
         type="button"
-        ui-check
-        [attr.aria-label]="'onboarding.aisles.uncheck' | transloco: { name: row.name }"
+        ui-icon-button
+        variant="plain"
+        [attr.aria-label]="'onboarding.aisles.remove' | transloco: { name: row.name }"
         [attr.data-control]="row.id"
-        [checked]="true"
-        [label]="'onboarding.aisles.uncheck' | transloco: { name: row.name }"
+        [label]="'onboarding.aisles.remove' | transloco: { name: row.name }"
         (click)="drop(row.id)"
       ></button>
-      <span class="type-item min-w-0 flex-1">{{ row.name }}</span>
       <ui-sort-handle
         [downLabel]="'onboarding.aisles.down' | transloco: { name: row.name }"
         [first]="$first"

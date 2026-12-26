@@ -44,48 +44,67 @@ describe('MenuPage', () => {
     vi.unstubAllGlobals();
   });
 
-  it('shows the seven days of the week with their two slots', async () => {
+  it('shows the seven days of the week with their two slots, the past ones in one card', async () => {
     await openMenu({ meals: [meal('m1', '2026-12-21', 'evening', { meals: 2 })] });
 
-    expect(await screen.findByText('Semaine du 21 décembre')).toBeInTheDocument();
-    expect((await screen.findAllByRole('region')).map((region) => region.querySelector('h2')!.textContent)).toEqual([
-      'Mercredi 23',
-      'Jeudi 24',
-      'Vendredi 25',
-      'Samedi 26',
-      'Dimanche 27',
-    ]);
+    expect(await screen.findByRole('heading', { level: 1, name: 'Cette semaine' })).toBeInTheDocument();
+    expect(screen.getByText('Du 21 au 27 décembre')).toBeInTheDocument();
+    expect(
+      (await screen.findAllByRole('region')).map((region) => region.querySelector('h2')!.textContent!.trim()),
+    ).toEqual(['Lundi 21', 'Mardi 22', 'Mercredi 23', 'Jeudi 24', 'Vendredi 25', 'Samedi 26', 'Dimanche 27']);
     expect((await day('Mercredi 23')).getByText('Aujourd’hui')).toBeInTheDocument();
-    await click('Lundi et mardi, 1 repas à noter');
-    expect(screen.getByRole('button', { name: /^Lundi et mardi/ })).toHaveAttribute('aria-expanded', 'true');
-    expect(screen.getAllByRole('region')).toHaveLength(7);
     const monday = await day('Lundi 21');
-    expect(monday.getByRole('button', { name: 'Choisir une recette pour lundi midi' })).toBeEnabled();
-    expect((await slot('lundi soir')).getByRole('link', { name: 'Curry' })).toHaveAttribute('href', '/recipes/curry');
-    await waitFor(() =>
-      expect(screen.getByRole('group', { name: 'lundi soir' })).toHaveTextContent('4 portions × 2 repas'),
-    );
-    expect((await slot('mardi midi')).getByText('Restes')).toBeInTheDocument();
-    expect(screen.getByRole('group', { name: 'mardi midi' })).toHaveTextContent('Curry');
+    await waitFor(() => expect(monday.getByRole('link', { name: 'Curry' })).toHaveAttribute('href', '/recipes/curry'));
+    expect(monday.getByRole('button', { name: 'J’ai cuisiné Curry, lundi soir' })).toBeInTheDocument();
+    const tuesday = await day('Mardi 22');
+    expect(tuesday.getByText(/^Restes de «\sCurry\s»$/)).toBeInTheDocument();
+    expect(tuesday.queryByRole('button')).not.toBeInTheDocument();
+    expect((await day('Jeudi 24')).getByRole('button', { name: 'Choisir une recette pour jeudi midi' })).toBeEnabled();
   });
 
-  it('moves from week to week in the address, and falls back to this one', async () => {
-    const { router } = await openMenu({ url: '/menu?week=nope' });
-    expect(await screen.findByText('Semaine du 21 décembre')).toBeInTheDocument();
+  it('brings a day of the strip into view, and its heading into focus', async () => {
+    const scrolled = vi.fn();
+    Element.prototype.scrollIntoView = scrolled;
+    await openMenu({ meals: [meal('m1', '2026-12-24', 'evening', { meals: 2 })] });
+    const strip = within(await screen.findByRole('list', { name: 'Jours de la semaine' }));
 
-    await click(/^Semaine suivante\s: semaine du 28 décembre$/);
-    expect(await screen.findByText('Semaine du 28 décembre')).toBeInTheDocument();
+    expect(strip.getAllByRole('button')).toHaveLength(7);
+    expect(strip.getByRole('button', { name: 'mercredi 23 décembre, rien de prévu' })).toHaveAttribute(
+      'aria-current',
+      'date',
+    );
+    expect(strip.getByRole('button', { name: 'vendredi 25 décembre, 1 repas prévu' })).toBeInTheDocument();
+    await userEvent.click(strip.getByRole('button', { name: 'jeudi 24 décembre, 1 repas prévu' }));
+    expect(scrolled).toHaveBeenLastCalledWith({ behavior: 'smooth', block: 'start' });
+    expect(screen.getByRole('heading', { name: 'Jeudi 24' })).toHaveFocus();
+
+    vi.stubGlobal('matchMedia', () => ({ matches: true }));
+    await userEvent.click(strip.getByRole('button', { name: 'lundi 21 décembre, rien de prévu' }));
+    expect(scrolled).toHaveBeenLastCalledWith({ behavior: 'auto', block: 'start' });
+    expect(screen.getByRole('heading', { name: 'Lundi 21' })).toHaveFocus();
+  });
+
+  it('moves from week to week in the address, and comes back to this one', async () => {
+    const { router } = await openMenu({ url: '/menu?week=nope' });
+    expect(await screen.findByRole('heading', { level: 1, name: 'Cette semaine' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Revenir à cette semaine' })).not.toBeInTheDocument();
+
+    await click('Semaine du 28 décembre');
+    expect(await screen.findByRole('heading', { level: 1, name: 'Semaine prochaine' })).toBeInTheDocument();
     expect(router.url).toBe('/menu?week=2026-12-28');
 
-    await click(/^Semaine précédente\s: semaine du 21 décembre$/);
+    await click('Semaine du 4 janvier 2027');
+    await click('Revenir à cette semaine');
     await waitFor(() => expect(router.url).toBe('/menu'));
+    await click('Semaine du 14 décembre');
+    expect(await screen.findByRole('heading', { level: 1, name: 'Semaine dernière' })).toBeInTheDocument();
   });
 
   it('offers to cook the next meal of today, with its servings and its meal', async () => {
     await openMenu({ meals: [{ ...LUNCH, meals: 2 }, meal('m3', '2026-12-24', 'evening')] });
 
     const next = await slot('mercredi midi');
-    expect(next.getByRole('link', { name: 'Cuisiner Curry, mercredi midi' })).toHaveAttribute(
+    expect(next.getByRole('link', { name: /^Cuisiner pas à pas\s: Curry, mercredi midi$/ })).toHaveAttribute(
       'href',
       '/recipes/curry/cook?servings=8&meal=m1',
     );
@@ -99,26 +118,24 @@ describe('MenuPage', () => {
       before: (fake) => fake.on('POST /api/recipes/curry/cookings', { body: CURRY }),
     });
 
-    await click(/^Lundi et mardi/);
     await click('J’ai cuisiné Curry, mardi soir');
 
     const past = await slot('mardi soir');
     expect(past.getByText('Cuisiné')).toBeInTheDocument();
     expect(past.queryByRole('button', { name: /J’ai cuisiné/ })).not.toBeInTheDocument();
     await waitFor(() => expect(bodyOf(api, 'POST /api/recipes/curry/cookings')).toMatchObject({ mealId: 'm1' }));
-    expect(screen.getByRole('button', { name: 'Lundi et mardi' })).toBeInTheDocument();
     expect((await slot('mercredi soir')).getByRole('link', { name: /^Cuisiner/ })).toBeInTheDocument();
   });
 
-  it('plans a recipe chosen in the sheet, for as many meals as fit', async () => {
+  it('plans a recipe chosen in the sheet, for one meal', async () => {
     const { api } = await openMenu({ meals: [meal('m4', '2026-12-25', 'noon')] });
-    api.on(PLAN, { body: menu(WEEK, meal('m9', '2026-12-24', 'evening', { meals: 2 })) });
+    api.on(PLAN, { body: menu(WEEK, meal('m9', '2026-12-24', 'evening')) });
 
     await click('Choisir une recette pour jeudi soir');
     const sheet = within(await screen.findByRole('dialog', { name: 'Choisir une recette' }));
     expect(sheet.getByText('Jeudi 24 décembre, soir')).toBeInTheDocument();
     expect(sheet.queryByRole('textbox')).not.toBeInTheDocument();
-    expect(sheet.getByRole('radio', { name: '2' })).toBeDisabled();
+    expect(sheet.getByRole('link', { name: 'Nouvelle recette' })).toHaveAttribute('href', '/recipes/new');
     await userEvent.click(sheet.getByRole('button', { name: /^Curry/ }));
 
     await waitFor(() =>
@@ -134,7 +151,7 @@ describe('MenuPage', () => {
     await waitFor(() => expect(screen.getByTestId('menu-announcer')).toHaveTextContent('Au menu, jeudi soir'));
   });
 
-  it('searches the recipes above eight of them, and takes the chosen number of meals', async () => {
+  it('searches the recipes above eight of them', async () => {
     const many = Array.from({ length: 9 }, (_, index) => recipe(`r${index}`, `Recette ${index}`));
     const { api } = await openMenu({ recipes: [...many, SOUP] });
     api.on(PLAN, { body: menu(WEEK) });
@@ -142,11 +159,10 @@ describe('MenuPage', () => {
     await click('Choisir une recette pour jeudi soir');
     const sheet = within(await screen.findByRole('dialog'));
     await userEvent.type(sheet.getByRole('textbox', { name: 'Chercher une recette' }), 'sou');
-    expect(sheet.getAllByRole('button', { name: /Recette|Soupe/ })).toHaveLength(1);
-    await userEvent.click(sheet.getByRole('radio', { name: '3' }));
+    expect(sheet.getAllByRole('button', { name: /Recette \d|Soupe/ })).toHaveLength(1);
     await userEvent.click(sheet.getByRole('button', { name: /^Soupe/ }));
 
-    await waitFor(() => expect(bodyOf(api, PLAN)).toMatchObject({ recipeId: 'soup', meals: 3 }));
+    await waitFor(() => expect(bodyOf(api, PLAN)).toMatchObject({ recipeId: 'soup', meals: 1 }));
   });
 
   it('leads a household without recipes to a new one', async () => {
@@ -218,8 +234,7 @@ describe('MenuPage', () => {
     expect(gone.queryByRole('link')).not.toBeInTheDocument();
     expect(gone.queryByRole('button', { name: /cuisiné/ })).not.toBeInTheDocument();
     expect(gone.getByRole('button', { name: 'Retirer Ancienne tarte, mercredi midi' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /^Mettre le menu sur la liste/ })).toBeDisabled();
-    expect(screen.getByText('Les recettes supprimées ne sont pas ajoutées.')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /^Mettre/ })).not.toBeInTheDocument();
   });
 
   it('only reads a past week, except for what was cooked', async () => {
@@ -237,16 +252,17 @@ describe('MenuPage', () => {
     expect(screen.queryByRole('heading', { name: 'À refaire' })).not.toBeInTheDocument();
   });
 
-  it('proposes what was not cooked for four weeks, on the first free evening from today', async () => {
+  it('proposes what was not cooked for four weeks, and asks which evening', async () => {
     const old = recipe('quiche', 'Quiche', { cookedCount: 1, lastCookedAt: '2026-11-20T19:00:00Z' });
     const recent = recipe('pesto', 'Pesto', { cookedCount: 1, lastCookedAt: '2026-12-10T19:00:00Z' });
     const { api } = await openMenu({ recipes: [CURRY, old, recent], meals: [DINNER] });
     api.on(PLAN, { body: menu(WEEK) });
 
-    await click(/^Quiche, il y a 4 semaines\s: placer jeudi soir$/);
-
+    await click('Quiche, il y a 4 semaines');
     expect(screen.queryByRole('button', { name: /^Pesto/ })).not.toBeInTheDocument();
-    await waitFor(() => expect(bodyOf(api, PLAN)).toMatchObject({ recipeId: 'quiche', day: '2026-12-24', meals: 1 }));
+    await userEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Samedi 26' }));
+
+    await waitFor(() => expect(bodyOf(api, PLAN)).toMatchObject({ recipeId: 'quiche', day: '2026-12-26', meals: 1 }));
   });
 
   it('takes a past week again, and says how many recipes came', async () => {
@@ -276,29 +292,38 @@ describe('MenuPage', () => {
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 
-  it('puts the uncooked meals from today on the list', async () => {
+  it('puts on the list what is missing, naming it, with exactly these meals', async () => {
     const { api } = await openMenu({
-      before: (fake) => fake.on('GET /api/articles', { body: [{ id: 'a-Riz', name: 'Riz', usualQuantity: 500 }] }),
       meals: [
         meal('m0', '2026-12-22', 'evening'),
         { ...LUNCH, meals: 2 },
+        DINNER,
         meal('m3', '2026-12-25', 'noon', { cookedAt: '2026-12-20T10:00:00Z' }),
+        meal('m4', '2026-12-26', 'noon', { shopping: 'listed' }),
       ],
     });
     api.on('POST /api/list/additions?storeId=s1', { body: { id: 'l1', revision: 2, items: [] } });
 
-    await click('Mettre le menu sur la liste 1 article');
+    const send = await screen.findByRole('button', { name: /^Mettre 2 recettes sur la liste/ });
+    expect(send).toHaveTextContent('Curry, soupe');
+    await userEvent.click(send);
     const sheet = within(await screen.findByRole('dialog', { name: 'Recettes du menu' }));
-    expect(screen.getByText(/à la liste de Lidl/)).toBeInTheDocument();
-    await userEvent.click(await sheet.findByRole('button', { name: 'Ajouter 1 article à la liste' }));
+    await userEvent.click(await sheet.findByRole('button', { name: /^Ajouter \d/ }));
 
     await waitFor(() =>
       expect(bodyOf(api, 'POST /api/list/additions?storeId=s1')).toMatchObject({
-        recipes: [{ recipeId: 'curry', servings: 8 }],
+        recipes: [
+          { recipeId: 'curry', servings: 8 },
+          { recipeId: 'soup', servings: 4 },
+        ],
       }),
     );
-    await userEvent.click((await screen.findAllByRole('button', { name: 'Fermer' })).at(-1)!);
-    expect(screen.getByRole('link', { name: 'Voir la liste' })).toHaveAttribute('href', '/');
+  });
+
+  it('names one missing recipe in the singular', async () => {
+    await openMenu({ meals: [LUNCH] });
+
+    expect(await screen.findByRole('button', { name: /^Mettre 1 recette sur la liste/ })).toBeEnabled();
   });
 
   it('disables the writes and says so without network, keeping what was read', async () => {

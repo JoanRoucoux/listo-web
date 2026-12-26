@@ -56,5 +56,13 @@
       "current": "Ce téléphone, clé créée le {{date}}",
       "exists": "Ce téléphone a déjà une clé d’accès."
     }
+  },
+  "trophies": {
+    "title": "Trophées",
+    "see": "Voir les trophées",
+    "count": "{{earned}} trophées sur {{total}}",
+    "countOne": "{{earned}} trophée sur {{total}}",
+    "streakOne": "1 semaine bouclée",
+    "streakMany": "{{count}} semaines bouclées d’affilée"
   }
 }

@@ -7,21 +7,19 @@
   <div class="mt-3 flex flex-col items-start gap-2">
     @for (recipe of recipes(); track recipe.recipeId) {
       <button
-        class="h-auto! min-h-(--control) max-w-full py-1 text-left wrap-anywhere whitespace-normal!"
+        class="h-auto! min-h-11 max-w-full py-1 text-left wrap-anywhere whitespace-normal!"
         icon="plus"
         type="button"
         ui-chip
-        [attr.aria-label]="
-          evening() ? ('menu.redo.place' | transloco: { name: recipe.name, ago: recipe.ago, when: evening() }) : null
-        "
-        [disabled]="offline() || !evening()"
-        (click)="placed.emit(recipe)"
+        [attr.data-date]="recipe.recipeId"
+        [disabled]="offline() || full()"
+        (click)="picked.emit(recipe)"
       >
         {{ recipe.name }}<span class="text-(--muted)">, {{ recipe.ago }}</span>
       </button>
     }
   </div>
-  @if (!evening()) {
+  @if (full()) {
     <p class="type-small mt-2 text-(--muted)">{{ 'menu.redo.full' | transloco }}</p>
   }
 }

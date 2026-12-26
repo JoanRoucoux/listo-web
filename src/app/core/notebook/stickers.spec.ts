@@ -1,7 +1,7 @@
 import type { Sticker } from '@core/api-client/listoAPI.schemas';
 
 import french from '../../../../public/i18n/notebook/fr.json';
-import { STICKER_LOOKS, earnedDay, earnedShortDay, freshAt, knownStickers } from './stickers';
+import { STICKER_LOOKS, earnedShortDay, freshAt, knownStickers } from './stickers';
 
 const sticker = (code: string, earnedAt?: string): Sticker =>
   ({ code, earnedAt, progress: earnedAt ? 1 : 0, goal: 1 }) as Sticker;
@@ -29,8 +29,6 @@ describe('stickers', () => {
   });
 
   it('should tell the local day in words, with the year when it is not this one', () => {
-    expect(earnedDay('2026-12-01T12:00:00Z', '2026-12-23')).toBe('1er décembre');
-    expect(earnedDay('2025-11-15T12:00:00Z', '2026-12-23')).toBe('15 novembre 2025');
     expect(earnedShortDay('2026-11-15T12:00:00Z', '2026-12-23')).toBe('15 nov.');
     expect(earnedShortDay('2025-12-01T12:00:00Z', '2026-12-23')).toBe('1er déc. 2025');
   });
@@ -62,7 +60,7 @@ describe('stickers', () => {
       'mark',
       'r-frais',
       'Zéro oubli',
-      'Une liste d’au moins 5 articles pris a été terminée sans aucun article reporté deux fois de suite.',
+      'Une liste d’au moins 5 articles pris a été terminée sans laisser deux fois de suite le même article.',
       'Prenez au moins 5 articles et terminez sans reporter deux fois de suite le même article.',
       'Sans report répété',
     ],

@@ -1,17 +1,27 @@
-<button
-  icon="chevron-left"
-  type="button"
-  ui-icon-button
-  [attr.aria-label]="'menu.previous' | transloco: { week: previous() }"
-  [label]="'menu.previous' | transloco: { week: previous() }"
-  (click)="moved.emit(-1)"
-></button>
-<p aria-live="polite" class="type-item m-0 min-w-0 flex-1 text-center">{{ heading() }}</p>
-<button
-  icon="chevron-right"
-  type="button"
-  ui-icon-button
-  [attr.aria-label]="'menu.next' | transloco: { week: next() }"
-  [label]="'menu.next' | transloco: { week: next() }"
-  (click)="moved.emit(1)"
-></button>
+<div class="flex items-center gap-2">
+  <div aria-live="polite" class="min-w-0 flex-1">
+    <h1 class="type-title m-0 wrap-anywhere">{{ name() }}</h1>
+    <p class="type-meta mt-1 mb-0 text-(--muted)">{{ span() }}</p>
+  </div>
+  <button
+    icon="chevron-left"
+    type="button"
+    ui-icon-button
+    [attr.aria-label]="previous()"
+    [label]="previous()"
+    (click)="moved.emit(-1)"
+  ></button>
+  <button
+    icon="chevron-right"
+    type="button"
+    ui-icon-button
+    [attr.aria-label]="next()"
+    [label]="next()"
+    (click)="moved.emit(1)"
+  ></button>
+</div>
+@if (away()) {
+  <button class="mt-3 min-h-11" icon="calendar" type="button" ui-chip (click)="returned.emit()">
+    {{ 'menu.back' | transloco }}
+  </button>
+}

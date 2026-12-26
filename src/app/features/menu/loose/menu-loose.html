@@ -1,0 +1,22 @@
+@if (recipes().length) {
+  <h2 class="type-section mt-8">{{ 'menu.loose.title' | transloco }}</h2>
+  <p class="type-small mt-2 text-(--muted)">{{ 'menu.loose.' + (stage() ?? 'mixed') | transloco }}</p>
+  <div class="mx-1 mt-3" padding="none" ui-card>
+    @for (recipe of recipes(); track recipe.recipeId) {
+      <button
+        class="wrap-anywhere"
+        icon="calendar"
+        type="button"
+        ui-list-row
+        [attr.data-date]="recipe.recipeId"
+        [description]="stage() ? undefined : ('menu.stage.' + recipe.stage | transloco)"
+        [disabled]="offline()"
+        [label]="recipe.name"
+        [separator]="!$first"
+        (click)="picked.emit(recipe)"
+      >
+        <ng-container />
+      </button>
+    }
+  </div>
+}

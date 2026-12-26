@@ -11,8 +11,8 @@ import { AccountPage } from './account-page';
 export const ACCOUNT_ROUTES: Routes = [
   {
     path: '',
-    providers: [provideTranslocoScope('account')],
-    resolve: { translations: preloadScope('account') },
+    providers: [provideTranslocoScope('account', 'notebook')],
+    resolve: { translations: preloadScope('account'), notebook: preloadScope('notebook') },
     children: [
       { path: '', component: AccountPage, title: 'pageTitle.account', canMatch: [sessionGuard(isAccountOpen)] },
     ],

@@ -1,6 +1,7 @@
+import { Location } from '@angular/common';
 import { provideHttpClient } from '@angular/common/http';
 import { TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
+import { Router, provideRouter } from '@angular/router';
 
 import { provideTranslocoScope } from '@jsverse/transloco';
 import { render, screen, within } from '@testing-library/angular';
@@ -48,8 +49,7 @@ describe('NotebookPage', () => {
     TestBed.tick();
   };
 
-  const stickers = (): HTMLElement[] =>
-    within(screen.getByRole('list', { name: 'Autocollants' })).getAllByRole('button');
+  const stickers = (): HTMLElement[] => within(screen.getByRole('list', { name: 'Trophées' })).getAllByRole('button');
 
   afterEach(() => {
     vi.unstubAllGlobals();
@@ -59,7 +59,7 @@ describe('NotebookPage', () => {
   it('should show the 24 stickers in the order of the server, earned or not, and the streak', async () => {
     await open((next) => next.on(NOTEBOOK, { body: book(5, [{ code: 'from-the-future', progress: 0, goal: 1 }]) }));
 
-    expect(await screen.findByText('1 autocollant sur 24')).toBeInTheDocument();
+    expect(await screen.findByText('1 trophée sur 24')).toBeInTheDocument();
     expect(stickers()).toHaveLength(24);
     expect(stickers()[0]).toHaveTextContent('Première liste 15 nov. obtenu');
     expect(stickers()[1]).toHaveTextContent('Foyer réuni 3 sur 10 personnes à débloquer');
@@ -72,7 +72,7 @@ describe('NotebookPage', () => {
     await open((next) => next.on(NOTEBOOK, { body: book(1) }));
     delete EARNED['together'];
 
-    expect(await screen.findByText('2 autocollants sur 24')).toBeInTheDocument();
+    expect(await screen.findByText('2 trophées sur 24')).toBeInTheDocument();
     expect(screen.getByText('semaine bouclée')).toBeInTheDocument();
   });
 
@@ -84,7 +84,7 @@ describe('NotebookPage', () => {
   });
 
   it.each([
-    [/^Première liste/, 'Première liste', 'Le foyer a terminé sa première liste de courses.', 'Obtenu le 15 novembre'],
+    [/^Première liste/, 'Première liste', 'Le foyer a terminé sa première liste de courses.', 'Obtenu le 15 nov.'],
     [/^Foyer réuni/, 'Foyer réuni (à débloquer)', 'Invitez une deuxième personne dans le foyer.', '3 sur 10 personnes'],
   ])('should explain the sticker %s in a sheet', async (name, title, rule, when) => {
     await open((next) => next.on(NOTEBOOK, { body: book() }));
@@ -107,14 +107,14 @@ describe('NotebookPage', () => {
 
     await userEvent.click(screen.getByRole('button', { name: 'Réessayer' }));
 
-    expect(await screen.findByRole('list', { name: 'Autocollants' })).toBeInTheDocument();
+    expect(await screen.findByRole('list', { name: 'Trophées' })).toBeInTheDocument();
   });
 
   it('should say that the notebook waits for the network', async () => {
     vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
     await open((next) => next.on(NOTEBOOK, 'offline'));
 
-    expect(await screen.findByText(/le carnet s’affichera dès que le réseau reviendra/)).toBeInTheDocument();
+    expect(await screen.findByText(/les trophées s’afficheront dès que le réseau reviendra/)).toBeInTheDocument();
   });
 
   it('should count no earned sticker in the singular', async () => {
@@ -123,6 +123,49 @@ describe('NotebookPage', () => {
     await open((next) => next.on(NOTEBOOK, { body: book() }));
     EARNED['first-list'] = first;
 
-    expect(await screen.findByText('0 autocollant sur 24')).toBeInTheDocument();
+    expect(await screen.findByText('0 trophée sur 24')).toBeInTheDocument();
+  });
+
+  it.each([
+    ['/account', 'Retour au compte'],
+    ['/menu?week=2026-12-28', 'Retour au menu'],
+    ['/past-lists/l1', 'Retour au récap'],
+    ['/recipes/curry', 'Retour'],
+    ['/', 'Retour à la liste'],
+  ])('should lead back to %s, where it was opened from', async (url, name) => {
+    const back = vi.fn();
+    api = fakeApi();
+    api.on(NOTEBOOK, { body: book() });
+    const currentNavigation = (): object => ({ previousNavigation: { finalUrl: { toString: () => url } } });
+    await render(NotebookPage, {
+      imports: [getTranslocoTestingModule({ langs: { fr: {}, 'notebook/fr': french } })],
+      providers: [
+        provideHttpClient(),
+        { provide: Router, useValue: { currentNavigation } },
+        provideTranslocoScope('notebook'),
+        { provide: SessionStore, useValue: sessionStub() },
+        { provide: Location, useValue: { back, path: () => '', subscribe: () => ({ unsubscribe: vi.fn() }) } },
+      ],
+    });
+    const link = await screen.findByRole('link', { name });
+    expect(link).toHaveAttribute('href', url);
+
+    await userEvent.click(link);
+
+    expect(back).toHaveBeenCalledOnce();
+  });
+
+  it('should lead to the list within the app when opened on its own, and leave a new tab to the browser', async () => {
+    await open((next) => next.on(NOTEBOOK, { body: book() }));
+    const navigate = vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
+    const link = await screen.findByRole('link', { name: 'Retour à la liste' });
+
+    const modified = new MouseEvent('click', { bubbles: true, cancelable: true, metaKey: true });
+    link.addEventListener('click', (event) => event.preventDefault(), { once: true });
+    link.dispatchEvent(modified);
+    expect(navigate).not.toHaveBeenCalled();
+    await userEvent.click(link);
+
+    expect(navigate).toHaveBeenCalledExactlyOnceWith('/');
   });
 });

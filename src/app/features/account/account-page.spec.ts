@@ -19,6 +19,7 @@ import { type FakeApi, fakeApi } from '@shared/testing/fake-api';
 import { getTranslocoTestingModule } from '@shared/testing/transloco-testing';
 
 import french from '../../../../public/i18n/account/fr.json';
+import notebook from '../../../../public/i18n/notebook/fr.json';
 import { AccountPage } from './account-page';
 
 const MEMBERS = 'GET /api/household/members';
@@ -40,12 +41,12 @@ describe('AccountPage', () => {
 
   const renderPage = async (): Promise<void> => {
     await render(AccountPage, {
-      imports: [getTranslocoTestingModule({ langs: { fr: {}, 'account/fr': french } })],
+      imports: [getTranslocoTestingModule({ langs: { fr: {}, 'account/fr': french, 'notebook/fr': notebook } })],
       providers: [
         provideZonelessChangeDetection(),
         provideHttpClient(),
         provideRouter([]),
-        provideTranslocoScope('account'),
+        provideTranslocoScope('account', 'notebook'),
         { provide: Platform, useValue: { share, copy } },
         { provide: ThemeStore, useValue: { preference, set } },
         { provide: PasskeyCeremony, useValue: { isSupported: () => true } },
@@ -132,6 +133,57 @@ describe('AccountPage', () => {
     await click('Réessayer');
 
     await vi.waitFor(() => expect(screen.queryByRole('alert')).not.toBeInTheDocument());
+  });
+
+  const trophies = (earned: Record<string, string>, streak: number): object => ({
+    streak,
+    weekListDone: false,
+    weekMenuDone: false,
+    stickers: ['first-list', 'together', 'menu-kept', 'express', 'from-the-future'].map((code) => ({
+      code,
+      earnedAt: earned[code],
+      progress: 0,
+      goal: 1,
+    })),
+  });
+
+  it('should show the last three trophies, their count and the streak', async () => {
+    api.on('GET /api/notebook', {
+      body: trophies(
+        {
+          'first-list': '2026-11-15T10:00:00Z',
+          together: '2026-11-16T10:00:00Z',
+          'menu-kept': '2026-12-06T10:00:00Z',
+          express: '2026-12-13T10:00:00Z',
+        },
+        5,
+      ),
+    });
+    await renderPage();
+
+    const link = await screen.findByRole('link', { name: /4 trophées sur 4/ });
+    expect(link).toHaveAttribute('href', '/notebook');
+    expect(link).toHaveTextContent('5 semaines bouclées d’affilée');
+    expect(screen.getByText('Express')).toBeInTheDocument();
+    expect(screen.queryByText('Première liste')).not.toBeInTheDocument();
+  });
+
+  it.each([
+    [1, true],
+    [0, false],
+  ])('should count one trophy in the singular with a streak of %i', async (streak, told) => {
+    api.on('GET /api/notebook', { body: trophies({ together: '2026-11-16T10:00:00Z' }, streak) });
+    await renderPage();
+
+    const link = await screen.findByRole('link', { name: /1 trophée sur 4/ });
+    expect(link.textContent!.includes('1 semaine bouclée')).toBe(told);
+  });
+
+  it('should lead to the trophies before they are read, with no badge', async () => {
+    api.on('GET /api/notebook', 'offline');
+    await renderPage();
+
+    expect(await screen.findByRole('link', { name: 'Voir les trophées' })).toHaveAttribute('href', '/notebook');
   });
 
   it('should change the appearance', async () => {

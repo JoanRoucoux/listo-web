@@ -4,11 +4,13 @@ import { firstValueFrom } from 'rxjs';
 
 import { HouseholdService } from '@core/api-client/household/household.service';
 import type { HouseholdCreation } from '@core/api-client/listoAPI.schemas';
+import { StoreService } from '@core/api-client/store/store.service';
 import { problemCode } from '@core/api-problem/problem-code';
 import { InvitationLink } from '@core/invitation/invitation-link';
 import { Platform } from '@core/platform/platform';
 import { UpdateHold } from '@core/pwa/update-hold';
 import { SessionStore } from '@core/session/session-store';
+import { AislesLater } from '@core/shopping-list/aisles-later';
 
 import { LIST_PATHS } from '@features/list/contract/list-paths';
 
@@ -20,6 +22,8 @@ export type Step = (typeof STEPS)[number];
 @Injectable()
 export class WelcomeStore {
   #householdService = inject(HouseholdService);
+  #storeService = inject(StoreService);
+  #aislesLater = inject(AislesLater);
   #invitationLink = inject(InvitationLink);
   #platform = inject(Platform);
   #sessionStore = inject(SessionStore);
@@ -29,6 +33,7 @@ export class WelcomeStore {
   readonly step = computed<Step>(() => STEPS[this.#index()] as Step);
   readonly index = this.#index.asReadonly();
   readonly pending = signal(false);
+  readonly skipped = signal(false);
   readonly inviting = signal(false);
   readonly unreachable = signal(false);
   readonly link = signal<string | undefined>(undefined);
@@ -44,7 +49,7 @@ export class WelcomeStore {
     this.#index.update((index) => index - 1);
   }
 
-  async create(creation: HouseholdCreation): Promise<void> {
+  async create(creation: HouseholdCreation, { aislesLater = false } = {}): Promise<void> {
     if (this.pending()) {
       return;
     }
@@ -59,9 +64,22 @@ export class WelcomeStore {
         return;
       }
     }
+    this.skipped.set(aislesLater);
+    if (aislesLater) {
+      await this.#skipAisles();
+    }
     this.next();
     this.pending.set(false);
     await this.invite();
+  }
+
+  async #skipAisles(): Promise<void> {
+    try {
+      const stores = await firstValueFrom(this.#storeService.listStores({ timeout: 10_000 }));
+      this.#aislesLater.skip(stores[0]!.id);
+    } catch {
+      return;
+    }
   }
 
   async invite(): Promise<void> {

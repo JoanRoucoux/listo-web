@@ -1,23 +1,18 @@
-<button data-send type="button" ui-button [block]="true" [disabled]="!sendable()" (click)="asked.emit()">
-  {{ 'menu.send.action' | transloco }}
-  @if (lines()) {
-    <ui-badge
-      class="ml-2"
-      tone="mark"
-      [count]="lines()"
-      [label]="(lines() > 1 ? 'menu.send.many' : 'menu.send.one') | transloco: { count: lines() }"
-    />
-  }
-</button>
-<p class="type-small mx-1 mt-2 text-(--muted)">
-  {{ (store() ? 'menu.send.hint' : 'menu.send.hintPlain') | transloco: { store: store() } }}
-</p>
-@if (removed()) {
-  <p class="type-small mx-1 mt-2 text-(--muted)">{{ 'menu.send.removed' | transloco }}</p>
-}
-@if (sent()) {
-  <div class="mt-6 flex flex-col items-start gap-4" role="status">
-    <ui-tag class="slap" size="m" tone="mark" [check]="true">{{ 'menu.send.done' | transloco }}</ui-tag>
+@if (names().length) {
+  <button
+    class="h-auto! py-2 text-center wrap-anywhere whitespace-normal! [&>span]:min-w-0"
+    data-send
+    type="button"
+    ui-button
+    [block]="true"
+    [detail]="detail()"
+    (click)="asked.emit()"
+  >
+    {{ (names().length > 1 ? 'menu.send.many' : 'menu.send.one') | transloco: { count: names().length } }}
+  </button>
+} @else if (listed()) {
+  <div class="flex flex-wrap items-center justify-between gap-3" role="status">
+    <ui-tag class="slap" size="m" tone="mark" [check]="true">{{ 'menu.send.all' | transloco }}</ui-tag>
     <a data-see size="m" ui-button variant="secondary" [routerLink]="listPath">{{ 'menu.send.see' | transloco }}</a>
   </div>
 }

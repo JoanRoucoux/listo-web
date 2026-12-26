@@ -34,10 +34,10 @@ test('reaches the notebook from the list and explains a sticker', async ({ page 
   await open(page, '/');
   await page.getByRole('link', { name: 'Trophées' }).tap();
 
-  await expect(page.getByRole('heading', { level: 1, name: 'Carnet du foyer' })).toBeFocused();
+  await expect(page.getByRole('heading', { level: 1, name: 'Trophées du foyer' })).toBeFocused();
   await expect(page).toHaveTitle('Trophées | Listo');
-  await expect(page.getByText('3 autocollants sur 24')).toBeVisible();
-  await expect(page.getByRole('list', { name: 'Autocollants' }).getByRole('button')).toHaveCount(24);
+  await expect(page.getByText('3 trophées sur 24')).toBeVisible();
+  await expect(page.getByRole('list', { name: 'Trophées' }).getByRole('button')).toHaveCount(24);
   await checkScreen(page);
   const sticker = page.getByRole('button', { name: /^Express/ });
   await sticker.tap();
@@ -49,6 +49,20 @@ test('reaches the notebook from the list and explains a sticker', async ({ page 
   await expect(sticker).toBeFocused();
   await page.getByRole('link', { name: 'Retour à la liste' }).tap();
   await expect(page).toHaveURL('/');
+});
+
+test('leads back to the account or the menu it was opened from', async ({ page }) => {
+  await open(page, '/account');
+  await expect(page.getByRole('link', { name: /^3 trophées sur 24/ })).toBeVisible();
+  await checkScreen(page);
+  await page.getByRole('link', { name: /^3 trophées sur 24/ }).tap();
+  await page.getByRole('link', { name: 'Retour au compte' }).tap();
+  await expect(page).toHaveURL('/account');
+
+  await page.goto('/menu');
+  await page.getByRole('link', { name: 'Trophées' }).tap();
+  await page.getByRole('link', { name: 'Retour au menu' }).tap();
+  await expect(page).toHaveURL('/menu');
 });
 
 test('shows the streak on the menu, and encourages without one', async ({ page }) => {
@@ -75,16 +89,18 @@ test('shows the sticker a cooking has just earned', async ({ page }) => {
   await expect(page.getByText('10 recettes cuisinées').first()).toBeVisible();
   await checkScreen(page);
   await page.getByRole('link', { name: 'Voir les trophées' }).tap();
-  await expect(page.getByRole('heading', { level: 1, name: 'Carnet du foyer' })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: 'Trophées du foyer' })).toBeVisible();
+  await page.getByRole('link', { name: 'Retour', exact: true }).tap();
+  await expect(page).toHaveURL(/\/recipes\/curry/);
 });
 
 test('reads the notebook without network', async ({ page }) => {
   const api = await open(page, '/notebook');
-  await expect(page.getByText('3 autocollants sur 24')).toBeVisible();
+  await expect(page.getByText('3 trophées sur 24')).toBeVisible();
 
   api.offline = true;
   await page.reload();
 
-  await expect(page.getByText('3 autocollants sur 24')).toBeVisible();
+  await expect(page.getByText('3 trophées sur 24')).toBeVisible();
   await checkScreen(page);
 });

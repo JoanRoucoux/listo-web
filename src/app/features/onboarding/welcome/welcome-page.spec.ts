@@ -132,14 +132,14 @@ describe('WelcomePage', () => {
     await renderPage();
     await toAisles();
 
-    expect(screen.getAllByRole('checkbox', { checked: true })).toHaveLength(5);
+    expect(screen.getAllByRole('button', { name: /^Retirer / })).toHaveLength(5);
     expect(screen.getByRole('heading', { name: 'Pas dans ce magasin' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /^Continuer/ })).toHaveTextContent('5 rayons');
 
     await move('Monter', 'Frais');
     await move('Descendre', 'Épicerie');
     await click('Boulangerie');
-    await userEvent.click(screen.getByRole('checkbox', { name: 'Retirer Hygiène de ce magasin' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Retirer Hygiène' }));
     await next();
 
     await title('Inviter le foyer');
@@ -153,15 +153,26 @@ describe('WelcomePage', () => {
     });
   });
 
+  it('should drop the aisles left out once all are in', async () => {
+    await renderPage();
+    await toAisles();
+
+    for (const name of ['Boulangerie', 'Boissons', 'Entretien']) {
+      await click(name);
+    }
+
+    expect(screen.queryByRole('heading', { name: 'Pas dans ce magasin' })).not.toBeInTheDocument();
+  });
+
   it('should need one aisle at least, and count a single one', async () => {
     await renderPage();
     await toAisles();
     for (const name of ['Fruits et légumes', 'Frais', 'Épicerie', 'Surgelés']) {
-      await userEvent.click(screen.getByRole('checkbox', { name: `Retirer ${name} de ce magasin` }));
+      await userEvent.click(screen.getByRole('button', { name: `Retirer ${name}` }));
     }
     expect(screen.getByRole('button', { name: /^Continuer/ })).toHaveTextContent('1 rayon');
 
-    await userEvent.click(screen.getByRole('checkbox', { name: 'Retirer Hygiène de ce magasin' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Retirer Hygiène' }));
 
     expect(screen.getByRole('button', { name: /^Continuer/ })).toBeDisabled();
   });
@@ -318,7 +329,7 @@ describe('WelcomePage', () => {
   it('should keep the focus on an aisle that is ticked or unticked', async () => {
     await renderPage();
     await toAisles();
-    const box = (): HTMLElement => screen.getByRole('checkbox', { name: 'Retirer Frais de ce magasin' });
+    const box = (): HTMLElement => screen.getByRole('button', { name: 'Retirer Frais' });
 
     await userEvent.click(box());
     await vi.waitFor(() => expect(screen.getByRole('button', { name: 'Frais' })).toHaveFocus());
@@ -343,7 +354,7 @@ describe('WelcomePage', () => {
 
     await toInvite();
 
-    expect(await screen.findByText(link())).toHaveClass('type-item');
+    expect(await screen.findByText(link())).toHaveClass('type-section');
   });
 
   it('should not ask for the invitation twice, and show it pending', async () => {

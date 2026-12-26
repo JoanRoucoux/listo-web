@@ -65,7 +65,7 @@
           <p class="type-label text-(--muted)">
             {{ 'onboarding.invite.label' | transloco: { household: household() } }}
           </p>
-          <p class="type-item mt-2 wrap-anywhere select-all">{{ shown }}</p>
+          <p class="type-section mt-2 wrap-anywhere select-all">{{ shown }}</p>
         </div>
       }
     }
@@ -80,7 +80,7 @@
         </h1>
         <p class="type-body">
           {{
-            'onboarding.ready.text'
+            (skipped() ? 'onboarding.ready.later' : 'onboarding.ready.text')
               | transloco
                 : { household: household(), store: store(), count: countKey() | transloco: { count: aisles().length } }
           }}
@@ -108,4 +108,5 @@
   (next)="next()"
   (retry)="invite()"
   (share)="share($event)"
+  (skip)="skip()"
 />

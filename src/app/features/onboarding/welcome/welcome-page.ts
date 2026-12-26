@@ -47,6 +47,7 @@ export class WelcomePage {
   #router = inject(Router);
 
   protected readonly step = this.#store.step;
+  protected readonly skipped = this.#store.skipped;
   protected readonly pending = this.#store.pending;
   protected readonly inviting = this.#store.inviting;
   protected readonly unreachable = this.#store.unreachable;
@@ -107,6 +108,13 @@ export class WelcomePage {
     } else {
       this.#store.next();
     }
+  }
+
+  protected skip(): void {
+    void this.#store.create(
+      { name: this.household(), storeName: this.store(), aisles: FIRST_AISLES },
+      { aislesLater: true },
+    );
   }
 
   protected suggest(name: string): void {

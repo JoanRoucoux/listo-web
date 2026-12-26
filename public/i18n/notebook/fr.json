@@ -1,8 +1,14 @@
 {
-  "title": "Carnet du foyer",
-  "back": "Retour à la liste",
-  "count": "{{earned}} autocollants sur {{total}}",
-  "countOne": "{{earned}} autocollant sur {{total}}",
+  "title": "Trophées du foyer",
+  "back": {
+    "list": "Retour à la liste",
+    "account": "Retour au compte",
+    "menu": "Retour au menu",
+    "recap": "Retour au récap",
+    "other": "Retour"
+  },
+  "count": "{{earned}} trophées sur {{total}}",
+  "countOne": "{{earned}} trophée sur {{total}}",
   "streakOne": "semaine bouclée",
   "streakMany": "semaines bouclées d’affilée",
   "streakNone": "Une liste terminée et un menu cuisiné la même semaine lancent votre série.",
@@ -11,7 +17,7 @@
   "locked": "{{name}} (à débloquer)",
   "close": "Fermer",
   "unreachable": "Listo ne répond pas. Réessayez dans un instant.",
-  "offline": "Hors connexion : le carnet s’affichera dès que le réseau reviendra.",
+  "offline": "Hors connexion : les trophées s’afficheront dès que le réseau reviendra.",
   "retry": "Réessayer",
   "fresh": "Nouveau trophée",
   "see": "Voir les trophées",
@@ -30,7 +36,7 @@
     },
     "nothing-forgotten": {
       "name": "Zéro oubli",
-      "done": "Une liste d’au moins 5 articles pris a été terminée sans aucun article reporté deux fois de suite.",
+      "done": "Une liste d’au moins 5 articles pris a été terminée sans laisser deux fois de suite le même article.",
       "todo": "Prenez au moins 5 articles et terminez sans reporter deux fois de suite le même article.",
       "note": "Sans report répété"
     },
@@ -161,6 +167,6 @@
       "note": "{{progress}} sur {{goal}} à plusieurs"
     }
   },
-  "list": "Autocollants",
+  "list": "Trophées",
   "freshMany": "Nouveaux trophées"
 }

@@ -19,11 +19,14 @@
   </div>
 }
 
-<div class="mx-1 mt-6 flex items-center gap-4">
+<div
+  class="mx-1 mt-6 flex items-center gap-4 rounded-(--radius-card) bg-(--mark) p-4 text-(--mark-ink) shadow-(--lift) [--ink:var(--mark-ink)] [--paper:var(--mark)]"
+  data-testid="profile"
+>
   <span size="l" tone="self" ui-avatar [name]="member()?.firstName"></span>
   <div class="min-w-0 flex-1">
-    <div class="type-section wrap-anywhere">{{ member()?.firstName }}</div>
-    <div class="type-small mt-1">
+    <div class="type-title-s wrap-anywhere">{{ member()?.firstName }}</div>
+    <div class="type-meta mt-1 wrap-anywhere">
       {{ 'account.householdName' | transloco: { name: household()?.name } }}
     </div>
   </div>
@@ -52,6 +55,8 @@
     ></button>
   </div>
 </section>
+
+<app-account-trophies class="mt-8" />
 
 <section class="mt-8">
   <h2 class="type-section">{{ 'account.appearance' | transloco }}</h2>

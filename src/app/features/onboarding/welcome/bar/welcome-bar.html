@@ -32,16 +32,24 @@
       {{ 'onboarding.continue' | transloco }}
     </button>
   }
+  @case ('aisles') {
+    <button type="button" ui-button [block]="true" [disabled]="blocked()" (click)="next.emit()">
+      {{ 'onboarding.continue' | transloco }}
+      <span
+        class="type-label ml-3 inline-grid h-(--badge) place-items-center rounded-(--radius-pill) bg-(--mark) px-2 text-(--mark-ink)"
+      >
+        {{ countKey() | transloco: { count: count() } }}
+      </span>
+    </button>
+    <div class="mt-2 grid">
+      <button type="button" ui-button variant="text" [disabled]="pending()" (click)="skip.emit()">
+        {{ 'onboarding.aisles.later' | transloco }}
+      </button>
+    </div>
+  }
   @default {
     <button type="button" ui-button [block]="true" [disabled]="blocked()" (click)="next.emit()">
       {{ 'onboarding.continue' | transloco }}
-      @if (step() === 'aisles') {
-        <span
-          class="type-label ml-3 inline-grid h-(--badge) place-items-center rounded-(--radius-pill) bg-(--mark) px-2 text-(--mark-ink)"
-        >
-          {{ countKey() | transloco: { count: count() } }}
-        </span>
-      }
     </button>
   }
 }

@@ -60,11 +60,6 @@ export const freshAt = (stickers: readonly Sticker[], moment: string | undefined
 const yearOf = (day: string, today: string): string =>
   day.slice(0, 4) === today.slice(0, 4) ? '' : ` ${day.slice(0, 4)}`;
 
-export const earnedDay = (earnedAt: string, today: string): string => {
-  const day = localDay(new Date(earnedAt));
-  return `${dayLabel(day)}${yearOf(day, today)}`;
-};
-
 export const earnedShortDay = (earnedAt: string, today: string): string => {
   const day = localDay(new Date(earnedAt));
   const [date] = dayLabel(day).split(' ');

@@ -48,7 +48,7 @@ const open = async (page: Page, api = household(), path = '/menu'): Promise<List
   await mockListoApi(page, api);
   await page.goto(path);
   if (path === '/menu') {
-    await expect(page.getByRole('heading', { level: 1, name: 'Menu' })).toBeAttached();
+    await expect(page.getByRole('heading', { level: 1, name: 'Cette semaine' })).toBeAttached();
   }
   return api;
 };
@@ -65,8 +65,7 @@ test('reaches the menu by its tab, starts at today and reads it all', async ({ p
   await expect(round).toHaveCSS('opacity', '0');
   await page.locator('main').evaluate((main) => main.scrollBy(0, 300));
   await expect(round).toHaveCSS('opacity', '1');
-  await page.getByRole('button', { name: /^Lundi et mardi/ }).click();
-  await expect(page.getByRole('region', { name: 'Lundi 21' })).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Lundi 21' })).toContainText('Cuisiné');
   await checkScreen(page);
 });
 
@@ -89,13 +88,13 @@ test('plans a recipe, stretches it, removes it, and takes a past week again', as
 
   await page.getByRole('button', { name: 'Reprendre une semaine' }).click();
   await expectNoAccessibilityViolations(page);
-  await page.getByRole('button', { name: /^Semaine du 14 décembre/ }).click();
+  await page.getByRole('button', { name: /^Semaine du 14 décembre.+Gratin/ }).click();
   await expect(slot(page, 'jeudi soir').getByRole('link', { name: 'Quiche aux poireaux' })).toBeVisible();
 });
 
 test('cooks a meal from the menu and finds it marked', async ({ page }) => {
   const api = await open(page);
-  await page.getByRole('link', { name: 'Cuisiner Soupe de potiron, mercredi soir' }).click();
+  await page.getByRole('link', { name: /^Cuisiner pas à pas\s: Soupe de potiron, mercredi soir$/ }).click();
   await expect(page).toHaveURL(/\/recipes\/soupe\/cook\?servings=6&meal=w3$/);
   await page.getByRole('button', { name: 'J’ai cuisiné' }).click();
   await page.getByRole('button', { name: 'Retour au menu' }).click();
@@ -105,10 +104,10 @@ test('cooks a meal from the menu and finds it marked', async ({ page }) => {
   await expect.poll(() => api.meals.find(({ id }) => id === 'w3')!.cookedAt).toBeTruthy();
 });
 
-test('puts the menu on the list', async ({ page }) => {
+test('puts on the list what is missing, then says all is there', async ({ page }) => {
   const api = await open(page);
 
-  await page.getByRole('button', { name: /^Mettre le menu sur la liste/ }).click();
+  await page.getByRole('button', { name: /^Mettre 2 recettes sur la liste/ }).click();
   await expect(page.getByRole('dialog', { name: 'Recettes du menu' })).toBeVisible();
   await checkScreen(page);
   await page
@@ -118,6 +117,61 @@ test('puts the menu on the list', async ({ page }) => {
 
   await expect(page.getByRole('dialog', { name: 'Sur la liste' })).toBeVisible();
   await expect.poll(() => api.requests).toContain('POST /list/additions');
+  await page.getByRole('dialog').getByRole('button', { name: 'Fermer' }).last().click();
+  await expect(page.getByText('Tout est sur la liste')).toBeVisible();
+  await expect(slot(page, 'mercredi soir').getByText('Sur la liste')).toBeVisible();
+  await checkScreen(page);
+});
+
+test('gives an evening to a recipe without a day', async ({ page }) => {
+  const api = household();
+  api.bought.add('quiche');
+  await open(page, api);
+
+  await expect(page.getByText('Courses faites. Donnez-leur un soir, ou laissez-les là.')).toBeVisible();
+  await page.getByRole('button', { name: 'Quiche aux poireaux' }).first().click();
+  const sheet = page.getByRole('dialog', { name: 'Quiche aux poireaux' });
+  await checkScreen(page);
+  await sheet.getByRole('button', { name: 'Jeudi 24' }).click();
+
+  await expect(slot(page, 'jeudi soir').getByRole('link', { name: 'Quiche aux poireaux' })).toBeVisible();
+  await expect(slot(page, 'jeudi soir').getByText('Courses faites')).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Sans jour' })).toHaveCount(0);
+});
+
+test('jumps to a day from the week strip, which stays in reach', async ({ page }) => {
+  await open(page);
+  const strip = page.getByRole('list', { name: 'Jours de la semaine' });
+  await expect(strip.getByRole('button')).toHaveCount(7);
+
+  await strip.getByRole('button', { name: /^vendredi 25 décembre/ }).click();
+
+  await expect(page.getByRole('heading', { name: 'Vendredi 25' })).toBeFocused();
+  await expect(page.getByRole('heading', { name: 'Vendredi 25' })).toBeInViewport();
+  await expect(strip).toBeInViewport();
+  const under = (await page.getByRole('heading', { name: 'Vendredi 25' }).boundingBox())!;
+  const above = (await strip.boundingBox())!;
+  expect(under.y).toBeGreaterThan(above.y + above.height);
+  await checkScreen(page);
+});
+
+test('keeps long names and the strip within 320 pixels', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  const api = household();
+  const long = 'Gratin de courge butternut aux noisettes et à la sauge fraîche';
+  api.recipes = api.recipes.map((recipe) => (recipe.id === 'gratin' ? { ...recipe, name: long } : recipe));
+  api.meals = [
+    planned(api, 'w0', 'gratin', '2026-12-21', 'evening'),
+    planned(api, 'w3', 'gratin', '2026-12-24', 'evening'),
+  ];
+  api.bought.add('quiche');
+  await open(page, api);
+
+  await expect(slot(page, 'lundi soir').getByRole('link', { name: long })).toBeVisible();
+  expect(await page.locator('main').evaluate((main) => main.scrollWidth <= main.clientWidth)).toBe(true);
+  const day = await page.getByRole('list', { name: 'Jours de la semaine' }).getByRole('button').first().boundingBox();
+  expect(day!.width).toBeGreaterThanOrEqual(44);
+  await checkScreen(page);
 });
 
 test('follows a change made by the other member', async ({ page }) => {
@@ -146,7 +200,7 @@ test('reads the menu offline, without offering to change it', async ({ page, con
 
 test('only reads a past week', async ({ page }) => {
   await open(page);
-  await page.getByRole('button', { name: /^Semaine précédente/ }).click();
+  await page.getByRole('button', { name: 'Semaine du 14 décembre', exact: true }).click();
 
   await expect(page).toHaveURL(/week=2026-12-14$/);
   await expect(slot(page, 'mardi soir').getByRole('link', { name: 'Gratin dauphinois' })).toBeVisible();
