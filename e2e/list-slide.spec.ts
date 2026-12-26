@@ -65,7 +65,7 @@ test('opens the sheet of a row that slid', async ({ page }) => {
 
   await slideAnd(page, 'Lait', 'Modifier');
 
-  await expect(page.getByRole('dialog', { name: 'Lait' })).toBeVisible();
+  await expect(page.getByRole('dialog', { name: 'Modifier' })).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(page.getByRole('dialog')).toHaveCount(0);
   await expect(nameOf(page, 'Lait')).toBeFocused();

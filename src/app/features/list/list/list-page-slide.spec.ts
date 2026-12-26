@@ -47,7 +47,7 @@ describe('ListPage, rows that slide', () => {
     await renderPage([APPLES, MILK]);
 
     await click('Modifier Lait');
-    const sheet = screen.getByRole('dialog', { name: 'Lait' });
+    const sheet = screen.getByRole('dialog', { name: 'Modifier' });
     await userEvent.click(within(sheet).getByRole('button', { name: 'Fermer' }));
 
     await vi.waitFor(() => expect(screen.getByRole('button', { name: /^Lait\s*1,5 L$/ })).toHaveFocus());

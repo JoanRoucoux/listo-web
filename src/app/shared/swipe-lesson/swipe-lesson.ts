@@ -1,7 +1,7 @@
 import { DOCUMENT } from '@angular/common';
 import { Injectable, inject, signal } from '@angular/core';
 
-const KEY = 'listo-slide-lessons';
+const KEY = 'listo.slide-lessons';
 const LESSONS = 3;
 
 @Injectable({ providedIn: 'root' })
