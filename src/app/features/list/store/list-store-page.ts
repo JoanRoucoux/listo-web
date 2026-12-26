@@ -29,8 +29,8 @@ import { PickPill } from '@shared/pick-pill/pick-pill';
 import { removeAction } from '@shared/row-actions/row-actions';
 
 import { LIST_PATHS } from '../contract/list-paths';
+import { ListDeleteStoreDialog } from '../delete-store-dialog/list-delete-store-dialog';
 import { ListUnreachable } from '../unreachable/list-unreachable';
-import { ListDeleteStoreDialog } from './delete-dialog/list-delete-store-dialog';
 import { ListStoreStore } from './list-store-store';
 import { ListRenameStoreDialog } from './rename-dialog/list-rename-store-dialog';
 

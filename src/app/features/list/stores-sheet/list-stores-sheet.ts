@@ -17,7 +17,7 @@ import { Fold } from '@shared/fold/fold';
 import { EDIT, editAction, removeAction } from '@shared/row-actions/row-actions';
 
 import { LIST_PATHS } from '../contract/list-paths';
-import { ListDeleteStoreDialog } from '../store/delete-dialog/list-delete-store-dialog';
+import { ListDeleteStoreDialog } from '../delete-store-dialog/list-delete-store-dialog';
 
 @Component({
   selector: 'app-list-stores-sheet',
