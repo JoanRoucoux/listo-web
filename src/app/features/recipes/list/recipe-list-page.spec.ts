@@ -33,7 +33,7 @@ describe('RecipeListPage', () => {
     expect(within(curry).getByRole('img', { name: 'Ajoutée par vous' })).toBeInTheDocument();
     expect(screen.getByRole('img', { name: 'Ajoutée par Sam' })).toBeInTheDocument();
     expect(screen.getByRole('heading', { level: 1, name: 'Recettes' })).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Nouvelle' })).toHaveAttribute('href', '/recipes/new');
+    expect(screen.getByRole('link', { name: 'Nouvelle recette' })).toHaveAttribute('href', '/recipes/new');
     expect(screen.getByRole('navigation', { name: 'tabs.label' })).toBeInTheDocument();
     expect(screen.queryByRole('heading', { name: 'Sur la liste' })).not.toBeInTheDocument();
   });
@@ -100,7 +100,7 @@ describe('RecipeListPage', () => {
     await renderScreen(RecipeListPage);
 
     expect(await screen.findByText('Aucune recette pour l’instant.')).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Nouvelle' })).toHaveAttribute('href', '/recipes/new');
+    expect(screen.getByRole('link', { name: 'Nouvelle recette' })).toHaveAttribute('href', '/recipes/new');
     expect(screen.queryByRole('textbox')).not.toBeInTheDocument();
   });
 

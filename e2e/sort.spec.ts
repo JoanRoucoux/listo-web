@@ -60,7 +60,7 @@ test('drags a step of a recipe', async ({ page }) => {
   api.recipes = cookbook();
   await mockListoApi(page, api);
   await page.goto('/recipes/curry/edit');
-  const steps = page.locator('[data-sort-row] p');
+  const steps = page.locator('[data-sort-row] .type-body');
   await expect(steps.first()).toBeVisible();
   const before = await steps.allTextContents();
 

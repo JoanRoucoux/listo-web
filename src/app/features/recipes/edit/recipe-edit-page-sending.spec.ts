@@ -166,7 +166,7 @@ describe('RecipeEditPage, while and after a save', () => {
   it('should not send a step left empty', async () => {
     const view = await render();
     view.api.on(REPLACE, { body: CURRY });
-    await click('Modifier l’étape 1');
+    await click(/^Modifier l’étape ?1(?!\d)/);
     fireEvent.input(await screen.findByRole('textbox', { name: 'Ce qu’il faut faire' }), { target: { value: '' } });
     await waitFor(() => expect(draftOn(view.disk)).toBeTruthy());
     const kept = draftOn(view.disk) as object;

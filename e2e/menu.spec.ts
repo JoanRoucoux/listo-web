@@ -109,11 +109,11 @@ test('puts the menu on the list', async ({ page }) => {
   const api = await open(page);
 
   await page.getByRole('button', { name: /^Mettre le menu sur la liste/ }).click();
-  await expect(page.getByRole('dialog', { name: 'Menu de la semaine' })).toBeVisible();
+  await expect(page.getByRole('dialog', { name: 'Recettes du menu' })).toBeVisible();
   await checkScreen(page);
   await page
     .getByRole('dialog')
-    .getByRole('button', { name: /^Ajouter/ })
+    .getByRole('button', { name: /^Ajouter .* à la liste$/ })
     .click();
 
   await expect(page.getByRole('dialog', { name: 'Sur la liste' })).toBeVisible();

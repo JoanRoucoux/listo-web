@@ -1,14 +1,16 @@
 {
   "eyebrow": "Vérifier le placard",
   "menu": {
-    "title": "Menu de la semaine",
+    "title": "Recettes du menu",
     "recipes": "Recettes du menu",
     "times": "{{name}} ×{{meals}} repas"
   },
-  "added": "Sur la liste",
+  "added": "Sur la liste {{store}}",
   "doneArticle": "{{name}}, 1 article à prendre",
   "doneArticles": "{{name}}, {{count}} articles à prendre",
   "portions": "Portions",
+  "portion": "portion",
+  "portionUnit": "portions",
   "less": "Une portion de moins",
   "more": "Une portion de plus",
   "replaces": "Ce que la recette avait ajouté à la liste sera remplacé.",
@@ -17,17 +19,16 @@
   "already": "Déjà {{quantity}} sur la liste, total {{total}}",
   "replaced": "Sur la liste : {{quantity}}. La part de la recette est remplacée.",
   "taken": "Dans le caddie : {{quantity}}, sera à reprendre",
-  "amountOf": "Quantité de {{name}} : {{quantity}}",
   "amount": "Quantité",
   "stepper": "Quantité de {{name}}",
   "lower": "Moins",
   "higher": "Plus",
   "hint": {
-    "touch": "Décochez ce que vous avez déjà, touchez une quantité pour la changer. Le reste rejoint la liste et les quantités s’additionnent.",
-    "pointer": "Décochez ce que vous avez déjà, cliquez sur une quantité pour la changer. Le reste rejoint la liste et les quantités s’additionnent."
+    "touch": "Décochez ce que vous avez déjà. Touchez un nom pour changer sa quantité.",
+    "pointer": "Décochez ce que vous avez déjà. Cliquez sur un nom pour changer sa quantité."
   },
-  "addOne": "Ajouter 1 article",
-  "addMany": "Ajouter {{count}} articles",
+  "addOne": "Ajouter 1 article à la liste",
+  "addMany": "Ajouter {{count}} articles à la liste",
   "offline": "Hors connexion, réessayez plus tard",
   "retry": "Réessayer",
   "failure": {
@@ -49,5 +50,21 @@
   "removableMany": "Chaque recette se retire de la liste d’un geste, sans toucher à vos ajouts.",
   "merged": "Ils rejoignent la liste en cours, sans doublon.",
   "see": "Voir la liste",
-  "close": "Fermer"
+  "close": "Fermer",
+  "store": "Sur quelle liste ?",
+  "evening": {
+    "title": "Vous la cuisinez quel soir ?",
+    "none": "Pas de jour",
+    "optional": "Facultatif. Sans jour, elle vous attend dans le menu.",
+    "planned": "C’est au menu, {{when}}.",
+    "noon": "{{day}} midi",
+    "evening": "{{day}} soir",
+    "failure": {
+      "offline": "Hors connexion, réessayez plus tard.",
+      "unreachable": "Listo ne répond pas. Réessayez dans un instant.",
+      "slot": "Ce soir-là est déjà pris.",
+      "recipe": "Cette recette a été supprimée sur un autre appareil.",
+      "refused": "Le menu n’a pas pu être changé."
+    }
+  }
 }

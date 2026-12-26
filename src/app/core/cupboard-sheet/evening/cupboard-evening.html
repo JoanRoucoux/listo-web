@@ -1,0 +1,22 @@
+@if (already(); as when) {
+  <p class="type-body mt-6">{{ 'cupboard.evening.planned' | transloco: { when } }}</p>
+} @else if (options().length) {
+  <h3 class="type-section mt-8 mb-0" id="cupboard-evening">{{ 'cupboard.evening.title' | transloco }}</h3>
+  <p aria-live="polite" class="type-small mt-2 mb-3 text-(--muted)">
+    @if (hint(); as chosenDay) {
+      {{ chosenDay.key | transloco: { when: chosenDay.when } }}
+    } @else {
+      {{ 'cupboard.evening.optional' | transloco }}
+    }
+  </p>
+  <ui-segmented
+    labelledBy="cupboard-evening"
+    layout="pills"
+    [options]="options()"
+    [value]="chosen()"
+    (valueChange)="choose($event)"
+  />
+  @if (failure(); as reason) {
+    <ui-alert class="mt-3">{{ 'cupboard.evening.failure.' + reason | transloco }}</ui-alert>
+  }
+}

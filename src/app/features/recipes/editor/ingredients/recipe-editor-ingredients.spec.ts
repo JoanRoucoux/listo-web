@@ -13,20 +13,18 @@ const NORI: DraftIngredient = { key: 'nori', name: 'Nori', unit: 'piece', measur
 const MISO: DraftIngredient = { ...NORI, key: 'miso', name: 'Miso' };
 
 describe('RecipeEditorIngredients', () => {
-  it('should edit and remove an ingredient that has no aisle yet', async () => {
+  it('should open an ingredient that has no aisle yet by its name', async () => {
     const picked = vi.fn();
-    const dropped = vi.fn();
     await render(RecipeEditorIngredients, {
       imports: [getTranslocoTestingModule({ langs: { fr: {}, 'recipes/fr': french } })],
       providers: [provideTranslocoScope('recipes')],
       inputs: { ingredients: [NORI, MISO], aisles: [] },
-      on: { picked, dropped },
+      on: { picked },
     });
 
     await userEvent.click(screen.getByRole('button', { name: /^Nori/ }));
-    await userEvent.click(screen.getByRole('button', { name: 'Retirer Miso' }));
 
     expect(picked).toHaveBeenCalledExactlyOnceWith(NORI);
-    expect(dropped).toHaveBeenCalledExactlyOnceWith(MISO);
+    expect(screen.queryByRole('button', { name: /Retirer/ })).not.toBeInTheDocument();
   });
 });

@@ -128,9 +128,9 @@ describe('PastListListPage', () => {
     await userEvent.click(await screen.findByRole('button', { name: 'Refaire cette liste\u202f: Samedi 19 décembre' }));
     const sheet = await screen.findByRole('dialog', { name: 'Liste du 19 décembre' });
     expect(within(sheet).getByText('Déjà ×1 sur la liste, total ×3')).toBeInTheDocument();
-    await userEvent.click(within(sheet).getByRole('button', { name: 'Ajouter 2 articles' }));
+    await userEvent.click(within(sheet).getByRole('button', { name: 'Ajouter 2 articles à la liste' }));
 
-    expect(await screen.findByRole('dialog', { name: 'Sur la liste' })).toBeInTheDocument();
+    expect(await screen.findByRole('dialog', { name: 'Sur la liste Lidl' })).toBeInTheDocument();
     expect(api.calls.find(({ route }) => route === ADDITION)?.body).toEqual({
       mutationId: expect.any(String),
       recipes: [],
@@ -171,7 +171,7 @@ describe('PastListListPage', () => {
     await userEvent.click(await screen.findByRole('button', { name: 'Refaire cette liste\u202f: Samedi 12 décembre' }));
     const sheet = await screen.findByRole('dialog');
 
-    await userEvent.click(within(sheet).getByRole('button', { name: 'Ajouter 1 article' }));
+    await userEvent.click(within(sheet).getByRole('button', { name: 'Ajouter 1 article à la liste' }));
 
     expect(await within(sheet).findByText('Liste du 12 décembre, 1 article à prendre')).toBeInTheDocument();
     expect(within(sheet).getByText('Liste du 12 décembre').closest('[ui-recipe-pill]')).toHaveAttribute(
@@ -185,7 +185,7 @@ describe('PastListListPage', () => {
     await userEvent.click(await screen.findByRole('button', { name: 'Refaire cette liste\u202f: Samedi 19 décembre' }));
     const sheet = await screen.findByRole('dialog');
 
-    await userEvent.click(within(sheet).getByRole('button', { name: 'Ajouter 6 articles' }));
+    await userEvent.click(within(sheet).getByRole('button', { name: 'Ajouter 6 articles à la liste' }));
 
     expect(await within(sheet).findByText('Liste du 19 décembre, 6 articles à prendre')).toBeInTheDocument();
   });

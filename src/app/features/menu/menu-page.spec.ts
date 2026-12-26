@@ -288,9 +288,9 @@ describe('MenuPage', () => {
     api.on('POST /api/list/additions?storeId=s1', { body: { id: 'l1', revision: 2, items: [] } });
 
     await click('Mettre le menu sur la liste 1 article');
-    const sheet = within(await screen.findByRole('dialog', { name: 'Menu de la semaine' }));
+    const sheet = within(await screen.findByRole('dialog', { name: 'Recettes du menu' }));
     expect(screen.getByText(/à la liste de Lidl/)).toBeInTheDocument();
-    await userEvent.click(await sheet.findByRole('button', { name: 'Ajouter 1 article' }));
+    await userEvent.click(await sheet.findByRole('button', { name: 'Ajouter 1 article à la liste' }));
 
     await waitFor(() =>
       expect(bodyOf(api, 'POST /api/list/additions?storeId=s1')).toMatchObject({

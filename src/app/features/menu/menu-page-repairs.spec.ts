@@ -205,7 +205,7 @@ describe('MenuPage repairs', () => {
     api.on('POST /api/list/additions?storeId=s1', { body: { id: 'l1', revision: 2, items: [] } });
     api.on(PLAN, { body: menu(WEEK, LUNCH, meal('m9', '2026-12-24', 'evening')) });
     await click(/^Mettre le menu sur la liste/);
-    await click(/^Ajouter/);
+    await click(/^Ajouter \d/);
     await userEvent.click((await screen.findAllByRole('button', { name: 'Fermer' })).at(-1)!);
     expect(screen.getByRole('link', { name: 'Voir la liste' })).toBeInTheDocument();
 

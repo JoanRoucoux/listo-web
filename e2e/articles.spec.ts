@@ -244,7 +244,8 @@ test('opens the article from the name, and only the round takes it', async ({ pa
   await expect.poll(() => api.list.items.find(({ name }) => name === 'Lait')?.takenAt).toBeTruthy();
 
   await page.goto('/recipes/curry/edit');
-  await page.getByRole('button', { name: 'Retirer Coriandre' }).tap();
+  await nameOf(page, 'Coriandre').tap();
+  await page.getByRole('dialog').getByRole('button', { name: 'Retirer de la recette' }).tap();
   await expect(nameOf(page, 'Coriandre')).toHaveCount(0);
   await expect(page.getByRole('dialog')).toHaveCount(0);
 });

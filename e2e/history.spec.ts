@@ -103,9 +103,9 @@ test('does a past list again through the cupboard sheet', async ({ page }) => {
 
   await page.getByRole('button', { name: 'Refaire cette liste : Samedi 12 décembre' }).tap();
   const sheet = page.getByRole('dialog', { name: 'Liste du 12 décembre' });
-  await expect(sheet.getByRole('button', { name: /^Ajouter \d+ articles$/ })).toBeVisible();
+  await expect(sheet.getByRole('button', { name: /^Ajouter \d+ articles à la liste$/ })).toBeVisible();
   await checkScreen(page);
-  await sheet.getByRole('button', { name: /^Ajouter \d+ articles$/ }).tap();
+  await sheet.getByRole('button', { name: /^Ajouter \d+ articles à la liste$/ }).tap();
 
   await expect(page.getByRole('dialog', { name: 'Sur la liste' })).toBeVisible();
   expect(api.requests).toContain('POST /list/additions');

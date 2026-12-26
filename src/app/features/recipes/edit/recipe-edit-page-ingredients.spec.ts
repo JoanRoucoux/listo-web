@@ -25,24 +25,16 @@ const keep = async (): Promise<void> =>
   userEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Enregistrer' }));
 
 describe('RecipeEditPage, its ingredients', () => {
-  it('should remove an ingredient from its row, without opening it', async () => {
+  it('should remove an ingredient from its sheet, the only place where it can be', async () => {
     await render();
+    expect(screen.queryByRole('button', { name: /Retirer/ })).not.toBeInTheDocument();
 
-    await click('Retirer Riz');
+    await click(/^Riz/);
+    await click('Retirer de la recette');
 
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /^Riz/ })).not.toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Ajouter un ingrédient' })).toHaveFocus();
-  });
-
-  it('should keep the page still when a row is removed, and follow the focus from the sheet', async () => {
-    await render();
-    const focus = vi.spyOn(HTMLElement.prototype, 'focus');
-
-    await click('Retirer Riz');
-    await vi.waitFor(() => expect(focus).toHaveBeenLastCalledWith({ preventScroll: true }));
-
-    focus.mockRestore();
+    await vi.waitFor(() => expect(screen.getByRole('button', { name: 'Ajouter un ingrédient' })).toHaveFocus());
   });
 
   it('should open an ingredient from the name on its row', async () => {

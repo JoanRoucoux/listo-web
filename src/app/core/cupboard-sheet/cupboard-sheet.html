@@ -1,7 +1,7 @@
 <ui-sheet
   appUpdateHold
   [dismissible]="!pending()"
-  [title]="done() ? ('cupboard.added' | transloco) : title()"
+  [title]="done() ? ('cupboard.added' | transloco: { store: store()?.name ?? '' }).trim() : title()"
   (closed)="closed.emit()"
 >
   @if (done()) {
@@ -12,6 +12,9 @@
       [parts]="summary()"
       [tail]="tail()"
     />
+    @if (planned(); as recipeId) {
+      <app-cupboard-evening class="mb-2 block" [recipeId]="recipeId" />
+    }
   } @else {
     <div [attr.inert]="held() ? '' : null">
       <p class="type-meta text-(--muted)">{{ 'cupboard.eyebrow' | transloco }}</p>
@@ -23,9 +26,20 @@
           [label]="'cupboard.portions' | transloco"
           [max]="20"
           [min]="1"
-          [unit]="'cupboard.portions' | transloco"
+          [unit]="(view().servings === 1 ? 'cupboard.portion' : 'cupboard.portionUnit') | transloco"
           [value]="view().servings"
           (valueChange)="servings.set($event)"
+        />
+      }
+      @if (stores().length > 1) {
+        <p class="type-label mt-4 mb-2 text-(--muted)" id="cupboard-store">{{ 'cupboard.store' | transloco }}</p>
+        <ui-segmented
+          class="max-w-full wrap-anywhere"
+          labelledBy="cupboard-store"
+          layout="pills"
+          [options]="stores()"
+          [value]="storeId()"
+          (valueChange)="pickStore($event)"
         />
       }
       @if (view().replaces) {
@@ -56,7 +70,9 @@
     }
   }
   @if (done()) {
-    <a ui-button uiSheetActions [block]="true" [routerLink]="listPath">{{ 'cupboard.see' | transloco }}</a>
+    <a ui-button uiSheetActions [block]="true" [routerLink]="listPath" (click)="see()">{{
+      'cupboard.see' | transloco
+    }}</a>
   } @else {
     <button
       data-control="add"
@@ -64,7 +80,7 @@
       ui-button
       uiSheetActions
       [block]="true"
-      [disabled]="pending() || offline() || !loaded() || !count()"
+      [disabled]="pending() || offline() || (!loaded() && !failure()) || !count()"
       (click)="confirm()"
     >
       @if (offline()) {

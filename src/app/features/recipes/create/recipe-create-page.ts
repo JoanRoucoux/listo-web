@@ -8,6 +8,7 @@ import {
   computed,
   effect,
   inject,
+  linkedSignal,
   signal,
   untracked,
 } from '@angular/core';
@@ -22,6 +23,7 @@ import { UiSheet, UiSheetActions } from '@joanroucoux/listo-ui/sheet';
 import { UiTag } from '@joanroucoux/listo-ui/tag';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 
+import { RecipeCupboard } from '@core/cupboard-sheet/recipe/recipe-cupboard';
 import { UpdateHoldDirective } from '@core/pwa/update-hold-directive';
 import { ingredientCount, stepCount } from '@core/recipes/measure-format';
 import { type RecipeFailure, RecipesStore } from '@core/recipes/recipes-store';
@@ -49,6 +51,7 @@ type Action = { label: string; disabled?: boolean; variant: 'primary' | 'seconda
 @Component({
   selector: 'app-recipe-create-page',
   imports: [
+    RecipeCupboard,
     RecipeEditor,
     RecipeCreateStatus,
     RecipeImportPreview,
@@ -84,7 +87,7 @@ export class RecipeCreatePage implements Leavable {
   #injector = inject(Injector);
   #request = 0;
   #filed = false;
-  #recipeId = '';
+  readonly #recipeId = signal('');
 
   protected readonly listPath = RECIPES_PATHS.home;
   protected readonly maxName = MAX_NAME;
@@ -116,9 +119,12 @@ export class RecipeCreatePage implements Leavable {
     label: this.#translocoService.translate(`recipes.create.${value}`),
   }));
   protected readonly summary = computed(() => ({
-    ingredients: ingredientCount(this.form().ingredients.length),
+    count: this.form().ingredients.length,
     steps: stepCount(this.form().steps.length),
   }));
+  protected readonly adding = signal(false);
+  protected readonly added = computed(() => this.#recipes.find(this.#recipeId()));
+  protected readonly servings = linkedSignal(() => this.added()!.servings);
   protected readonly wayOut = computed(() => this.phase() === 'ask' && this.mode() === 'link' && !!this.failure());
 
   protected readonly actions = computed((): Action[] => {
@@ -141,8 +147,13 @@ export class RecipeCreatePage implements Leavable {
     }
     if (phase === 'added') {
       return [
-        { label: 'recipes.create.see', variant: 'primary', run: () => this.see() },
-        { label: 'recipes.create.back', variant: 'secondary', run: () => this.leave() },
+        {
+          label: 'recipes.create.toList',
+          disabled: !this.added(),
+          variant: 'primary',
+          run: () => this.adding.set(true),
+        },
+        { label: 'recipes.create.see', variant: 'secondary', run: () => this.see() },
       ];
     }
     if (this.mode() === 'hand') {
@@ -300,7 +311,7 @@ export class RecipeCreatePage implements Leavable {
       this.#refused(outcome);
       return;
     }
-    this.#recipeId = outcome.recipe.id;
+    this.#recipeId.set(outcome.recipe.id);
     this.#keeper.drop();
     this.phase.set('added');
   }
@@ -310,11 +321,16 @@ export class RecipeCreatePage implements Leavable {
   }
 
   protected see(): void {
-    this.created(this.#recipeId);
+    this.created(this.#recipeId());
   }
 
   protected leave(): void {
     this.#go(this.listPath);
+  }
+
+  protected closeCupboard(): void {
+    this.adding.set(false);
+    this.#focus('[data-primary]');
   }
 
   #open(draft: StoredDraft): void {

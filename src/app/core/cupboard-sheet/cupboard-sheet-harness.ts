@@ -85,8 +85,7 @@ export const open = async ({
 
 export const sheet = (): HTMLElement => screen.getByRole('dialog');
 export const row = (name: string): HTMLElement => within(sheet()).getByRole('button', { name: new RegExp(`^${name}`) });
-export const amount = (name: string): HTMLElement =>
-  within(sheet()).getByRole('button', { name: new RegExp(`^Quantité de ${name}`) });
+export const round = (name: string): HTMLElement => within(sheet()).getByRole('button', { name: `Ajouter ${name}` });
 export const cta = (name: string | RegExp = /^Ajouter \d/): HTMLElement =>
   within(sheet()).getByRole('button', { name });
 export const posted = (): never[] =>

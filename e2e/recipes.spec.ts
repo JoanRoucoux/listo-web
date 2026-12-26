@@ -68,7 +68,7 @@ test('looks for a recipe and reads it', async ({ page }) => {
 
   await page.getByRole('link', { name: /Curry de pois chiches/ }).click();
   await expect(page.getByText('Ajoutée par Sam · cuisinée 3 fois, la dernière il y a 2 semaines')).toBeVisible();
-  await expect(page.getByText('Dans l’ordre des rayons de Lidl.')).toBeVisible();
+  await expect(page.getByRole('group', { name: 'Portions' })).toContainText('portions');
   await expect(page.getByText('300 g')).toBeVisible();
   await page.getByRole('button', { name: 'Une portion de plus' }).click();
   await expect(page.getByText('380 g')).toBeVisible();
@@ -198,6 +198,10 @@ test('imports a page, and offers to write by hand when it cannot', async ({ page
   await add.click();
   await expect(page.getByText('Recette ajoutée')).toBeVisible();
   await checkScreen(page);
+  await page.getByRole('button', { name: 'Ajouter ses ingrédients à la liste' }).click();
+  await expect(sheet(page, 'Risotto').getByText('Vérifier le placard')).toBeVisible();
+  await checkScreen(page);
+  await sheet(page, 'Risotto').getByRole('button', { name: 'Fermer' }).click();
   await page.getByRole('button', { name: 'Voir la recette' }).click();
   await expect(page.getByRole('heading', { level: 1, name: 'Risotto' })).toBeVisible();
 });
@@ -223,5 +227,46 @@ test('keeps the draft when the network drops', async ({ page }) => {
 
   await expect(page.getByText('Hors connexion : réessayez quand le réseau reviendra.')).toBeVisible();
   await expect(name).toHaveValue('Curry du soir');
+  await checkScreen(page);
+});
+
+test('edits from the name, and only deletes inside the sheet', async ({ page }) => {
+  const api = await open(page, '/recipes/curry/edit');
+
+  await expect(page.getByRole('button', { name: /Retirer|Supprimer l’étape/ })).toHaveCount(0);
+  await page.getByRole('button', { name: /^Crème entière/ }).click();
+  await checkScreen(page);
+  await sheet(page, 'Crème entière').getByRole('button', { name: 'Retirer de la recette' }).click();
+  await page.getByRole('button', { name: /^Modifier l’étape 1 / }).click();
+  await checkScreen(page);
+  await sheet(page, 'Étape 1').getByRole('button', { name: 'Supprimer l’étape' }).click();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await page.getByRole('button', { name: 'Enregistrer' }).click();
+
+  await expect(page.getByRole('heading', { level: 1, name: 'Curry de pois chiches' })).toBeVisible();
+  expect(api.recipes[0]!.ingredients.map(({ name }) => name)).not.toContain('Crème entière');
+  expect(api.recipes[0]!.steps).toHaveLength(1);
+});
+
+test('keeps long names inside a narrow screen', async ({ page }) => {
+  const long = 'Gratin de courgettes et pommes de terre au comté affiné vieux';
+  const recipes = cookbook();
+  recipes[0]!.name = long;
+  recipes[0]!.ingredients[0]!.name = long;
+  await page.setViewportSize({ width: 320, height: 568 });
+  await open(page, '/recipes', { recipes });
+
+  await checkScreen(page);
+  await page.getByRole('link', { name: new RegExp(long) }).click();
+  await expect(page.getByRole('heading', { level: 1, name: long })).toBeVisible();
+  await checkScreen(page);
+  await page.getByRole('button', { name: /Ajouter à la liste/ }).click();
+  await checkScreen(page);
+  await page.keyboard.press('Escape');
+  await page.getByRole('link', { name: /^Cuisiner/ }).click();
+  await checkScreen(page);
+  await page.getByRole('button', { name: 'Quitter le mode cuisine' }).click();
+  await page.getByRole('link', { name: 'Modifier la recette' }).click();
+  await expect(page.getByRole('textbox', { name: 'Nom de la recette' })).toBeVisible();
   await checkScreen(page);
 });

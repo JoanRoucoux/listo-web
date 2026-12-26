@@ -30,7 +30,7 @@ describe('MenuCupboard', () => {
   it('groups the lines by aisle in the order of the store, each naming its recipes', async () => {
     await open();
 
-    const sheet = screen.getByRole('dialog', { name: 'Menu de la semaine' });
+    const sheet = screen.getByRole('dialog', { name: 'Recettes du menu' });
     const chips = within(within(sheet).getByRole('list', { name: 'Recettes du menu' })).getAllByRole('listitem');
     expect(chips.map((chip) => chip.textContent!.trim())).toEqual(['Curry ×2 repas', 'Pilaf']);
     expect(within(sheet).getAllByRole('region')).toHaveLength(2);
@@ -45,7 +45,7 @@ describe('MenuCupboard', () => {
 
     await userEvent.click(screen.getByRole('button', { name: /^Ajouter 2/ }));
 
-    await screen.findByRole('dialog', { name: 'Sur la liste' });
+    await screen.findByRole('dialog', { name: 'Sur la liste Lidl' });
     expect(api.calls.find(({ route }) => route === ADDITION)!.body).toEqual({
       mutationId: expect.any(String),
       recipes: [
@@ -82,12 +82,12 @@ describe('MenuCupboard', () => {
       catalogue: [{ id: 'a-Riz', usualQuantity: 500 }],
     });
 
-    await userEvent.click(screen.getByRole('button', { name: /^Citron/, pressed: true }));
-    await userEvent.click(screen.getByRole('button', { name: /^Quantité de Riz/ }));
+    await userEvent.click(screen.getByRole('button', { name: 'Ajouter Citron' }));
+    await userEvent.click(screen.getByRole('button', { name: /^Riz/ }));
     await userEvent.click(screen.getByRole('button', { name: /^Augmenter|^Plus/ }));
     await userEvent.click(screen.getByRole('button', { name: /^Ajouter 1/ }));
 
-    await screen.findByRole('dialog', { name: 'Sur la liste' });
+    await screen.findByRole('dialog', { name: 'Sur la liste Lidl' });
     expect(api.calls.find(({ route }) => route === ADDITION)!.body).toMatchObject({ skipped: 1 });
   });
 

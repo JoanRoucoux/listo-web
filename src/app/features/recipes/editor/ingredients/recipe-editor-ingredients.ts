@@ -32,7 +32,6 @@ export class RecipeEditorIngredients {
   readonly aisles = input.required<readonly Aisle[]>();
 
   readonly picked = output<DraftIngredient>();
-  readonly dropped = output<DraftIngredient>();
   readonly added = output<void>();
 
   protected readonly max = MAX_INGREDIENTS;

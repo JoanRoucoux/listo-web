@@ -53,7 +53,6 @@ describe('RecipeDetailPage', () => {
       expect(screen.getByText(text)).toBeInTheDocument();
     }
     expect(screen.getByText(/Ajoutée par Sam · cuisinée 3 fois, la dernière il y a 2 semaines/)).toBeInTheDocument();
-    expect(await screen.findByText('Dans l’ordre des rayons de Lidl.')).toBeInTheDocument();
     expect(screen.getAllByRole('region').map((region) => within(region).getByRole('heading').textContent)).toEqual([
       'Fruits et légumes',
       'Épicerie',
@@ -63,11 +62,11 @@ describe('RecipeDetailPage', () => {
     const source = screen.getByRole('link', { name: 'Voir la page d’origine' });
     expect(source).toHaveAttribute('href', 'https://recettes.example/curry');
     expect(source).toHaveAttribute('rel', 'noopener noreferrer');
-    expect(screen.getByRole('link', { name: 'Modifier' })).toHaveAttribute('href', '/recipes/curry/edit');
+    expect(screen.getByRole('link', { name: 'Modifier la recette' })).toHaveAttribute('href', '/recipes/curry/edit');
     expect(screen.getByRole('link', { name: 'Retour aux recettes' })).toHaveAttribute('href', '/recipes');
     expect(screen.queryByRole('navigation')).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Ajouter à la liste/ })).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Cuisiner' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /^Cuisiner/ })).toBeInTheDocument();
   });
 
   it('should scale the quantities with the portions', async () => {
@@ -79,6 +78,12 @@ describe('RecipeDetailPage', () => {
 
     expect(rows('Épicerie')).toEqual(['Riz', '150 g', 'Sel', 'à votre goût']);
     expect(rows('Fruits et légumes')).toEqual(['Ail', '1 gousse']);
+  });
+
+  it('should count one portion in the singular', async () => {
+    await render([recipe('curry', 'Curry', { servings: 1 })]);
+
+    expect(await screen.findByRole('group', { name: 'Portions' })).toHaveTextContent(/1\s*portion(?!s)/);
   });
 
   it('should show a recipe written by hand, never cooked, without link or step', async () => {
@@ -99,7 +104,6 @@ describe('RecipeDetailPage', () => {
 
     await screen.findByRole('heading', { level: 1 });
 
-    expect(screen.queryByText(/Dans l’ordre des rayons/)).not.toBeInTheDocument();
     expect(rows('Épicerie')).toContain('300 g');
   });
 

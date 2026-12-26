@@ -12,9 +12,15 @@ export class CupboardSheetStore {
   #sent: { storeId: string; content: string; mutationId: string } | undefined;
 
   readonly #replaceable = signal(true);
+  readonly #picked = signal<string | undefined>(undefined);
 
-  readonly list = this.#shoppingList.list;
-  readonly storeId = this.#shoppingList.storeId;
+  readonly stores = this.#shoppingList.stores;
+  readonly storeId = computed(() => {
+    const picked = this.#picked();
+    return this.stores().some(({ id }) => id === picked) ? picked : this.#shoppingList.storeId();
+  });
+  readonly store = computed(() => this.stores().find(({ id }) => id === this.storeId()));
+  readonly list = computed(() => this.#shoppingList.listOf(this.storeId()));
   readonly offline = this.#shoppingList.offline;
   readonly pending = signal(false);
   readonly done = signal(false);
@@ -22,6 +28,30 @@ export class CupboardSheetStore {
   readonly locked = computed(
     () => !this.#replaceable() && (this.failure() === 'offline' || this.failure() === 'unreachable'),
   );
+
+  async pick(storeId: string): Promise<void> {
+    this.#picked.set(storeId);
+    this.failure.set(undefined);
+    if (storeId !== this.#shoppingList.storeId()) {
+      await this.read();
+    }
+  }
+
+  async read(): Promise<void> {
+    const storeId = this.storeId()!;
+    this.failure.set(undefined);
+    const failure = await this.#shoppingList.readList(storeId);
+    if (storeId === this.storeId()) {
+      this.failure.set(failure);
+    }
+  }
+
+  show(): void {
+    const storeId = this.storeId();
+    if (storeId && storeId !== this.#shoppingList.storeId()) {
+      this.#shoppingList.select(storeId);
+    }
+  }
 
   async send(request: Request): Promise<void> {
     const storeId = this.storeId()!;

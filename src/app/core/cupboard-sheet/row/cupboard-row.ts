@@ -1,9 +1,9 @@
-import { Component, input, output } from '@angular/core';
+import { Component, computed, inject, input, output } from '@angular/core';
 
-import { type Aisle as AisleTone, UiAisleTag } from '@joanroucoux/listo-ui/aisle-tag';
-import { UiCheck } from '@joanroucoux/listo-ui/check';
+import type { Aisle as AisleTone } from '@joanroucoux/listo-ui/aisle-tag';
+import { UiItemRow } from '@joanroucoux/listo-ui/item-row';
 import { UiStepper } from '@joanroucoux/listo-ui/stepper';
-import { TranslocoPipe } from '@jsverse/transloco';
+import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 
 export type CupboardRowView = {
   name: string;
@@ -18,11 +18,13 @@ export type CupboardRowView = {
 
 @Component({
   selector: 'app-cupboard-row',
-  imports: [TranslocoPipe, UiAisleTag, UiCheck, UiStepper],
+  imports: [TranslocoPipe, UiItemRow, UiStepper],
   templateUrl: './cupboard-row.html',
   host: { class: 'block' },
 })
 export class CupboardRow {
+  #translocoService = inject(TranslocoService);
+
   readonly row = input.required<CupboardRowView>();
   readonly editing = input.required<boolean>();
   readonly most = input.required<number>();
@@ -32,4 +34,10 @@ export class CupboardRow {
   readonly toggled = output<void>();
   readonly edited = output<void>();
   readonly changed = output<number>();
+
+  protected readonly line = computed(() => {
+    const { note } = this.row();
+    const said = note && this.#translocoService.translate(note.key, note.params);
+    return [this.from(), said].filter(Boolean).join(' · ');
+  });
 }

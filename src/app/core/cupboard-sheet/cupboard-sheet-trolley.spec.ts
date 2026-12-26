@@ -4,18 +4,7 @@ import { vi } from 'vitest';
 
 import { ALEX, listItem, takenBy } from '@shared/testing/list-fixtures';
 
-import {
-  ADDITION,
-  LIME,
-  RICE,
-  amount,
-  closed,
-  cta,
-  open,
-  posted,
-  row,
-  servingsChanged,
-} from './cupboard-sheet-harness';
+import { ADDITION, LIME, RICE, closed, cta, open, posted, round, row, servingsChanged } from './cupboard-sheet-harness';
 
 describe('CupboardSheet and what is already there', () => {
   beforeEach(() => {
@@ -35,8 +24,8 @@ describe('CupboardSheet and what is already there', () => {
     });
 
     expect(row('Citron')).toHaveTextContent('Dans le caddie : ×5, sera à reprendre');
-    expect(row('Citron')).toHaveAttribute('aria-pressed', 'true');
-    expect(amount('Citron')).toHaveTextContent(/^×2$/);
+    expect(round('Citron')).toHaveAttribute('aria-pressed', 'true');
+    expect(row('Citron')).toHaveTextContent('×2');
     await userEvent.click(cta());
 
     expect(await screen.findByText(/1 nouvel article/)).toHaveTextContent('1 article à reprendre');

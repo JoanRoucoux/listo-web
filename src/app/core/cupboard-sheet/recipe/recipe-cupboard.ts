@@ -11,9 +11,11 @@ import { recipeLines } from './recipe-lines';
   imports: [CupboardSheet],
   template: `<app-cupboard-sheet
     [lines]="lines()"
+    [planned]="recipe().id"
     [recipes]="recipes()"
     [servings]="servings()"
     [title]="recipe().name"
+    (added)="added.emit()"
     (closed)="closed.emit()"
     (servingsChange)="servings.set($event!)"
   />`,
@@ -25,6 +27,7 @@ export class RecipeCupboard {
   readonly recipe = input.required<Recipe>();
   readonly servings = model.required<number>();
 
+  readonly added = output<void>();
   readonly closed = output<void>();
 
   protected readonly lines = computed(() => recipeLines(this.recipe(), this.servings(), this.#catalogue.articles()));

@@ -7,7 +7,7 @@ import { vi } from 'vitest';
 import { type SessionStatus, SessionStore } from '@core/session/session-store';
 
 import { type FakeApi } from '@shared/testing/fake-api';
-import { ALEX, listApi, listItem, shoppingList, takenBy } from '@shared/testing/list-fixtures';
+import { ALEX, listApi, listItem, shoppingList, storeOverview, takenBy } from '@shared/testing/list-fixtures';
 
 import { ShoppingListStore } from './shopping-list-store';
 
@@ -112,7 +112,35 @@ describe('ShoppingListStore, recipes', () => {
     await expect(store.addRecipes('s1', BODY)).resolves.toBe('offline');
   });
 
-  it('sends nothing to a store that is no longer the one shown', async () => {
+  it('reads and fills the list of another store without showing it', async () => {
+    api.on('GET /api/stores', { body: [storeOverview('s1', 'Lidl'), storeOverview('s2', 'Auchan')] });
+    api.on('GET /api/list?storeId=s2', { body: shoppingList([listItem('milk')], { id: 'l2' }) });
+    api.on('POST /api/list/additions?storeId=s2', {
+      body: shoppingList([listItem('milk'), listItem('bread')], { id: 'l2', revision: 2 }),
+    });
+    await ready();
+    expect(store.listOf('s2')).toBeUndefined();
+
+    await expect(store.readList('s2')).resolves.toBeUndefined();
+    expect(store.listOf('s2')!.items.map(({ name }) => name)).toEqual(['milk']);
+
+    await expect(store.addRecipes('s2', BODY)).resolves.toBeUndefined();
+    expect(store.listOf('s2')!.items.map(({ name }) => name)).toEqual(['milk', 'bread']);
+    expect(store.storeId()).toBe('s1');
+    await vi.waitFor(() => expect(api.routes().filter((route) => route === 'GET /api/stores')).toHaveLength(2));
+  });
+
+  it('says why the list of another store could not be read', async () => {
+    api.on('GET /api/list?storeId=s2', { status: 503 });
+    await ready();
+
+    await expect(store.readList('s2')).resolves.toBe('unreachable');
+
+    window.dispatchEvent(new Event('offline'));
+    await expect(store.readList('s2')).resolves.toBe('offline');
+  });
+
+  it('sends nothing to a store the household does not have', async () => {
     await ready();
 
     await expect(store.addRecipes('gone', BODY)).resolves.toBe('store');

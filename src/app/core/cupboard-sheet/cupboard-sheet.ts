@@ -16,6 +16,7 @@ import { RouterLink } from '@angular/router';
 
 import { UiAlert } from '@joanroucoux/listo-ui/alert';
 import { UiButton } from '@joanroucoux/listo-ui/button';
+import { type SegmentedValue, UiSegmented } from '@joanroucoux/listo-ui/segmented';
 import { UiSheet, UiSheetActions } from '@joanroucoux/listo-ui/sheet';
 import { UiStepper } from '@joanroucoux/listo-ui/stepper';
 import { TranslocoPipe } from '@jsverse/transloco';
@@ -34,6 +35,7 @@ import { Fold } from '@shared/fold/fold';
 
 import { CupboardSheetStore } from './cupboard-sheet-store';
 import { CupboardDone } from './done/cupboard-done';
+import { CupboardEvening } from './evening/cupboard-evening';
 import { CupboardLines } from './lines/cupboard-lines';
 
 type Edit = { base: number; quantity: number };
@@ -43,11 +45,13 @@ type Edit = { base: number; quantity: number };
   imports: [
     Fold,
     CupboardDone,
+    CupboardEvening,
     CupboardLines,
     RouterLink,
     TranslocoPipe,
     UiAlert,
     UiButton,
+    UiSegmented,
     UiSheet,
     UiSheetActions,
     UiStepper,
@@ -71,6 +75,7 @@ export class CupboardSheet {
   readonly names = input<ReadonlyMap<string, string>>(new Map());
   readonly chips = input<readonly string[]>([]);
   readonly chipsLabel = input<string>();
+  readonly planned = input<string>();
 
   readonly added = output<void>();
   readonly closed = output<void>();
@@ -82,6 +87,9 @@ export class CupboardSheet {
   protected readonly offline = this.#store.offline;
   protected readonly held = computed(() => this.pending() || this.#store.locked());
   protected readonly loaded = computed(() => !!this.#store.list());
+  protected readonly storeId = this.#store.storeId;
+  protected readonly store = this.#store.store;
+  protected readonly stores = computed(() => this.#store.stores().map(({ id, name }) => ({ value: id, label: name })));
 
   readonly #ticks = signal<ReadonlyMap<string, boolean>>(new Map());
   readonly #edits = signal<ReadonlyMap<string, Edit>>(new Map());
@@ -109,8 +117,7 @@ export class CupboardSheet {
         ticked,
         quantity,
         already,
-        amount: `${ticked && already && !already.replaced && !already.taken ? '+' : ''}${shown(quantity)}`,
-        shown: shown(quantity),
+        amount: shown(quantity),
         format: shown,
         range: boughtRange(unit, quantity),
         note: !ticked
@@ -179,11 +186,23 @@ export class CupboardSheet {
 
   protected toggle(articleId: string, ticked: boolean): void {
     this.#ticks.update((ticks) => new Map(ticks).set(articleId, ticked));
-    this.editing.set(undefined);
+    if (!ticked && this.editing() === articleId) {
+      this.editing.set(undefined);
+    }
   }
 
   protected edit(articleId: string): void {
+    this.#ticks.update((ticks) => new Map(ticks).set(articleId, true));
     this.editing.update((current) => (current === articleId ? undefined : articleId));
+  }
+
+  protected pickStore(storeId: SegmentedValue | undefined): void {
+    void this.#store.pick(storeId as string);
+  }
+
+  protected see(): void {
+    this.#store.show();
+    this.closed.emit();
   }
 
   protected change(line: CupboardLine, quantity: number): void {
@@ -191,6 +210,10 @@ export class CupboardSheet {
   }
 
   protected async confirm(): Promise<void> {
+    if (!this.loaded()) {
+      await this.#store.read();
+      return;
+    }
     const view = this.view();
     const ticked = view.rows.filter((row) => row.ticked);
     this.#frozen.set(view);

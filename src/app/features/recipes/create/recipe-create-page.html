@@ -13,7 +13,7 @@
     appUpdateHold
     [closeLabel]="'recipes.leave.close' | transloco"
     [dismissible]="!sending()"
-    [open]="!question() && !offer()"
+    [open]="!question() && !offer() && !adding()"
     [title]="phase() === 'ask' ? ('recipes.create.title' | transloco) : form().name"
     (closed)="leave()"
   >
@@ -62,7 +62,12 @@
       @default {
         <div class="flex flex-col items-start py-4">
           <ui-tag class="slap" size="m" tone="mark" [check]="true">{{ 'recipes.create.added' | transloco }}</ui-tag>
-          <p class="type-body mt-4">{{ 'recipes.create.summary' | transloco: summary() }}</p>
+          <p class="type-body mt-4">
+            {{
+              (form().ingredients.length === 1 ? 'recipes.create.summaryOne' : 'recipes.create.summary')
+                | transloco: summary()
+            }}
+          </p>
         </div>
       }
     }
@@ -93,6 +98,14 @@
       }
     </ng-container>
   </ui-sheet>
+}
+@if (adding() && added(); as recipe) {
+  <app-recipe-cupboard
+    [recipe]="recipe"
+    [servings]="servings()"
+    (closed)="closeCupboard()"
+    (servingsChange)="servings.set($event)"
+  />
 }
 @if (offer(); as draft) {
   <app-recipe-resume-dialog [name]="draft.form.name" (dropped)="startOver()" (resumed)="resume()" />

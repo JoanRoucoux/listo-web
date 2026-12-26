@@ -29,6 +29,7 @@ export type RecipeState = {
   cookedAt?: string;
   articles: Article[];
   list: ShoppingList;
+  extra?: { store: { id: string }; list: ShoppingList }[];
   recipes: Recipe[];
   imports: Imported[];
   sequence: number;
@@ -197,8 +198,11 @@ const add = (state: RecipeState, body: Body): void => {
 
 const useRecipes = (state: RecipeState, route: Route, key: string, body: Body): Promise<void> | undefined => {
   if (key === 'POST /list/additions') {
-    add(state, body);
-    return listed(state, route);
+    const storeId = new URL(route.request().url()).searchParams.get('storeId');
+    const other = state.extra?.find(({ store }) => store.id === storeId);
+    const asked = other ? { ...state, list: other.list } : state;
+    add(asked, body);
+    return listed(asked, route);
   }
   const [, withdrawn] = /^DELETE \/list\/recipes\/([^/]+)$/.exec(key) ?? [];
   if (withdrawn) {
