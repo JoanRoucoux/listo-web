@@ -195,7 +195,7 @@ describe('ListArticlesPage', () => {
 
       await open('Crème entière');
       await click('Plus');
-      await click('Enregistrer 50 cl');
+      await click('Enregistrer');
 
       expect(sent(api, CHANGE)).toEqual([{ quantity: 50 }]);
       expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
@@ -203,7 +203,7 @@ describe('ListArticlesPage', () => {
     });
   });
 
-  it('should add from the sheet, and keep the usual row where it is', async () => {
+  it('should keep the quantity saved for the next tap on the round, and add nothing from the sheet', async () => {
     const { api } = await shown((next) => {
       next.on('GET /api/articles/usual?storeId=s1', { body: [CREAM] });
       next.hold(ADD);
@@ -212,31 +212,35 @@ describe('ListArticlesPage', () => {
     await screen.findByRole('region', { name: 'Vos habituels' });
 
     await userEvent.click(within(usual()).getByRole('button', { name: /^Crème entière/ }));
-    await click('Ajouter 40 cl à la liste');
+    await click('Plus');
+    await click('Enregistrer');
 
-    expect(api.calls.find(({ route }) => route === ADD)?.body).toMatchObject({ articleId: 'cream', quantity: 40 });
+    expect(api.routes()).not.toContain(ADD);
+    expect(within(usual()).getByText('50 cl')).toBeInTheDocument();
     expect(within(usual()).getByRole('button', { name: round('Crème entière') })).toHaveAttribute(
       'aria-pressed',
-      'true',
+      'false',
     );
+
+    await userEvent.click(within(usual()).getByRole('button', { name: round('Crème entière') }));
+
+    expect(api.calls.find(({ route }) => route === ADD)?.body).toMatchObject({ articleId: 'cream', quantity: 50 });
   });
 
-  it('should offer to undo a removal made from the sheet', async () => {
-    const { api } = await shown((next) => {
+  it('should offer no removal of the line from the sheet of the articles', async () => {
+    await shown((next) => {
       next.on(LIST, {
         body: shoppingList([
           listItem('i1', { articleId: 'cream', name: 'Crème entière', unit: 'volume', quantity: 40 }),
         ]),
       });
-      next.on('DELETE /api/list/items/i1', { body: { listId: 'l1', revision: 2 } });
     });
     await vi.waitFor(() => expect(listed()).toHaveLength(1));
 
     await open('Crème entière');
-    await click('Retirer de la liste');
 
-    expect(api.routes()).toContain('DELETE /api/list/items/i1');
-    expect(await screen.findByRole('button', { name: 'Annuler' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Retirer de la liste' })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Supprimer l’article' })).toBeInTheDocument();
   });
 
   it('should say that the articles are coming', async () => {

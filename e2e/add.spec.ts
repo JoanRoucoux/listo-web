@@ -1,9 +1,12 @@
+import { unfoldAisles } from './fixtures/aisles';
 import { expect, test } from './fixtures/base-test';
 import { member, mockListoApi } from './fixtures/listo-api';
 import { shopping } from './fixtures/listo-list';
 import { checkScreen } from './fixtures/screen';
 
 test.use({ serviceWorkers: 'block', contextOptions: { reducedMotion: 'reduce' } });
+
+test.beforeEach(({ page }) => unfoldAisles(page));
 
 test('adds a known article and a new one', async ({ page }) => {
   const api = member();
@@ -65,17 +68,15 @@ test('corrects a suggested article without leaving the search', async ({ page })
   await checkScreen(page);
   await link.press('Enter');
   const sheet = page.getByRole('dialog');
-  await expect(sheet).toHaveAccessibleName('Crème entière');
+  await expect(sheet).toHaveAccessibleName('Modifier');
   await checkScreen(page);
   await page.keyboard.press('Escape');
   await expect(link).toBeFocused();
 
   await link.press('Enter');
-  await sheet.getByRole('button', { name: /^Nom et rayon/ }).tap();
-  await sheet.getByRole('textbox', { name: 'Nom de l’article' }).fill('Crème liquide');
+  await sheet.getByRole('textbox', { name: 'Nom' }).fill('Crème liquide');
   await sheet.getByRole('button', { name: 'Enregistrer', exact: true }).tap();
-  await expect(sheet).toHaveAccessibleName('Crème liquide');
-  await page.keyboard.press('Escape');
+  await expect(sheet).toHaveCount(0);
 
   await expect(page.getByRole('button', { name: 'Mettre Crème liquide sur la liste' })).toBeVisible();
   const renamed = page.getByRole('button', { name: /^Crème liquide/ });
@@ -83,7 +84,6 @@ test('corrects a suggested article without leaving the search', async ({ page })
   await expect(page).toHaveURL('/articles');
 
   await renamed.press('Enter');
-  await sheet.getByRole('button', { name: /^Nom et rayon/ }).tap();
   await sheet.getByRole('button', { name: 'Supprimer l’article' }).tap();
   await sheet.getByRole('button', { name: 'Supprimer', exact: true }).tap();
   await expect(page.getByText('Crème liquide ne sera plus proposé')).toBeVisible();

@@ -1,10 +1,13 @@
 import { type Locator, type Page } from '@playwright/test';
 
+import { unfoldAisles } from './fixtures/aisles';
 import { expect, test } from './fixtures/base-test';
 import { type ListoApi, member, mockListoApi } from './fixtures/listo-api';
 import { ME, catalogue, emptyList, itemOf, shopping } from './fixtures/listo-list';
 
 test.use({ serviceWorkers: 'block', contextOptions: { reducedMotion: 'reduce' } });
+
+test.beforeEach(({ page }) => unfoldAisles(page));
 
 const LONG_NAME = 'Carrefour Market Lyon Part-Dieu Centre !';
 
@@ -207,7 +210,6 @@ test('shows a message of the articles without covering the field', async ({ page
   const field = page.getByRole('textbox', { name: 'Ajouter un article' });
   await field.fill('lait');
   await page.getByRole('button', { name: /^Lait/ }).press('Enter');
-  await page.getByRole('button', { name: /^Nom et rayon/ }).click();
   await page.getByRole('button', { name: 'Supprimer l’article' }).click();
   await page.getByRole('dialog').getByRole('button', { name: 'Supprimer', exact: true }).click();
 

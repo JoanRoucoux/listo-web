@@ -95,7 +95,8 @@ describe('ListPage, under the finger and over time', () => {
     await open('Lait');
     hear('item-changed', { item: { ...MILK, quantity: 50 } });
 
-    await click('Enregistrer 1,5 L');
+    expect(screen.getByRole('group', { name: 'Quantité' })).toHaveTextContent('1,5 L');
+    await click('Enregistrer');
 
     await vi.waitFor(() => expect(harness.body(CHANGE)).toEqual({ quantity: 150 }));
   });

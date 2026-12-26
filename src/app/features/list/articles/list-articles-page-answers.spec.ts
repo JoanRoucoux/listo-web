@@ -18,8 +18,8 @@ import {
   BUTTER,
   CREAM,
   UNREACHABLE,
-  correct,
   line,
+  open as openSheet,
   plus,
   reset,
   restore,
@@ -43,20 +43,21 @@ describe('ListArticlesPage and the answers of the server', () => {
 
   const open = async (): Promise<void> => {
     ({ api, view } = await shown());
-    await correct('Crème entière');
+    await openSheet('Crème entière');
   };
   const sheet = (): HTMLElement => screen.getByRole('dialog');
-  const name = (): HTMLInputElement => screen.getByRole('textbox', { name: 'Nom de l’article' });
+  const name = (): HTMLInputElement => screen.getByRole('textbox', { name: 'Nom' });
   const rename = (value: string): boolean => fireEvent.input(name(), { target: { value } });
   const save = (): HTMLElement => within(sheet()).getByRole('button', { name: 'Enregistrer' });
   const press = async (label: string): Promise<void> =>
     userEvent.click(within(sheet()).getByRole('button', { name: label }));
+  const choose = async (field: string, value: string): Promise<void> =>
+    userEvent.selectOptions(screen.getByRole('combobox', { name: field }), value);
   const times = (route: string): number => api.routes().filter((called) => called === route).length;
   const closed = async (): Promise<void> =>
     vi.waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
   const saved = async (): Promise<void> =>
-    vi.waitFor(() => expect(screen.queryByRole('textbox', { name: 'Nom de l’article' })).not.toBeInTheDocument());
-  const close = async (): Promise<void> => press('Fermer');
+    vi.waitFor(() => expect(screen.queryByRole('textbox', { name: 'Nom' })).not.toBeInTheDocument());
 
   beforeEach(reset);
 
@@ -69,11 +70,11 @@ describe('ListArticlesPage and the answers of the server', () => {
     rename('Crème');
     await userEvent.click(save());
 
-    expect(name().closest('form')).toHaveAttribute('inert');
-    expect(sheet().querySelector('app-aisle-choice')).toHaveAttribute('inert');
+    expect(name().closest('[inert]')).not.toBeNull();
+    expect(screen.getByRole('combobox', { name: 'Rayon' }).closest('[inert]')).not.toBeNull();
   });
 
-  it('should give the focus back to the name when a save fails', async () => {
+  it('should give the focus back to the save button when a save fails', async () => {
     await open();
     const answer = api.hold(EDIT);
     rename('Crème');
@@ -82,7 +83,7 @@ describe('ListArticlesPage and the answers of the server', () => {
 
     answer('offline');
 
-    await vi.waitFor(() => expect(name()).toHaveFocus());
+    await vi.waitFor(() => expect(save()).toHaveFocus());
   });
 
   it('should give the focus back to the confirmation when a removal fails', async () => {
@@ -108,7 +109,6 @@ describe('ListArticlesPage and the answers of the server', () => {
     await saved();
     expect(screen.getByText('Crème est enregistré')).toBeInTheDocument();
     expect(rows()).toContain('Crème');
-    await close();
     await vi.waitFor(() => expect(line('Crème')).toHaveFocus());
   });
 
@@ -174,21 +174,20 @@ describe('ListArticlesPage and the answers of the server', () => {
     ({ api } = await shown());
     const field = screen.getByRole('textbox', { name: 'Ajouter ou chercher un article' });
     fireEvent.input(field, { target: { value: 'crem' } });
-    await correct('Crème entière');
+    await openSheet('Crème entière');
     api.on(EDIT, edited({ name: 'Mascarpone' }));
 
     rename('Mascarpone');
     await userEvent.click(save());
 
     await saved();
-    await close();
     expect(field).toHaveValue('Mascarpone');
     await vi.waitFor(() => expect(line('Mascarpone')).toHaveFocus());
   });
 
   it('should say a name is taken without minding accents nor spaces', async () => {
     ({ api } = await shown());
-    await correct('Beurre doux');
+    await openSheet('Beurre doux');
 
     rename('creme   entiere');
 
@@ -215,13 +214,13 @@ describe('ListArticlesPage and the answers of the server', () => {
   it('should keep the chosen aisle through a refresh', async () => {
     const events = fakeEventSource();
     await open();
-    await press('Boissons');
+    await choose('Rayon', 'drinks');
     api.on(ARTICLES, { body: [{ ...CREAM, name: 'Crème', aisle: 'bakery' }] });
 
     events.last().open();
 
     await vi.waitFor(() => expect(name()).toHaveValue('Crème'));
-    expect(within(sheet()).getByRole('button', { name: 'Boissons' })).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByRole('combobox', { name: 'Rayon' })).toHaveValue('drinks');
   });
 
   it('should give up on an answer after ten seconds', async () => {
@@ -233,6 +232,7 @@ describe('ListArticlesPage and the answers of the server', () => {
 
     rename('Crème');
     await userEvent.click(save());
+    await within(sheet()).findByRole('alert');
     await press('Supprimer l’article');
     await press('Supprimer');
 
@@ -280,13 +280,12 @@ describe('ListArticlesPage and the answers of the server', () => {
   it('should be able to announce the same name twice', async () => {
     await open();
     api.on(EDIT, edited({ aisle: 'bakery' }), edited({ aisle: 'fresh' }));
-    await press('Boulangerie');
+    await choose('Rayon', 'bakery');
     await userEvent.click(save());
     await saved();
-    await close();
     expect(screen.getByTestId('article-announcer')).toHaveTextContent('Crème entière est enregistré');
 
-    await correct('Crème entière');
+    await openSheet('Crème entière');
 
     expect(screen.getByTestId('article-announcer')).toHaveTextContent('');
   });
@@ -321,7 +320,7 @@ describe('ListArticlesPage and the answers of the server', () => {
     api.on(EDIT, 'offline');
     api.on(ARTICLES, { body: [{ ...CREAM, aisle: 'bakery' }] });
 
-    await press('Boulangerie');
+    await choose('Rayon', 'bakery');
     await userEvent.click(save());
 
     await saved();

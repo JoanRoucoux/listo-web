@@ -8,6 +8,7 @@ import { type RenderResult, render, screen } from '@testing-library/angular';
 import userEvent from '@testing-library/user-event';
 import { vi } from 'vitest';
 
+import { EVERY_AISLE } from '@core/catalogue/aisle-tones';
 import { type SessionStatus, SessionStore } from '@core/session/session-store';
 
 import type { FakeApi } from '@shared/testing/fake-api';
@@ -17,6 +18,7 @@ import { getTranslocoTestingModule } from '@shared/testing/transloco-testing';
 import french from '../../../../../public/i18n/list/fr.json';
 import { ListFeedbackStore } from '../feedback/list-feedback-store';
 import { ListArticlesPage } from './list-articles-page';
+import { OPEN_AISLES_KEY } from './list-articles-store';
 
 export const ARTICLES = 'GET /api/articles';
 export const UNREACHABLE = 'Listo ne répond pas. Réessayez dans un instant.';
@@ -80,11 +82,6 @@ export const click = async (name: string | RegExp): Promise<void> =>
 
 export const open = async (name: string): Promise<void> => click(new RegExp(`^${name}`));
 
-export const correct = async (name: string): Promise<void> => {
-  await open(name);
-  await click(/^Nom et rayon/);
-};
-
 export const problem = (answered: number, code: string): { status: number; body: object } => ({
   status: answered,
   body: { code },
@@ -92,11 +89,15 @@ export const problem = (answered: number, code: string): { status: number; body:
 
 export const edited = (overrides: object): { body: object } => ({ body: { ...CREAM, ...overrides } });
 
+export const unfoldAll = (): void => localStorage.setItem(OPEN_AISLES_KEY, JSON.stringify(EVERY_AISLE));
+
 export const reset = (): void => {
   status.set('ready');
+  unfoldAll();
 };
 
 export const restore = (): void => {
+  localStorage.clear();
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
 };

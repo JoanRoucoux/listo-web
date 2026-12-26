@@ -39,10 +39,6 @@ export class ListArticleSheetStore {
     return this.#catalogue.find(articleId);
   }
 
-  add(articleId: string, quantity: number): void {
-    this.#shoppingList.add({ articleId, quantity });
-  }
-
   change(itemId: string, quantity: number): void {
     this.#shoppingList.change(itemId, quantity);
   }

@@ -198,7 +198,7 @@ test('closes the sheet of an item removed by someone else', async ({ page }) => 
   const api = await open(page);
   await page.getByRole('button', { name: /^Lait/ }).focus();
   await page.keyboard.press('Enter');
-  await expect(page.getByRole('dialog', { name: 'Lait' })).toBeVisible();
+  await expect(page.getByRole('dialog').getByRole('textbox', { name: 'Nom' })).toHaveValue('Lait');
 
   const milk = named(api, 'Lait');
   api.list.items = api.list.items.filter((item) => item !== milk);

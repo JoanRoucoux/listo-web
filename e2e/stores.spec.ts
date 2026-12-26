@@ -5,6 +5,7 @@ import { type ListoApi, addShop, member, mockListoApi, removeShop } from './fixt
 import { SAM, catalogue, emptyList, itemOf, shopping } from './fixtures/listo-list';
 import { emit } from './fixtures/listo-stream';
 import { checkScreen } from './fixtures/screen';
+import { slide, slideAnd, slidingRow } from './fixtures/slide';
 
 test.use({ serviceWorkers: 'block', contextOptions: { reducedMotion: 'reduce' } });
 
@@ -30,7 +31,10 @@ test('adds a store, switches between the two and keeps their lists apart', async
 
   await page.getByRole('button', { name: 'Lidl' }).tap();
   const sheet = sheetOf(page, 'Vos magasins');
-  await expect(sheet.getByRole('button', { name: /^Lidl\s*4 à prendre/ })).toHaveAttribute('aria-pressed', 'true');
+  await expect(sheet.getByRole('button', { name: /^Lidl\s*4 articles à prendre/ })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
   await checkScreen(page);
   await sheet.getByRole('button', { name: 'Ajouter un magasin' }).tap();
   await expect(sheet.getByRole('textbox', { name: 'Nom du magasin' })).toBeFocused();
@@ -156,4 +160,40 @@ test('forgets the store of this device on a sign out from the account opened dir
 
   await expect(page).toHaveURL('/sign-in');
   expect(await page.evaluate(() => localStorage.getItem('listo.store'))).toBeNull();
+});
+
+test('slides a store to edit it, without choosing it', async ({ page }) => {
+  await open(page, (next) => void addShop(next, 'Marché', marketList()));
+  await page.getByRole('button', { name: 'Lidl' }).tap();
+  const sheet = sheetOf(page, 'Vos magasins');
+
+  await slide(page, 'Marché');
+
+  await expect(slidingRow(page, 'Marché').getByRole('button', { name: 'Modifier Marché' })).toBeInViewport();
+  await expect(sheet).toBeVisible();
+  await checkScreen(page);
+  await slidingRow(page, 'Marché').getByRole('button', { name: 'Modifier Marché' }).tap();
+  await expect(page.getByRole('heading', { level: 1, name: 'Marché' })).toBeFocused();
+});
+
+test('removes a store from its row, one sheet at a time', async ({ page }) => {
+  const api = await open(page, (next) => void addShop(next, 'Marché', marketList()));
+  await page.getByRole('button', { name: 'Lidl' }).tap();
+  const sheet = sheetOf(page, 'Vos magasins');
+
+  await slideAnd(page, 'Marché', 'Supprimer');
+  const confirmation = sheetOf(page, 'Supprimer Marché ?');
+  await expect(confirmation.getByText('Sa liste disparaît avec son article à prendre')).toBeVisible();
+  await expect(page.getByRole('dialog')).toHaveCount(1);
+  await checkScreen(page);
+  await confirmation.getByRole('button', { name: 'Annuler' }).tap();
+  await expect(sheet).toBeVisible();
+
+  await slideAnd(page, 'Marché', 'Supprimer');
+  await confirmation.getByRole('button', { name: 'Supprimer', exact: true }).tap();
+
+  await expect(sheet.getByRole('button', { name: /^Lidl/ })).toBeVisible();
+  await expect(sheet.getByRole('button', { name: /^Marché/ })).toHaveCount(0);
+  await expect(page.getByRole('dialog')).toHaveCount(1);
+  expect(api.extra).toEqual([]);
 });

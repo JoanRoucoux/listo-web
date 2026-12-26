@@ -59,10 +59,10 @@ test('takes, puts back, changes, removes and undoes', async ({ page }) => {
 
   await page.getByRole('button', { name: /^Lait/ }).focus();
   await page.keyboard.press('Enter');
-  await expect(page.getByRole('dialog', { name: 'Lait' })).toBeVisible();
+  await expect(page.getByRole('dialog').getByRole('textbox', { name: 'Nom' })).toHaveValue('Lait');
   await checkScreen(page);
   await page.getByRole('radio', { name: '50 cl' }).tap();
-  await page.getByRole('button', { name: 'Enregistrer 50 cl' }).tap();
+  await page.getByRole('button', { name: 'Enregistrer' }).tap();
   await expect(page.getByRole('button', { name: /^Lait\s*50 cl/ })).toBeVisible();
 
   await page.getByRole('button', { name: /^Pain/ }).focus();

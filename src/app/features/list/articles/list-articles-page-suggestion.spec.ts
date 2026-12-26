@@ -47,14 +47,9 @@ describe('ListArticlesPage correcting a suggestion', () => {
   const openCream = async (): Promise<void> => {
     await userEvent.type(field(), 'crè');
   };
-  const correct = async (): Promise<void> => {
-    await click(CORRECT);
-    await click(/^Nom et rayon/);
-  };
-  const close = async (): Promise<void> =>
-    userEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Fermer' }));
+  const correct = async (): Promise<void> => click(CORRECT);
   const rename = (value: string): boolean =>
-    fireEvent.input(screen.getByRole('textbox', { name: 'Nom de l’article' }), { target: { value } });
+    fireEvent.input(screen.getByRole('textbox', { name: 'Nom' }), { target: { value } });
 
   afterEach(() => vi.unstubAllGlobals());
 
@@ -68,7 +63,6 @@ describe('ListArticlesPage correcting a suggestion', () => {
     await click('Enregistrer');
 
     expect(await screen.findByRole('button', { name: 'Mettre Crème liquide sur la liste' })).toBeInTheDocument();
-    await close();
     expect(screen.getByTestId('article-announcer')).toHaveTextContent('Crème liquide est enregistré');
     await vi.waitFor(() => expect(screen.getByRole('button', { name: /^Crème liquide/ })).toHaveFocus());
   });
@@ -83,7 +77,6 @@ describe('ListArticlesPage correcting a suggestion', () => {
     await click('Enregistrer');
 
     await vi.waitFor(() => expect(field()).toHaveValue('Mascarpone'));
-    await close();
     await vi.waitFor(() => expect(screen.getByRole('button', { name: /^Mascarpone/ })).toHaveFocus());
   });
 

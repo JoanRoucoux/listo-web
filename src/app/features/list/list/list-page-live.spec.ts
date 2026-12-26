@@ -158,7 +158,7 @@ describe('ListPage, live', () => {
 
     hear('item-taken', { item: { ...MILK, ...takenBy(SAM) } });
 
-    expect(screen.getByRole('button', { name: 'Enregistrer 1 L' })).toBeInTheDocument();
+    expect(screen.getByRole('group', { name: 'Quantité' })).toHaveTextContent('1 L');
   });
 
   it.each([

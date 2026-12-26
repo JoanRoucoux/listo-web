@@ -13,60 +13,55 @@ import {
   signal,
   untracked,
 } from '@angular/core';
-import { FormField, form, maxLength, pattern, required } from '@angular/forms/signals';
+import { FormField, disabled, form, maxLength, pattern, required } from '@angular/forms/signals';
 
-import { UiAisleTag } from '@joanroucoux/listo-ui/aisle-tag';
 import { UiAlert } from '@joanroucoux/listo-ui/alert';
 import { UiButton } from '@joanroucoux/listo-ui/button';
-import { UiChip } from '@joanroucoux/listo-ui/chip';
 import { UiField } from '@joanroucoux/listo-ui/field';
 import { UiInput } from '@joanroucoux/listo-ui/input';
-import { UiListRow } from '@joanroucoux/listo-ui/list-row';
+import { UiSelect } from '@joanroucoux/listo-ui/select';
 import { UiSheet, UiSheetActions } from '@joanroucoux/listo-ui/sheet';
 import { UiTag } from '@joanroucoux/listo-ui/tag';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 
 import type { Aisle, Article, ArticleChange, ListItem, Unit } from '@core/api-client/listoAPI.schemas';
-import { AisleChoice } from '@core/catalogue/aisle-choice/aisle-choice';
-import { aisleName, aisleTone } from '@core/catalogue/aisle-tones';
+import { aisleName, aisleTone, orderedAisles } from '@core/catalogue/aisle-tones';
 import { foldName, tidyName } from '@core/catalogue/article-search';
 import {
   UNIT_CHOICES,
   type UnitChoice,
-  formatQuantity,
+  defaultQuantity,
   unitAnswerOf,
   unitChoiceOf,
-  unitLabel,
 } from '@core/catalogue/quantity-format';
 import { UpdateHoldDirective } from '@core/pwa/update-hold-directive';
-import { recipeNames } from '@core/shopping-list/listed-recipes';
 import { LOCAL } from '@core/shopping-list/pending-writes';
 
 import type { Removal } from '../feedback/list-feedback-store';
 import { ListQuantityPicker } from '../quantity-picker/list-quantity-picker';
-import { type Draft, articleOfLine, counted, followed } from './list-article-draft';
+import { type Draft, articleOfLine, counted, followed, quantityIn } from './list-article-draft';
 import { ListArticleSheetStore } from './list-article-sheet-store';
 
 const MAX_NAME = 60;
 
-export type ArticleSheetView = 'main' | 'unit' | 'name' | 'delete';
+export type ArticleSheetView = 'edit' | 'delete';
+
+export type NextQuantity = { unit: Unit; quantity: number };
 
 type Lost = ArticleChange | 'removal';
+type Amount = { value: number; picked: boolean };
 
 @Component({
   selector: 'app-list-article-sheet',
   imports: [
-    AisleChoice,
     FormField,
     ListQuantityPicker,
     TranslocoPipe,
-    UiAisleTag,
     UiAlert,
     UiButton,
-    UiChip,
     UiField,
     UiInput,
-    UiListRow,
+    UiSelect,
     UiSheet,
     UiSheetActions,
     UiTag,
@@ -85,18 +80,23 @@ export class ListArticleSheet {
 
   readonly item = input<ListItem>();
   readonly article = input<Article>();
+  readonly view = input<ArticleSheetView>('edit');
+  readonly next = input<NextQuantity>();
 
   readonly closed = output<void>();
   readonly removed = output<Removal>();
   readonly saved = output<Article>();
   readonly forgotten = output<Article>();
+  readonly planned = output<NextQuantity & { articleId: string }>();
 
-  protected readonly view = signal<ArticleSheetView>('main');
+  protected readonly step = linkedSignal(() => this.view());
   protected readonly pending = this.#store.pending;
   protected readonly offline = this.#store.offline;
   protected readonly failure = this.#store.failure;
-  protected readonly aisleOrder = this.#store.aisleOrder;
   protected readonly unitChoices = UNIT_CHOICES;
+  protected readonly aisles = computed(() =>
+    orderedAisles(this.#store.aisleOrder()).map((value) => ({ value, label: aisleName(value) })),
+  );
 
   readonly #storeId = this.#store.storeId();
   #done = false;
@@ -128,13 +128,23 @@ export class ListArticleSheet {
   readonly #lost = signal<Lost | undefined>(undefined);
   protected readonly removedByOther = computed(() => this.gone() && !this.pending() && this.#lost() !== 'removal');
 
-  protected readonly unit = computed(() => this.line()?.unit ?? this.live().unit);
-  protected readonly packWord = computed(() => (this.line() ?? this.live()).packWord);
-  readonly #quantityBase = computed(() => this.line()?.quantity ?? this.live().usualQuantity);
+  readonly #chosen = signal<UnitChoice | undefined>(undefined);
+  readonly #countedAs = computed(() => {
+    const held = this.line() ?? this.live();
+    return unitChoiceOf(held.unit, held.packWord);
+  });
+  protected readonly chosenUnit = computed(() => this.#chosen() ?? this.#countedAs());
+  readonly #answer = computed(() => unitAnswerOf(this.chosenUnit()));
+  protected readonly unit = computed(() => this.#answer().unit);
+  protected readonly packWord = computed(() => this.#answer().packWord);
+  readonly #quantityBase = computed(() => {
+    const { unit, usualQuantity } = this.live();
+    return quantityIn(this.line() ?? this.next() ?? { unit, quantity: usualQuantity }, this.unit());
+  });
   readonly #counting = computed(() => ({ unit: this.unit(), listed: !!this.line() }), {
     equal: (one, other) => one.unit === other.unit && one.listed === other.listed,
   });
-  readonly #amount = linkedSignal<{ unit: Unit; listed: boolean }, { value: number; picked: boolean }>({
+  readonly #amount = linkedSignal<{ unit: Unit; listed: boolean }, Amount>({
     source: this.#counting,
     computation: ({ unit, listed }, previous) =>
       previous?.value.picked && previous.source.listed === listed && counted(unit) && counted(previous.source.unit)
@@ -142,36 +152,16 @@ export class ListArticleSheet {
         : { value: untracked(this.#quantityBase), picked: false },
   });
   protected readonly quantity = computed(() => this.#amount().value);
-  protected readonly shownQuantity = computed(() => formatQuantity(this.quantity(), this.unit(), this.packWord()));
-
-  protected readonly tone = computed(() => aisleTone(this.live().aisle));
-  protected readonly aisleLabel = computed(() => aisleName(this.live().aisle));
-  protected readonly unitWords = computed(() => unitLabel(this.unit(), this.packWord()));
-  protected readonly picking = signal<UnitChoice | undefined>(undefined);
-  protected readonly chosenUnit = computed(() => this.picking() ?? unitChoiceOf(this.unit(), this.packWord()));
-
-  protected readonly origin = computed(() => {
-    const line = this.line();
-    if (!line) {
-      return undefined;
-    }
-    const names = recipeNames({ recipes: this.#store.list()!.recipes })(line.recipeIds);
-    if (names) {
-      return this.#translocoService.translate('list.recipes.note', { names });
-    }
-    const own = line.addedBy.id === this.#store.member()?.id;
-    return this.#translocoService.translate(own ? 'list.article.addedByYou' : 'list.article.addedBy', {
-      name: line.addedBy.firstName,
-    });
-  });
 
   readonly #model = linkedSignal<Article, Draft>({ source: this.live, computation: followed });
   protected readonly form = form(this.#model, (path) => {
+    disabled(path.name, () => this.unwritable());
     required(path.name);
     maxLength(path.name, MAX_NAME);
     pattern(path.name, /\S/);
   });
   protected readonly aisle = computed(() => this.#model().aisle);
+  protected readonly tone = computed(() => aisleTone(this.aisle()));
 
   readonly #refusedName = signal<string | undefined>(undefined);
   protected readonly taken = computed(() => {
@@ -182,25 +172,23 @@ export class ListArticleSheet {
     const { name, aisle } = this.#model();
     const live = this.live();
     const tidied = tidyName(name);
+    const chosen = this.#chosen();
     return {
       ...(tidied !== live.name && { name: tidied }),
       ...(aisle !== live.aisle && { aisle }),
+      ...(chosen && chosen !== this.#countedAs() && unitAnswerOf(chosen)),
     };
   });
+  readonly #changed = computed(() => Object.keys(this.#change()).length > 0);
   protected readonly unsavable = computed(
-    () => this.pending() || this.unwritable() || this.taken() || this.form().invalid(),
+    () => this.pending() || this.taken() || this.form().invalid() || (this.gone() && (!this.line() || this.#changed())),
   );
 
-  protected readonly title = computed(() => {
-    const view = this.view();
-    if (view === 'main') {
-      return this.live().name;
-    }
-    if (view === 'delete') {
-      return this.#translocoService.translate('list.article.removeTitle', { name: this.live().name });
-    }
-    return this.#translocoService.translate(view === 'unit' ? 'list.article.unitTitle' : 'list.article.nameAndAisle');
-  });
+  protected readonly title = computed(() =>
+    this.step() === 'delete'
+      ? this.#translocoService.translate('list.article.removeTitle', { name: this.live().name })
+      : this.#translocoService.translate('list.article.title'),
+  );
 
   constructor() {
     effect(() => {
@@ -222,7 +210,7 @@ export class ListArticleSheet {
   }
 
   protected dismissed(sheet: UiSheet): void {
-    if (this.view() === 'main') {
+    if (this.step() === this.view()) {
       this.closed.emit();
       return;
     }
@@ -230,35 +218,19 @@ export class ListArticleSheet {
     this.#element.nativeElement
       .querySelectorAll<HTMLElement>('[role="dialog"], [aria-hidden="true"]')
       .forEach((part) => Object.assign(part.style, { translate: '', opacity: '' }));
-    this.back();
+    this.cancel();
   }
 
-  protected back(): void {
-    const from = this.view() === 'unit' ? 'unit' : 'name';
-    const { name, aisle } = this.live();
-    this.#model.set({ name, aisle });
-    this.failure.set(undefined);
-    this.#lost.set(undefined);
-    this.picking.set(undefined);
-    this.view.set('main');
-    this.#refocus(`[data-view="${from}"]`);
-  }
-
-  protected show(view: ArticleSheetView): void {
-    this.failure.set(undefined);
-    this.#lost.set(undefined);
-    this.view.set(view);
-    this.#refocus('[role="dialog"]');
-  }
-
-  protected save(): void {
-    const line = this.line();
-    if (!line) {
-      this.#store.add(this.live().id, this.quantity());
-    } else if (this.quantity() !== line.quantity) {
-      this.#store.change(line.id, this.quantity());
+  protected cancel(): void {
+    if (this.view() === 'delete') {
+      this.closed.emit();
+      return;
     }
-    this.#close();
+    this.#show('edit', '[data-delete]');
+  }
+
+  protected askToDelete(): void {
+    this.#show('delete', '[role="dialog"]');
   }
 
   protected takeOff(): void {
@@ -269,39 +241,50 @@ export class ListArticleSheet {
     this.closed.emit();
   }
 
-  protected pick(aisle: Aisle | undefined): void {
-    this.#model.update((draft) => ({ ...draft, aisle: aisle! }));
+  protected pick(aisle: string): void {
+    this.#model.update((draft) => ({ ...draft, aisle: aisle as Aisle }));
   }
 
   protected setQuantity(value: number): void {
     this.#amount.set({ value, picked: true });
   }
 
-  protected async pickUnit(chosen: UnitChoice): Promise<void> {
-    if (chosen === this.chosenUnit()) {
-      this.back();
-      return;
-    }
-    this.picking.set(chosen);
-    await this.#write(unitAnswerOf(chosen));
-    this.picking.set(undefined);
+  protected pickUnit(value: string): void {
+    const chosen = value as UnitChoice;
+    const { unit } = unitAnswerOf(chosen);
+    const quantity = counted(this.unit()) && counted(unit) ? this.quantity() : defaultQuantity(unit);
+    this.#chosen.set(chosen);
+    this.setQuantity(quantity);
   }
 
-  protected async saveName(event?: Event): Promise<void> {
+  protected async save(event?: Event): Promise<void> {
     event?.preventDefault();
     if (this.unsavable()) {
       return;
     }
-    const change = this.#change();
-    if (!Object.keys(change).length) {
-      this.back();
+    const amount = this.#amount();
+    if (!this.#changed()) {
+      this.#finish(amount);
       return;
     }
+    this.#lost.set(undefined);
+    const change = this.#change();
     const sent = foldName(this.#model().name);
-    await this.#write(change);
+    const article = await this.#store.edit(this.live().id, change);
+    if (article) {
+      this.#written(article, amount);
+      return;
+    }
+    if (this.#destroyRef.destroyed) {
+      return;
+    }
+    if (this.failure() === 'unreachable') {
+      this.#lost.set(change);
+    }
     if (this.failure() === 'exists') {
       this.#refusedName.set(sent);
     }
+    this.#refocus(this.failure() === 'exists' ? 'input' : '[data-save]');
   }
 
   protected async remove(): Promise<void> {
@@ -320,25 +303,39 @@ export class ListArticleSheet {
     this.#refocus('[data-confirm]');
   }
 
-  async #write(change: ArticleChange): Promise<void> {
+  #show(step: ArticleSheetView, focus: string): void {
+    this.failure.set(undefined);
     this.#lost.set(undefined);
-    const article = await this.#store.edit(this.live().id, change);
-    if (this.#destroyRef.destroyed) {
-      return;
-    }
-    if (article) {
-      this.#written(article);
-      return;
-    }
-    if (this.failure() === 'unreachable') {
-      this.#lost.set(change);
-    }
-    this.#refocus(this.view() === 'name' ? 'input' : '[role="dialog"]');
+    this.step.set(step);
+    this.#refocus(focus);
   }
 
-  #written(article: Article): void {
+  #written(article: Article, amount: Amount): void {
+    if (this.#destroyRef.destroyed) {
+      this.#keep(amount);
+      return;
+    }
     this.saved.emit(article);
-    this.back();
+    this.#finish(amount);
+  }
+
+  #finish(amount: Amount): void {
+    const planned = this.#keep(amount);
+    if (planned) {
+      this.planned.emit(planned);
+    }
+    this.#close();
+  }
+
+  #keep({ value, picked }: Amount): (NextQuantity & { articleId: string }) | undefined {
+    const line = this.line();
+    if (!line) {
+      return picked ? { articleId: this.live().id, unit: this.unit(), quantity: value } : undefined;
+    }
+    if (value !== line.quantity || line.unit !== this.unit()) {
+      this.#store.change(line.id, value);
+    }
+    return undefined;
   }
 
   #clashes(folded: string | undefined): boolean {
@@ -360,9 +357,15 @@ export class ListArticleSheet {
       return;
     }
     await this.#store.spread(lost);
-    if (!this.#destroyRef.destroyed) {
-      this.#written(this.live());
+    if (this.#destroyRef.destroyed) {
+      return;
     }
+    this.failure.set(undefined);
+    if (this.#changed()) {
+      this.saved.emit(this.live());
+      return;
+    }
+    this.#written(this.live(), this.#amount());
   }
 
   #forgotten(): void {

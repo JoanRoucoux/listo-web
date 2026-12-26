@@ -42,7 +42,7 @@ describe('translations', () => {
     const sentences = keysWithPlaceholders(texts);
 
     expect(sentences.map(([key]) => key)).toEqual(
-      expect.arrayContaining(['listFrench.article.addedBy', 'recipesFrench.addedBy']),
+      expect.arrayContaining(['listFrench.article.removeTitle', 'recipesFrench.addedBy']),
     );
     for (const [key, names] of sentences) {
       const params = Object.fromEntries(names.map((name) => [name, '{{name}}']));

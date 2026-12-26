@@ -8,7 +8,6 @@ import {
   quantityRange,
   unitAnswerOf,
   unitChoiceOf,
-  unitLabel,
 } from './quantity-format';
 
 describe('formatQuantity', () => {
@@ -68,15 +67,14 @@ describe('unit choices', () => {
   });
 
   it.each([
-    ['piece', undefined, 'piece', { unit: 'piece' }, 'à la pièce'],
-    ['weight', undefined, 'weight', { unit: 'weight' }, 'au poids'],
-    ['volume', undefined, 'volume', { unit: 'volume' }, 'au volume'],
-    ['pack', 'botte', 'botte', { unit: 'pack', packWord: 'botte' }, 'botte'],
-    ['pack', undefined, 'paquet', { unit: 'pack', packWord: 'paquet' }, 'paquet'],
-  ] as const)('should read %s %s as one choice', (unit, packWord, chosen, answer, label) => {
+    ['piece', undefined, 'piece', { unit: 'piece' }],
+    ['weight', undefined, 'weight', { unit: 'weight' }],
+    ['volume', undefined, 'volume', { unit: 'volume' }],
+    ['pack', 'botte', 'botte', { unit: 'pack', packWord: 'botte' }],
+    ['pack', undefined, 'paquet', { unit: 'pack', packWord: 'paquet' }],
+  ] as const)('should read %s %s as one choice', (unit, packWord, chosen, answer) => {
     expect(unitChoiceOf(unit, packWord)).toBe(chosen);
     expect(unitAnswerOf(chosen)).toEqual(answer);
-    expect(unitLabel(unit, packWord)).toBe(label);
   });
 });
 

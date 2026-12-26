@@ -254,11 +254,11 @@ describe('ListPage, the courses', () => {
       );
 
       await open('Yaourts');
-      const sheet = screen.getByRole('dialog', { name: 'Yaourts' });
-      expect(within(sheet).getByText('Ajouté par Sam')).toBeInTheDocument();
+      const sheet = screen.getByRole('dialog', { name: 'Modifier' });
+      expect(within(sheet).getByRole('textbox', { name: 'Nom' })).toHaveValue('Yaourts');
       expect(within(sheet).getByRole('radiogroup', { name: 'Quantités courantes' })).toHaveTextContent('×1 ×2 ×6 ×12');
       await userEvent.click(within(sheet).getByRole('button', { name: 'Moins' }));
-      await click('Enregistrer ×7');
+      await click('Enregistrer');
 
       expect(body('PATCH /api/list/items/yoghurt')).toEqual({ quantity: 7 });
       expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
@@ -269,12 +269,11 @@ describe('ListPage, the courses', () => {
       await renderPage([{ ...MILK, unit: 'piece', quantity: 140 }]);
 
       await open('Lait');
-      const sheet = screen.getByRole('dialog', { name: 'Lait' });
-      expect(within(sheet).getByText('Ajouté par vous')).toBeInTheDocument();
+      const sheet = screen.getByRole('dialog', { name: 'Modifier' });
       await userEvent.click(within(sheet).getByRole('button', { name: 'Moins' }));
       await userEvent.click(within(sheet).getByRole('button', { name: 'Plus' }));
 
-      expect(within(sheet).getByRole('button', { name: 'Enregistrer ×140' })).toBeInTheDocument();
+      expect(within(sheet).getByRole('group', { name: 'Quantité' })).toHaveTextContent('×140');
     });
 
     it('should pick a usual quantity in the sheet', async () => {
@@ -283,7 +282,7 @@ describe('ListPage, the courses', () => {
 
       await userEvent.click(screen.getByRole('radio', { name: '50 cl' }));
 
-      expect(screen.getByRole('button', { name: 'Enregistrer 50 cl' })).toBeInTheDocument();
+      expect(screen.getByRole('group', { name: 'Quantité' })).toHaveTextContent('50 cl');
     });
 
     it('should remove from the sheet', async () => {
