@@ -11,6 +11,7 @@
   "cookLabel": "Cuisiner pas à pas : {{name}}, {{when}}",
   "didCook": "J’ai cuisiné",
   "didCookLabel": "J’ai cuisiné {{name}}, {{when}}",
+  "slide": "Glissez un repas vers la gauche pour le changer ou le retirer.",
   "change": "Changer",
   "removeAction": "Retirer",
   "rowName": "{{name}}, {{when}}",

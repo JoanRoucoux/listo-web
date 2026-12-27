@@ -8,7 +8,7 @@ import { vi } from 'vitest';
 import { ShoppingListStore } from '@core/shopping-list/shopping-list-store';
 
 import type { FakeApi } from '@shared/testing/fake-api';
-import { listItem, shoppingList } from '@shared/testing/list-fixtures';
+import { listItem, shoppingList, storeOverview } from '@shared/testing/list-fixtures';
 
 import {
   ARTICLES,
@@ -225,6 +225,25 @@ describe('ListArticlesPage', () => {
     await userEvent.click(within(usual()).getByRole('button', { name: round('Crème entière') }));
 
     expect(api.calls.find(({ route }) => route === ADD)?.body).toMatchObject({ articleId: 'cream', quantity: 50 });
+  });
+
+  it('should forget the quantity saved for the next tap once another store is chosen', async () => {
+    await shown((next) => {
+      next.on('GET /api/stores', { body: [storeOverview('s1', 'Lidl'), storeOverview('s2', 'Auchan')] });
+      next.on('GET /api/list?storeId=s2', { body: shoppingList([], { id: 'l2' }) });
+      next.on('GET /api/articles/usual?storeId=s1', { body: [CREAM] });
+      next.on('GET /api/articles/usual?storeId=s2', { body: [CREAM] });
+    });
+    const usual = async (): Promise<HTMLElement> => screen.findByRole('region', { name: 'Vos habituels' });
+    await userEvent.click(within(await usual()).getByRole('button', { name: /^Crème entière/ }));
+    await click('Plus');
+    await click('Enregistrer');
+    expect(within(await usual()).getByText('50 cl')).toBeInTheDocument();
+
+    TestBed.inject(ShoppingListStore).select('s2');
+    TestBed.tick();
+
+    await vi.waitFor(async () => expect(within(await usual()).queryByText('50 cl')).not.toBeInTheDocument());
   });
 
   it('should offer no removal of the line from the sheet of the articles', async () => {

@@ -28,7 +28,7 @@
       <app-list-add-bar class="mt-1.5" />
 
       @if (proposing()) {
-        <app-list-starters class="mt-2" (takingOff)="foldAtOnce($event)" />
+        <app-list-starters class="mt-2" (takingOff)="takeOff($event)" />
       }
 
       <app-list-sections

@@ -107,6 +107,7 @@ export class RecipeEditor {
   readonly restored = input<StoredDraft>();
   readonly failed = input<RecipeFailure>();
   readonly stepBack = input(false);
+  readonly backLabel = input('recipes.editor.backList');
 
   readonly saved = output<string>();
   readonly removed = output<void>();

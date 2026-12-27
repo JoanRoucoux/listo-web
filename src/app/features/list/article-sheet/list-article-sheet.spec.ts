@@ -343,6 +343,32 @@ describe('ListArticleSheet', () => {
     expect(quantity()).toHaveTextContent('2 L');
   });
 
+  it('should save a name without writing over the quantity someone else has set', async () => {
+    await open({ item: LINE }, (next) => next.on(EDIT, { body: { ...MILK, name: 'Lait entier' } }));
+    api.on(LIST, list(2, { ...LINE, quantity: 300 }));
+    await TestBed.inject(ShoppingListStore).load();
+    TestBed.tick();
+    expect(quantity()).toHaveTextContent('3 L');
+
+    const name = screen.getByRole('textbox', { name: 'Nom' });
+    await userEvent.clear(name);
+    await userEvent.type(name, 'Lait entier');
+    await click('Enregistrer');
+
+    await vi.waitFor(() => expect(closed).toHaveBeenCalled());
+    expect(writes(EDIT)).toEqual([{ name: 'Lait entier' }]);
+    expect(writes(CHANGE)).toEqual([]);
+  });
+
+  it('should find the quantity of the line again when the unit goes back to what it was', async () => {
+    await open({ item: LINE });
+
+    await choose('weight');
+    await choose('volume');
+
+    expect(quantity()).toHaveTextContent('1,5 L');
+  });
+
   it('should stay open on a line that someone else takes', async () => {
     await open({ item: LINE });
     api.on(LIST, list(2, { ...LINE, takenAt: '2026-12-22T09:00:00Z', takenBy: { id: 'm2', firstName: 'Sam' } }));

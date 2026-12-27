@@ -47,6 +47,7 @@
   @if (pastDays().length) {
     <app-menu-past-days class="mt-6" [days]="pastDays()" (cooked)="cook($event)" />
   }
+  <app-menu-hint [days]="shownDays()" [still]="past() || offline()" />
   <div class="mt-6 flex flex-col gap-5">
     @for (day of shownDays(); track day.day) {
       <section

@@ -7,6 +7,7 @@ import { vi } from 'vitest';
 import { meal, menu } from '@core/menu/menu-fixtures';
 import { MenuStore } from '@core/menu/menu-store';
 
+import { SwipeLesson } from '@shared/swipe-lesson/swipe-lesson';
 import type { Reply } from '@shared/testing/fake-api';
 
 import { CURRY, type MenuScreen, PLAN, SOUP, WEEK, click, openMenu, read, slot } from './menu-page-harness';
@@ -201,6 +202,19 @@ describe('MenuPage, changing a recipe', () => {
     await userEvent.click(screen.getByRole('button', { name: /^Soupe/ }));
 
     await waitFor(() => expect(writes(api.routes())).toEqual([PLAN]));
+  });
+
+  it('tells how a meal slides until a row was opened once', async () => {
+    localStorage.clear();
+    await open();
+    const hint = 'Glissez un repas vers la gauche pour le changer ou le retirer.';
+    expect(screen.getByText(hint)).toBeInTheDocument();
+
+    TestBed.inject(SwipeLesson).learn();
+    TestBed.tick();
+
+    expect(screen.queryByText(hint)).not.toBeInTheDocument();
+    localStorage.clear();
   });
 
   it('does not open the sheet while the meal waits for the server', async () => {

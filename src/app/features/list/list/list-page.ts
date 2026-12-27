@@ -1,3 +1,4 @@
+import { DOCUMENT } from '@angular/common';
 import {
   Component,
   DestroyRef,
@@ -12,7 +13,10 @@ import {
   signal,
   untracked,
 } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Router } from '@angular/router';
+
+import { filter, fromEvent } from 'rxjs';
 
 import type { ListItem, Meal } from '@core/api-client/listoAPI.schemas';
 import { MenuCupboard } from '@core/cupboard-sheet/menu/menu-cupboard';
@@ -36,7 +40,7 @@ import { Stillness } from '@shared/stillness/stillness';
 
 import { ListArticleSheet } from '../article-sheet/list-article-sheet';
 import { ListFeedback } from '../feedback/list-feedback';
-import { ListFeedbackStore, type Removal } from '../feedback/list-feedback-store';
+import { ListFeedbackStore, type Removal, type TakenOff } from '../feedback/list-feedback-store';
 import { ListStoresSheet } from '../stores-sheet/list-stores-sheet';
 import { ListUnreachable } from '../unreachable/list-unreachable';
 import { ListAddBar } from './add-bar/list-add-bar';
@@ -97,6 +101,7 @@ export class ListPage {
   #stillness = inject(Stillness);
   #feedback = inject(ListFeedbackStore);
   #element = inject<ElementRef<HTMLElement>>(ElementRef);
+  #document = inject(DOCUMENT);
   #injector = inject(Injector);
   #destroyRef = inject(DestroyRef);
   #wakeLock = inject(WakeLock);
@@ -173,6 +178,13 @@ export class ListPage {
   constructor() {
     followSession();
 
+    fromEvent(this.#document, 'visibilitychange')
+      .pipe(
+        filter(() => this.#document.visibilityState === 'visible' && !this.empty()),
+        takeUntilDestroyed(),
+      )
+      .subscribe(() => this.proposing.set(false));
+
     effect(() => {
       if (this.#adding() && !this.addedRecipe()) {
         untracked(() => {
@@ -226,13 +238,18 @@ export class ListPage {
     const position = this.#position(item);
     const listId = this.list()!.id;
     this.#releaseFocus();
-    this.foldAtOnce(item);
+    this.#foldAtOnce(item);
     this.#shoppingList.remove(item.id);
     this.#feedback.itemRemoved({ item, listId });
     this.refocus(position, 'name');
   }
 
-  protected foldAtOnce({ id }: ListItem): void {
+  protected takeOff({ item, usualQuantity }: TakenOff): void {
+    this.#foldAtOnce(item);
+    this.#feedback.itemTakenOff({ item, listId: this.list()!.id }, usualQuantity);
+  }
+
+  #foldAtOnce({ id }: ListItem): void {
     this.#element.nativeElement.querySelector(`ui-swipe-row[data-row="${id}"]`)?.setAttribute('data-at-once', '');
   }
 
@@ -295,7 +312,7 @@ export class ListPage {
   }
 
   protected removedFromSheet(removal: Removal): void {
-    this.foldAtOnce(removal.item);
+    this.#foldAtOnce(removal.item);
     this.#feedback.itemRemoved(removal);
   }
 

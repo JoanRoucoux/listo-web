@@ -91,9 +91,9 @@ describe('ListPage, rows that slide', () => {
   });
 
   describe('the proposals', () => {
-    const open = (): Promise<unknown> =>
+    const open = (usualQuantity = 150): Promise<unknown> =>
       renderPage([], { first: true }, (next) => {
-        next.on('GET /api/articles', { body: [article('a-milk', 'Lait', { unit: 'volume', usualQuantity: 100 })] });
+        next.on('GET /api/articles', { body: [article('a-milk', 'Lait', { unit: 'volume', usualQuantity })] });
         next.on(ADD, change(2, MILK));
         next.on(DELETE, change(3));
       });
@@ -125,6 +125,41 @@ describe('ListPage, rows that slide', () => {
       expect(screen.queryByRole('button', { name: 'Prendre Lait' })).not.toBeInTheDocument();
       expect(screen.queryByText(REMOVED)).not.toBeInTheDocument();
       vi.restoreAllMocks();
+    });
+
+    it('should offer to undo when the quantity taken off is not the usual one', async () => {
+      await open(100);
+      await userEvent.click(await screen.findByRole('button', { name: 'Lait' }));
+      await screen.findByRole('button', { name: 'Prendre Lait' });
+
+      vi.spyOn(Date, 'now').mockReturnValue(Date.now() + 1_000);
+      await userEvent.click(screen.getByRole('button', { name: 'Lait', pressed: true }));
+
+      expect(await screen.findByText(REMOVED)).toBeInTheDocument();
+      vi.restoreAllMocks();
+      await click('Annuler');
+      await vi.waitFor(() =>
+        expect(harness.api().calls.at(-1)?.body).toMatchObject({ articleId: 'a-milk', quantity: 150 }),
+      );
+    });
+
+    it('should leave when the member comes back to a list that has articles', async () => {
+      await open();
+      const returns = (): void => {
+        document.dispatchEvent(new Event('visibilitychange'));
+        TestBed.tick();
+      };
+      await screen.findByRole('button', { name: 'Lait' });
+      returns();
+      expect(pill()).toBeInTheDocument();
+      await userEvent.click(pill());
+      await screen.findByRole('button', { name: 'Prendre Lait' });
+      expect(screen.getByRole('button', { name: 'Lait', pressed: true })).toBeInTheDocument();
+
+      returns();
+
+      expect(screen.queryByRole('button', { name: 'Lait', pressed: true })).not.toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Prendre Lait' })).toBeInTheDocument();
     });
 
     it('should not take an article off on a second tap right away', async () => {

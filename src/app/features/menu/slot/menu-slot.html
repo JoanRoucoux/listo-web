@@ -9,7 +9,7 @@
 >
   @if (view().meal; as meal) {
     @for (id of [meal.id]; track id) {
-      <ui-swipe-row [actions]="actions()" [name]="rowName()" (action)="act($event)">
+      <ui-swipe-row [actions]="actions()" [appSwipeTeacher]="false" [name]="rowName()" (action)="act($event)">
         <div class="flex flex-col gap-2 p-4">
           <h3 class="type-label m-0 text-(--muted)">
             {{ (view().slot === 'noon' ? 'menu.noon' : 'menu.evening') | transloco }}

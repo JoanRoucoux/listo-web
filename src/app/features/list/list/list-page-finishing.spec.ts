@@ -207,13 +207,15 @@ describe('ListPage, finishing and starting', () => {
     it('should not move the pills when the catalogue is read again', async () => {
       await open();
       await screen.findByRole('button', { name: 'Article 0' });
-      harness.api().on('GET /api/articles', { body: [article('z', 'Autre', { uses: 9 })] });
+      harness.api().on('GET /api/articles', {
+        body: [article('z', 'Autre', { uses: 9 }), { ...starters[1]!, name: 'Article 100' }, starters[0]],
+      });
 
       TestBed.inject(CatalogueStore).reload();
-      await vi.waitFor(() => expect(TestBed.inject(CatalogueStore).articles()).toHaveLength(1));
+      await vi.waitFor(() => expect(TestBed.inject(CatalogueStore).articles()).toHaveLength(3));
       TestBed.tick();
 
-      expect(screen.getByRole('button', { name: 'Article 0' })).toBeInTheDocument();
+      expect(pills()).toEqual(['Article 0', 'Article 100']);
       expect(screen.queryByRole('button', { name: 'Autre' })).not.toBeInTheDocument();
     });
 

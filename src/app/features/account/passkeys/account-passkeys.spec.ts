@@ -147,7 +147,7 @@ describe('AccountPasskeys', () => {
 
     await click(BIN);
     expect(screen.getByRole('dialog', { name: 'Supprimer iPad d’Alex\u202f?' })).toHaveTextContent(
-      'Sans cette clé, cet appareil devra en créer une nouvelle pour rouvrir Listo.',
+      'Sans cette clé, l’appareil qui l’utilise devra en créer une nouvelle pour rouvrir Listo.',
     );
     await click('Annuler');
 

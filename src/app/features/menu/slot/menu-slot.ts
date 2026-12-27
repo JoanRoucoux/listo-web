@@ -6,13 +6,14 @@ import { type SwipeAction, UiSwipeRow } from '@joanroucoux/listo-ui/swipe-row';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 
 import { EDIT, editAction, removeAction } from '@shared/row-actions/row-actions';
+import { SwipeTeacher } from '@shared/swipe-lesson/swipe-teacher';
 
 import { MenuMeal } from '../meal/menu-meal';
 import type { SlotView } from '../menu-days';
 
 @Component({
   selector: 'app-menu-slot',
-  imports: [MenuMeal, TranslocoPipe, UiAlert, UiIcon, UiSwipeRow],
+  imports: [MenuMeal, SwipeTeacher, TranslocoPipe, UiAlert, UiIcon, UiSwipeRow],
   templateUrl: './menu-slot.html',
   host: { class: 'block' },
 })

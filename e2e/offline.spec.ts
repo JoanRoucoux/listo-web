@@ -2,14 +2,13 @@ import { type Page } from '@playwright/test';
 
 import { expect, test } from './fixtures/base-test';
 import { takeControl, waitForPrefetch } from './fixtures/build';
+import { kept } from './fixtures/kept';
 import { member } from './fixtures/listo-api';
 import { shopping } from './fixtures/listo-list';
 import { cookbook } from './fixtures/listo-recipes';
 import { type ListoServer, serveListo } from './fixtures/listo-server';
 
 test.skip(!process.env['E2E_BASE_URL'], 'needs the built image');
-
-type Kept = Record<string, unknown>;
 
 const SAM = { id: '00000000-0000-0000-0000-000000000002', firstName: 'Sam' };
 
@@ -22,24 +21,6 @@ test.beforeEach(async ({ request }) => {
 });
 
 test.afterEach(() => server.stop());
-
-const kept = (page: Page): Promise<Kept> =>
-  page.evaluate(
-    () =>
-      new Promise<Kept>((resolve) => {
-        const opening = indexedDB.open('listo');
-        opening.onsuccess = () => {
-          const database = opening.result;
-          const store = database.transaction('kept').objectStore('kept');
-          const keys = store.getAllKeys();
-          const values = store.getAll();
-          values.onsuccess = () => {
-            database.close();
-            resolve(Object.fromEntries(keys.result.map((key, at) => [String(key), values.result[at].value])));
-          };
-        };
-      }),
-  );
 
 const queueOf = async (page: Page): Promise<unknown[]> =>
   Object.entries(await kept(page)).flatMap(([key, value]) => (key.endsWith('/queue') ? (value as unknown[]) : []));

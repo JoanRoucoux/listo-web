@@ -108,7 +108,10 @@ export class ListArticlesPage {
     computation: (_, previous) => (previous && !previous.source ? previous.value : new Map()),
   });
   readonly #settledUsual = signal<ReadonlyMap<string, boolean>>(new Map());
-  protected readonly next = signal<ReadonlyMap<string, NextQuantity>>(new Map());
+  protected readonly next = linkedSignal<string | undefined, ReadonlyMap<string, NextQuantity>>({
+    source: this.#store.storeId,
+    computation: (_, previous) => (previous && !previous.source ? previous.value : new Map()),
+  });
   protected readonly opened = signal<{ row: ArticleRow; view: ArticleSheetView } | undefined>(undefined);
   protected readonly announced = signal('');
 
@@ -308,9 +311,7 @@ export class ListArticlesPage {
     this.#settleUsual(article);
     const removal = this.#store.takeOff(item!);
     this.#place = [key];
-    if (item!.recipeIds?.length || item!.quantity !== article.usualQuantity) {
-      this.#feedback.itemRemoved(removal);
-    }
+    this.#feedback.itemTakenOff(removal, article.usualQuantity);
     this.#announce(article.name, 'list.articles.takenOff');
   }
 

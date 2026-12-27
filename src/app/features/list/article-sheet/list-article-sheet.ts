@@ -27,19 +27,13 @@ import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 import type { Aisle, Article, ArticleChange, ListItem, Unit } from '@core/api-client/listoAPI.schemas';
 import { aisleName, aisleTone, orderedAisles } from '@core/catalogue/aisle-tones';
 import { foldName, tidyName } from '@core/catalogue/article-search';
-import {
-  UNIT_CHOICES,
-  type UnitChoice,
-  defaultQuantity,
-  unitAnswerOf,
-  unitChoiceOf,
-} from '@core/catalogue/quantity-format';
+import { UNIT_CHOICES, type UnitChoice, unitAnswerOf, unitChoiceOf } from '@core/catalogue/quantity-format';
 import { UpdateHoldDirective } from '@core/pwa/update-hold-directive';
 import { LOCAL } from '@core/shopping-list/pending-writes';
 
 import type { Removal } from '../feedback/list-feedback-store';
 import { ListQuantityPicker } from '../quantity-picker/list-quantity-picker';
-import { type Draft, articleOfLine, counted, followed, quantityIn } from './list-article-draft';
+import { type Draft, articleOfLine, followed, quantityIn, sameMeasure } from './list-article-draft';
 import { ListArticleSheetStore } from './list-article-sheet-store';
 
 const MAX_NAME = 60;
@@ -141,15 +135,12 @@ export class ListArticleSheet {
     const { unit, usualQuantity } = this.live();
     return quantityIn(this.line() ?? this.next() ?? { unit, quantity: usualQuantity }, this.unit());
   });
-  readonly #counting = computed(() => ({ unit: this.unit(), listed: !!this.line() }), {
-    equal: (one, other) => one.unit === other.unit && one.listed === other.listed,
-  });
-  readonly #amount = linkedSignal<{ unit: Unit; listed: boolean }, Amount>({
-    source: this.#counting,
-    computation: ({ unit, listed }, previous) =>
-      previous?.value.picked && previous.source.listed === listed && counted(unit) && counted(previous.source.unit)
+  readonly #amount = linkedSignal<{ unit: Unit; listed: boolean; base: number }, Amount>({
+    source: () => ({ unit: this.unit(), listed: !!this.line(), base: this.#quantityBase() }),
+    computation: ({ unit, listed, base }, previous) =>
+      previous?.value.picked && previous.source.listed === listed && sameMeasure(unit, previous.source.unit)
         ? previous.value
-        : { value: untracked(this.#quantityBase), picked: false },
+        : { value: base, picked: false },
   });
   protected readonly quantity = computed(() => this.#amount().value);
 
@@ -251,10 +242,10 @@ export class ListArticleSheet {
 
   protected pickUnit(value: string): void {
     const chosen = value as UnitChoice;
-    const { unit } = unitAnswerOf(chosen);
-    const quantity = counted(this.unit()) && counted(unit) ? this.quantity() : defaultQuantity(unit);
+    const typed = this.quantity();
+    const kept = sameMeasure(this.unit(), unitAnswerOf(chosen).unit);
     this.#chosen.set(chosen);
-    this.setQuantity(quantity);
+    this.setQuantity(kept ? typed : this.#quantityBase());
   }
 
   protected async save(event?: Event): Promise<void> {
@@ -332,7 +323,7 @@ export class ListArticleSheet {
     if (!line) {
       return picked ? { articleId: this.live().id, unit: this.unit(), quantity: value } : undefined;
     }
-    if (value !== line.quantity || line.unit !== this.unit()) {
+    if (picked && (value !== line.quantity || line.unit !== this.unit())) {
       this.#store.change(line.id, value);
     }
     return undefined;

@@ -1,6 +1,7 @@
 import { type Page } from '@playwright/test';
 
 import { expect, test } from './fixtures/base-test';
+import { kept } from './fixtures/kept';
 import { type ListoApi, member, mockListoApi } from './fixtures/listo-api';
 import { notebookOf } from './fixtures/listo-history';
 import { shopping } from './fixtures/listo-list';
@@ -97,6 +98,9 @@ test('shows the sticker a cooking has just earned', async ({ page }) => {
 test('reads the notebook without network', async ({ page }) => {
   const api = await open(page, '/notebook');
   await expect(page.getByText('3 trophées sur 24')).toBeVisible();
+  await expect
+    .poll(async () => Object.keys(await kept(page)).filter((key) => key.endsWith('/notebook')))
+    .toHaveLength(1);
 
   api.offline = true;
   await page.reload();

@@ -48,6 +48,7 @@ import { RECIPES_PATHS } from '@features/recipes/contract/recipes-paths';
 
 import { MENU_PATHS } from './contract/menu-paths';
 import { MenuEveningDialog } from './evening/menu-evening-dialog';
+import { MenuHint } from './hint/menu-hint';
 import { type Loose, looseRecipes } from './loose/loose-recipes';
 import { MenuLoose } from './loose/menu-loose';
 import { type SlotView, freeEvenings, menuDays, stripDays, takenSlots } from './menu-days';
@@ -69,6 +70,7 @@ import { MenuWeeksDialog } from './weeks-dialog/menu-weeks-dialog';
   imports: [
     MenuCupboard,
     MenuEveningDialog,
+    MenuHint,
     MenuLoose,
     MenuPastDays,
     MenuPickDialog,

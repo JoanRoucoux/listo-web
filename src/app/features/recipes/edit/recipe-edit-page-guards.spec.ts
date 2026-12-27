@@ -285,6 +285,16 @@ describe('RecipeEditPage, what must not be lost', () => {
     expect(view.navigate).not.toHaveBeenCalled();
   });
 
+  it('should step back to the list when a slide of the list opened it', async () => {
+    vi.spyOn(SpyLocation.prototype, 'getState').mockReturnValue({ fromList: true });
+    const back = vi.spyOn(SpyLocation.prototype, 'back').mockReturnValue();
+    await render();
+
+    await click('Retour aux recettes');
+
+    expect(back).toHaveBeenCalledTimes(1);
+  });
+
   it('should go back to the list after a removal when the list opened it', async () => {
     vi.spyOn(SpyLocation.prototype, 'getState').mockReturnValue({ fromList: true });
     const back = vi.spyOn(SpyLocation.prototype, 'back').mockReturnValue();

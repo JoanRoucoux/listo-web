@@ -6,8 +6,8 @@
         type="button"
         ui-icon-button
         variant="lift"
-        [attr.aria-label]="'recipes.editor.back' | transloco"
-        [label]="'recipes.editor.back' | transloco"
+        [attr.aria-label]="backLabel() | transloco"
+        [label]="backLabel() | transloco"
         (click)="backed.emit()"
       ></button>
     } @else {
@@ -15,8 +15,8 @@
         icon="chevron-left"
         ui-icon-button
         variant="lift"
-        [attr.aria-label]="(recipeId() ? 'recipes.editor.back' : 'recipes.editor.backList') | transloco"
-        [label]="(recipeId() ? 'recipes.editor.back' : 'recipes.editor.backList') | transloco"
+        [attr.aria-label]="backLabel() | transloco"
+        [label]="backLabel() | transloco"
         [replaceUrl]="true"
         [routerLink]="backPath()"
       ></a>

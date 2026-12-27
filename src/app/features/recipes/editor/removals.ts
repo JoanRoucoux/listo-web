@@ -1,5 +1,7 @@
 import { signal } from '@angular/core';
 
+import { foldName } from '@core/catalogue/article-search';
+
 import { type DraftIngredient, type DraftStep, MAX_INGREDIENTS, MAX_STEPS, type RecipeForm } from '../recipe-draft';
 
 export type Rows = 'ingredient' | 'step';
@@ -36,8 +38,14 @@ export class Removals {
       : { steps: putAt(steps, removal.at, removal.item) };
   }
 
-  fits({ ingredients, steps }: RecipeForm, { kind }: Removal): boolean {
-    return kind === 'ingredient' ? ingredients.length < MAX_INGREDIENTS : steps.length < MAX_STEPS;
+  fits({ ingredients, steps }: RecipeForm, { kind, item }: Removal): boolean {
+    if (kind === 'step') {
+      return steps.length < MAX_STEPS;
+    }
+    const name = foldName(item.name);
+    return (
+      ingredients.length < MAX_INGREDIENTS && !ingredients.some((ingredient) => foldName(ingredient.name) === name)
+    );
   }
 
   forget(): void {

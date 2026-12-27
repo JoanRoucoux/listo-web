@@ -3,10 +3,12 @@ import { defaultQuantity } from '@core/catalogue/quantity-format';
 
 export type Draft = { name: string; aisle: Aisle };
 
-export const counted = (unit: Unit): boolean => unit === 'piece' || unit === 'pack';
+const counted = (unit: Unit): boolean => unit === 'piece' || unit === 'pack';
+
+export const sameMeasure = (one: Unit, other: Unit): boolean => one === other || (counted(one) && counted(other));
 
 export const quantityIn = (held: { unit: Unit; quantity: number }, unit: Unit): number =>
-  held.unit === unit || (counted(held.unit) && counted(unit)) ? held.quantity : defaultQuantity(unit);
+  sameMeasure(held.unit, unit) ? held.quantity : defaultQuantity(unit);
 
 export const followed = (live: Article, previous: { source: Article; value: Draft } | undefined): Draft => {
   const typed = (field: keyof Draft): boolean => !!previous && previous.value[field] !== previous.source[field];

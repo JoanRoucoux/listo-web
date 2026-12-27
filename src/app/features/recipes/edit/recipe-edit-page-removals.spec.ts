@@ -172,6 +172,22 @@ describe('RecipeEditPage, removals', () => {
     expect(steps()).toEqual(['Cuire.']);
   });
 
+  it('should not put back an ingredient that was added again since', async () => {
+    await render();
+    await click('Retirer Riz');
+    expect(toast()).toBeInTheDocument();
+
+    await click('Ajouter un ingrédient');
+    await type('Chercher un article', 'riz');
+    await click(/^Riz.*picerie/);
+    const dialog = await sheet('Riz');
+    await userEvent.type(dialog.getByRole('textbox', { name: 'Quantité en grammes' }), '10');
+    await userEvent.click(dialog.getByRole('button', { name: 'Enregistrer' }));
+
+    expect(screen.getAllByRole('button', { name: /^Riz/ })).toHaveLength(1);
+    expect(toast()).not.toBeInTheDocument();
+  });
+
   it('should not put an ingredient back into a list that filled up again', async () => {
     await render(
       curry({ ingredients: Array.from({ length: 60 }, (_, index) => ingredient(`Article ${index}`)), steps: [] }),
