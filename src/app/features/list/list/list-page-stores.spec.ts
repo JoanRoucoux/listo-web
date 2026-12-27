@@ -100,7 +100,7 @@ describe('ListPage, several stores', () => {
     );
     TestBed.inject(ShoppingListStore).add({ articleId: 'a-eggs', quantity: 1 }, EGGS as never);
     await click(/^Œufs/);
-    expect(screen.getByRole('dialog', { name: 'Œufs' })).toBeInTheDocument();
+    expect(screen.getByRole('textbox', { name: 'Nom' })).toHaveValue('Œufs');
     api.on(STORES, { body: [AUCHAN] });
 
     hear('store-changed', 's1');

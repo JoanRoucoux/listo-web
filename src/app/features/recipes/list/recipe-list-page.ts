@@ -8,7 +8,7 @@ import {
   linkedSignal,
   signal,
 } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 
 import { UiButton } from '@joanroucoux/listo-ui/button';
 import { UiChip } from '@joanroucoux/listo-ui/chip';
@@ -29,16 +29,20 @@ import { ShoppingListStore } from '@core/shopping-list/shopping-list-store';
 import { TabBar } from '@core/tab-bar/tab-bar';
 
 import { RECIPES_PATHS } from '../contract/recipes-paths';
+import { RecipeDeleteDialog } from '../delete-dialog/recipe-delete-dialog';
+import { DraftKeeper } from '../editor/draft-keeper';
 import { RecipesUnreachable } from '../unreachable/recipes-unreachable';
 import { RecipeCard } from './card/recipe-card';
 
 type Entry = { recipe: Recipe; left?: number };
+type Doomed = { id: string; name: string; neighbours: (string | undefined)[] };
 
 @Component({
   selector: 'app-recipe-list-page',
   imports: [
     RecipeCard,
     RecipeCupboard,
+    RecipeDeleteDialog,
     RecipesUnreachable,
     RouterLink,
     TabBar,
@@ -50,6 +54,7 @@ type Entry = { recipe: Recipe; left?: number };
     UiInput,
     UiSegmented,
   ],
+  providers: [DraftKeeper],
   templateUrl: './recipe-list-page.html',
   host: { class: 'mx-auto block max-w-(--column) pb-(--tabbar-clearance)' },
 })
@@ -59,6 +64,8 @@ export class RecipeListPage {
   #translocoService = inject(TranslocoService);
   #element = inject<ElementRef<HTMLElement>>(ElementRef);
   #injector = inject(Injector);
+  #router = inject(Router);
+  #keeper = inject(DraftKeeper);
 
   protected readonly createPath = RECIPES_PATHS.create;
   protected readonly member = inject(SessionStore).member;
@@ -76,6 +83,7 @@ export class RecipeListPage {
   );
   protected readonly shared = computed(() => this.recipes().some(({ author }) => author.id !== this.member()?.id));
 
+  protected readonly doomed = signal<Doomed | undefined>(undefined);
   protected readonly adding = signal<string | undefined>(undefined);
   protected readonly addedRecipe = computed(() => this.#recipes.find(this.adding()!));
   protected readonly servings = linkedSignal<string | undefined, number>({
@@ -124,22 +132,55 @@ export class RecipeListPage {
   protected closeSheet(): void {
     const recipeId = this.adding();
     this.adding.set(undefined);
-    afterNextRender(
-      () => {
-        const host = this.#element.nativeElement;
-        const { activeElement, body } = host.ownerDocument;
-        if (activeElement === body) {
-          (
-            host.querySelector<HTMLElement>(`[data-add="${recipeId}"]`) ??
-            host.querySelector<HTMLElement>(`[data-recipe="${recipeId}"]`)
-          )?.focus();
-        }
-      },
-      { injector: this.#injector },
+    this.#focusIfLost(`[data-add="${recipeId}"]`, `[data-recipe="${recipeId}"]`);
+  }
+
+  protected edit(recipeId: string): void {
+    void this.#router.navigateByUrl(RECIPES_PATHS.edit(recipeId), { state: { fromList: true } });
+  }
+
+  protected ask({ id, name }: Recipe): void {
+    const ids = [...this.#element.nativeElement.querySelectorAll('[data-recipe]')].map((card) =>
+      card.getAttribute('data-recipe')!,
+    );
+    const at = ids.indexOf(id);
+    this.doomed.set({ id, name, neighbours: [ids[at + 1], ids[at - 1]] });
+  }
+
+  protected keep(): void {
+    const { id } = this.doomed()!;
+    this.doomed.set(undefined);
+    this.#focusIfLost(`[data-recipe="${id}"]`);
+  }
+
+  protected removed(): void {
+    const { id, neighbours } = this.doomed()!;
+    void this.#keeper.dropOf(id);
+    this.doomed.set(undefined);
+    this.#focusIfLost(
+      ...neighbours.map((neighbour) => `[data-recipe="${neighbour}"]`),
+      'input',
+      '[data-control="new-recipe"]',
     );
   }
 
   protected reload(): void {
     void this.#recipes.load();
+  }
+
+  #focusIfLost(...selectors: string[]): void {
+    afterNextRender(
+      () => {
+        const host = this.#element.nativeElement;
+        const { activeElement, body } = host.ownerDocument;
+        if (activeElement === body) {
+          selectors
+            .map((selector) => host.querySelector<HTMLElement>(selector))
+            .find((target) => target)
+            ?.focus();
+        }
+      },
+      { injector: this.#injector },
+    );
   }
 }

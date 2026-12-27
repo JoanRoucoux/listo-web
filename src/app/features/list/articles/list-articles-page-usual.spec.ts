@@ -17,6 +17,7 @@ import { getTranslocoTestingModule } from '@shared/testing/transloco-testing';
 import french from '../../../../../public/i18n/list/fr.json';
 import { ListFeedbackStore } from '../feedback/list-feedback-store';
 import { ListArticlesPage } from './list-articles-page';
+import { unfoldAll } from './list-articles-page-harness';
 import { listed, round } from './list-articles-page-harness';
 
 const ADD = 'POST /api/list/items?storeId=s1';
@@ -39,6 +40,7 @@ describe('ListArticlesPage, the usual articles', () => {
   let api: FakeApi;
 
   const renderPage = async (items: object[] = [], setup?: (next: FakeApi) => void): Promise<void> => {
+    unfoldAll();
     api = listApi(items);
     api.on(ARTICLES, { body: [CREAM, CRESS] });
     setup?.(api);
@@ -66,6 +68,7 @@ describe('ListArticlesPage, the usual articles', () => {
     api.calls.filter(({ route }) => route === ADD).map(({ body }) => body as { mutationId: string });
 
   afterEach(() => {
+    localStorage.clear();
     vi.restoreAllMocks();
     vi.unstubAllGlobals();
   });
@@ -125,9 +128,8 @@ describe('ListArticlesPage, the usual articles', () => {
     await userEvent.click(minus('Cresson'));
     expect(plus('Cresson')).toBeInTheDocument();
     await userEvent.click(within(usualOnes()).getByRole('button', { name: /^Cresson/ }));
-    await userEvent.click(screen.getByRole('button', { name: /^Nom et rayon/ }));
 
-    expect(screen.getByRole('textbox', { name: 'Nom de l’article' })).toHaveValue('Cresson');
+    expect(screen.getByRole('textbox', { name: 'Nom' })).toHaveValue('Cresson');
   });
 
   it('should add the usual quantity of the article, not one', async () => {

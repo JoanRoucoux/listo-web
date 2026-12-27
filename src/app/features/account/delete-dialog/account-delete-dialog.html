@@ -2,10 +2,10 @@
   appUpdateHold
   [closeLabel]="'account.delete.close' | transloco"
   [dismissible]="!pending()"
-  [title]="'account.delete.title' | transloco"
+  [title]="'account.delete.title' | transloco: { name: passkey().label }"
   (closed)="closed.emit()"
 >
-  <p class="type-body mt-3 mb-6">{{ 'account.delete.text' | transloco: { name: passkey().label } }}</p>
+  <p class="type-body mt-3 mb-6">{{ 'account.delete.text' | transloco }}</p>
   @if (error(); as reason) {
     <ui-alert class="mb-3">{{
       (reason === 'last' ? 'account.delete.last' : 'account.unreachable') | transloco

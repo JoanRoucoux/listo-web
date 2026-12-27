@@ -24,6 +24,8 @@ const NEW_CODE = 'POST /api/recovery-code';
 const OFFLINE_TEXT = 'Listo ne répond pas. Réessayez dans un instant.';
 const ADD = 'Ajouter une clé d’accès';
 const BIN = 'Supprimer iPad d’Alex';
+const ROW = /^iPad d’Alex\s*Clé créée le 16 nov\.$/;
+const CONFIRM = { name: 'Supprimer' };
 
 const current = { id: 'k1', label: 'iPhone d’Alex', createdAt: '2026-11-15T10:00:00Z', current: true };
 const other = { id: 'k2', label: 'iPad d’Alex', createdAt: '2026-11-16T10:00:00Z', current: false };
@@ -47,7 +49,8 @@ describe('AccountPasskeys', () => {
     });
   };
 
-  const click = async (name: string): Promise<void> => userEvent.click(await screen.findByRole('button', { name }));
+  const click = async (name: string | RegExp): Promise<void> =>
+    userEvent.click(await screen.findByRole('button', { name }));
 
   beforeEach(() => {
     vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-22T12:00:00Z') });
@@ -64,7 +67,7 @@ describe('AccountPasskeys', () => {
     vi.unstubAllGlobals();
   });
 
-  it('should list the passkeys, the current one without a bin', async () => {
+  it('should list the passkeys, the current one without a way to delete it', async () => {
     api.on(PASSKEYS, {
       body: [current, other, { ...other, id: 'k3', label: 'Mac', lastUsedAt: '2026-12-19T10:00:00Z' }],
     });
@@ -102,7 +105,7 @@ describe('AccountPasskeys', () => {
     await click(ADD);
 
     expect(register).toHaveBeenCalledWith('Mac de Alex');
-    expect(await screen.findByText('iPad d’Alex')).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: ROW })).toBeInTheDocument();
   });
 
   it.each<[PasskeyOutcome, string | undefined]>([
@@ -143,13 +146,22 @@ describe('AccountPasskeys', () => {
     await renderSection();
 
     await click(BIN);
-    expect(screen.getByRole('dialog', { name: 'Supprimer cette clé ?' })).toHaveTextContent(
-      'iPad d’Alex devra créer une nouvelle clé pour rouvrir Listo.',
+    expect(screen.getByRole('dialog', { name: 'Supprimer iPad d’Alex\u202f?' })).toHaveTextContent(
+      'Sans cette clé, l’appareil qui l’utilise devra en créer une nouvelle pour rouvrir Listo.',
     );
-    await click('Garder la clé');
+    await click('Annuler');
 
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     expect(api.routes()).toEqual([PASSKEYS]);
+  });
+
+  it('should ask the same from a touch on the row', async () => {
+    await renderSection();
+
+    await click(ROW);
+
+    expect(screen.getByRole('dialog', { name: 'Supprimer iPad d’Alex\u202f?' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /^iPhone/ })).not.toBeInTheDocument();
   });
 
   it('should close the confirmation', async () => {
@@ -167,10 +179,10 @@ describe('AccountPasskeys', () => {
     await renderSection();
     await click(BIN);
 
-    await click('Supprimer la clé');
+    await click('Supprimer');
 
     await vi.waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
-    await vi.waitFor(() => expect(screen.queryByText('iPad d’Alex')).not.toBeInTheDocument());
+    await vi.waitFor(() => expect(screen.queryByRole('button', { name: ROW })).not.toBeInTheDocument());
     expect(screen.getByRole('button', { name: ADD })).toHaveFocus();
   });
 
@@ -182,10 +194,10 @@ describe('AccountPasskeys', () => {
     await renderSection();
     await click(BIN);
 
-    await click('Supprimer la clé');
+    await click('Supprimer');
 
     expect(await screen.findByRole('alert')).toHaveTextContent(message);
-    expect(screen.getByRole('button', { name: 'Supprimer la clé' })).toBeEnabled();
+    expect(screen.getByRole('button', CONFIRM)).toBeEnabled();
   });
 
   it('should not delete twice, nor close meanwhile', async () => {
@@ -193,11 +205,11 @@ describe('AccountPasskeys', () => {
     await renderSection();
     await click(BIN);
 
-    await userEvent.dblClick(screen.getByRole('button', { name: 'Supprimer la clé' }));
+    await userEvent.dblClick(screen.getByRole('button', CONFIRM));
     await userEvent.keyboard('{Escape}');
 
     expect(api.routes()).toEqual([PASSKEYS, DELETE]);
-    expect(screen.getByRole('button', { name: 'Garder la clé' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Annuler' })).toBeDisabled();
     release({ status: 204 });
     await vi.waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
   });
@@ -258,7 +270,7 @@ describe('AccountPasskeys', () => {
 
     await click(BIN);
     expect(TestBed.inject(UpdateHold).held()).toBe(true);
-    await click('Garder la clé');
+    await click('Annuler');
 
     expect(TestBed.inject(UpdateHold).held()).toBe(false);
   });

@@ -90,14 +90,16 @@ describe('ListPage, under the finger and over time', () => {
     await vi.waitFor(() => expect(written()).toEqual([TAKE_APPLES]));
   });
 
-  it('should save the quantity the button says when the line changed under the sheet', async () => {
+  it('should show the quantity someone else sets under the sheet, and never write over it', async () => {
     await renderPage([MILK, APPLES]);
     await open('Lait');
     hear('item-changed', { item: { ...MILK, quantity: 50 } });
 
-    await click('Enregistrer 1,5 L');
+    expect(screen.getByRole('group', { name: 'Quantité' })).toHaveTextContent('50 cl');
+    await click('Enregistrer');
 
-    await vi.waitFor(() => expect(harness.body(CHANGE)).toEqual({ quantity: 150 }));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(harness.body(CHANGE)).toBeUndefined();
   });
 
   it('should keep the sheet of a line added without network when it merges with another', async () => {

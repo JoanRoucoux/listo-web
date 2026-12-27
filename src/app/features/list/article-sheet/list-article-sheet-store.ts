@@ -8,7 +8,6 @@ import { problemCode } from '@core/api-problem/problem-code';
 import { CatalogueStore } from '@core/catalogue/catalogue-store';
 import { UpdateHold } from '@core/pwa/update-hold';
 import { RecipesStore } from '@core/recipes/recipes-store';
-import { SessionStore } from '@core/session/session-store';
 import { answerMayBeLost } from '@core/shopping-list/server-list';
 import { ShoppingListStore } from '@core/shopping-list/shopping-list-store';
 
@@ -23,24 +22,18 @@ export class ListArticleSheetStore {
   #shoppingList = inject(ShoppingListStore);
   #updateHold = inject(UpdateHold);
   #recipes = inject(RecipesStore);
-  #sessionStore = inject(SessionStore);
 
   readonly articles = this.#catalogue.articles;
   readonly loaded = this.#catalogue.loaded;
   readonly offline = this.#shoppingList.offline;
   readonly list = this.#shoppingList.list;
   readonly storeId = this.#shoppingList.storeId;
-  readonly member = this.#sessionStore.member;
   readonly aisleOrder = computed(() => this.#shoppingList.store()?.aisles ?? []);
   readonly pending = signal(false);
   readonly failure = signal<ArticleFailure | undefined>(undefined);
 
   find(articleId: string): Article | undefined {
     return this.#catalogue.find(articleId);
-  }
-
-  add(articleId: string, quantity: number): void {
-    this.#shoppingList.add({ articleId, quantity });
   }
 
   change(itemId: string, quantity: number): void {

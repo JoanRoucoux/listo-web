@@ -44,7 +44,7 @@ describe('ListPage, messages and focus', () => {
 
   it.each([
     ['Retirer de la liste', DELETE],
-    ['Enregistrer 1 L', PATCH],
+    ['Enregistrer', PATCH],
   ])('should close on "%s" and send it behind the write that waits', async (action, route) => {
     let release!: () => void;
     await renderPage([MILK, APPLES], {}, (next) => {

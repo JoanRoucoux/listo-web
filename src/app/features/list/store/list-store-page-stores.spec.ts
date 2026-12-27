@@ -62,7 +62,7 @@ describe('ListStorePage, a store that goes or waits', () => {
 
   const shown = async (setup?: (next: FakeApi) => void, options?: { previous?: string }): Promise<void> => {
     await renderPage(setup, options);
-    await screen.findByRole('button', { name: 'Retirer Frais de ce magasin' });
+    await screen.findByRole('button', { name: /^Déplacer Frais, position/ });
   };
 
   const two = (next: FakeApi, left = 3): void => {

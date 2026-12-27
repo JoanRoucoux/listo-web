@@ -56,8 +56,21 @@ describe('RecipeListPage', () => {
     expect(await screen.findByRole('heading', { name: 'Sur la liste' })).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Toutes les recettes' })).toBeInTheDocument();
     expect(titles()).toEqual(['/recipes/gratin', '/recipes/omelette', '/recipes/curry']);
-    expect(screen.getByRole('link', { name: /Omelette/ })).toHaveTextContent('1 à prendre');
+    expect(screen.getByRole('link', { name: /Omelette/ })).toHaveTextContent(/1 ingrédient à prendre$/);
     expect(screen.getByRole('link', { name: /Gratin/ })).toHaveTextContent('Tout est pris');
+  });
+
+  it('should count one or several ingredients to take, without the button that adds', async () => {
+    await renderScreen(RecipeListPage, {
+      recipes: ALL,
+      list: [listItem('a', { recipeIds: ['omelette'] }), listItem('b', { recipeIds: ['omelette'] })],
+      listOverrides: { recipes: [{ recipeId: 'omelette', name: 'Omelette', servings: 4 }] },
+    });
+
+    await screen.findByRole('heading', { name: 'Sur la liste' });
+
+    expect(screen.getByRole('link', { name: /Omelette/ })).toHaveTextContent(/2 ingrédients à prendre$/);
+    expect(screen.queryByRole('button', { name: 'Ajouter Omelette à la liste' })).not.toBeInTheDocument();
   });
 
   it('should search on names and ingredients, and filter', async () => {

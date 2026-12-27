@@ -1,22 +1,29 @@
 <div appFold="app-list-hint" [appFoldWaits]="true">
-  @if (first() && !shopping()) {
+  @if (first() && !shopping() && !proposing() && !learnt()) {
     <app-list-hint class="pt-3.5" />
   }
 </div>
-<div appFold="ui-item-row, ui-aisle-band" class="mt-2 flex flex-col gap-4" [appFoldWaits]="true">
-  @for (section of rows(); track section.aisle) {
+<div appFold="ui-swipe-row, ui-aisle-band" class="mt-2 flex flex-col gap-4" [appFoldWaits]="true">
+  @for (section of rows(); track section.aisle; let top = $first) {
     <ui-aisle-band [aisle]="section.tone" [count]="section.items.length">
       @for (row of section.items; track row.item.id) {
-        <ui-item-row
-          [addedBy]="row.addedBy"
+        <ui-swipe-row
+          [actions]="row.actions"
+          [appSwipeTeacher]="top && $first && !shopping()"
           [attr.data-row]="row.item.id"
           [name]="row.item.name"
-          [note]="row.recipes ? ('list.recipes.note' | transloco: { names: row.recipes }) : undefined"
-          [openable]="true"
-          [quantity]="row.quantity"
-          (checkedChange)="take(row.item)"
-          (opened)="opened.emit(row.item)"
-        />
+          (action)="act($event, row.item)"
+        >
+          <ui-item-row
+            [addedBy]="row.addedBy"
+            [name]="row.item.name"
+            [note]="row.recipes ? ('list.recipes.note' | transloco: { names: row.recipes }) : undefined"
+            [openable]="true"
+            [quantity]="row.quantity"
+            (checkedChange)="take(row.item)"
+            (opened)="opened.emit(row.item)"
+          />
+        </ui-swipe-row>
       }
     </ui-aisle-band>
   }

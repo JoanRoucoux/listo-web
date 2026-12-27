@@ -1,13 +1,28 @@
+<div class="min-w-0">
+  <h1 appHeadingFocus class="type-title text-balance">{{ 'list.title' | transloco }}</h1>
+  @if (startedAt(); as startedAt) {
+    <p class="type-meta mt-1.5 text-(--muted)">
+      <app-list-course-since [shopper]="shopper()" [startedAt]="startedAt" />
+    </p>
+  } @else if (count(); as shown) {
+    <p class="type-meta mt-1.5 text-(--muted)">
+      {{
+        (shown.total === 0 ? 'list.empty' : shown.total === 1 ? 'list.oneTotal' : 'list.total')
+          | transloco: { count: shown.total }
+      }}
+    </p>
+  }
+</div>
 @if (empty()) {
   <svg
     aria-hidden="true"
-    class="mb-4 overflow-visible"
-    height="136"
-    style="filter: drop-shadow(4px 5px 0 var(--shadow-ink))"
+    class="mr-2 shrink-0 overflow-visible"
+    height="64"
+    style="filter: drop-shadow(3px 4px 0 var(--shadow-ink))"
     viewBox="0 0 168 136"
-    width="168"
+    width="79"
   >
-    <g fill="none" stroke="var(--die)" stroke-linecap="round" stroke-linejoin="round" stroke-width="13">
+    <g fill="none" stroke="var(--die)" stroke-linecap="round" stroke-linejoin="round" stroke-width="16">
       <path [attr.d]="handle" />
       <path fill="var(--die)" [attr.d]="basket" />
     </g>
@@ -16,7 +31,7 @@
       stroke="var(--r-ink)"
       stroke-linecap="round"
       stroke-linejoin="round"
-      stroke-width="6"
+      stroke-width="7"
       [attr.d]="handle"
     />
     <path fill="var(--mark)" [attr.d]="basket" />
@@ -25,28 +40,9 @@
       fill="none"
       stroke="var(--r-ink)"
       stroke-linecap="round"
-      stroke-width="6"
+      stroke-width="7"
     />
   </svg>
-}
-<div class="min-w-0">
-  <h1 appHeadingFocus class="type-title text-balance">
-    {{ (empty() ? 'list.empty' : 'list.title') | transloco }}
-  </h1>
-  @if (startedAt(); as startedAt) {
-    <p class="type-meta mt-1.5 text-(--muted)">
-      <app-list-course-since [shopper]="shopper()" [startedAt]="startedAt" />
-    </p>
-  } @else if (empty()) {
-    <p class="type-body mt-3 text-(--muted)">{{ 'list.emptyHint' | transloco }}</p>
-  } @else if (count(); as shown) {
-    <p class="type-meta mt-1.5 text-(--muted)">
-      {{ (shown.total === 1 ? 'list.oneTotal' : 'list.total') | transloco: { count: shown.total } }}
-    </p>
-  }
-</div>
-@if (count(); as shown) {
-  @if (!empty()) {
-    <ui-counter [value]="shown.left" />
-  }
+} @else if (count(); as shown) {
+  <ui-counter [value]="shown.left" />
 }

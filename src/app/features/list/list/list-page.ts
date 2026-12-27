@@ -1,3 +1,4 @@
+import { DOCUMENT } from '@angular/common';
 import {
   Component,
   DestroyRef,
@@ -12,7 +13,10 @@ import {
   signal,
   untracked,
 } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Router } from '@angular/router';
+
+import { filter, fromEvent } from 'rxjs';
 
 import type { ListItem, Meal } from '@core/api-client/listoAPI.schemas';
 import { MenuCupboard } from '@core/cupboard-sheet/menu/menu-cupboard';
@@ -36,7 +40,7 @@ import { Stillness } from '@shared/stillness/stillness';
 
 import { ListArticleSheet } from '../article-sheet/list-article-sheet';
 import { ListFeedback } from '../feedback/list-feedback';
-import { ListFeedbackStore, type Removal } from '../feedback/list-feedback-store';
+import { ListFeedbackStore, type Removal, type TakenOff } from '../feedback/list-feedback-store';
 import { ListStoresSheet } from '../stores-sheet/list-stores-sheet';
 import { ListUnreachable } from '../unreachable/list-unreachable';
 import { ListAddBar } from './add-bar/list-add-bar';
@@ -56,8 +60,7 @@ import { ListStarters } from './starters/list-starters';
 import { ListTitle } from './title/list-title';
 import { ListTrolley } from './trolley/list-trolley';
 
-const SETTLED_MS = 350;
-const ROWS = 'ui-item-row:not([data-leaving]):not([data-leaving] *)';
+const ROWS = 'ui-swipe-row:not([data-leaving]):not([data-leaving] *)';
 const PARTS = { round: 'button[aria-pressed]', name: 'button:not([aria-pressed])' } as const;
 
 type Part = keyof typeof PARTS;
@@ -98,6 +101,7 @@ export class ListPage {
   #stillness = inject(Stillness);
   #feedback = inject(ListFeedbackStore);
   #element = inject<ElementRef<HTMLElement>>(ElementRef);
+  #document = inject(DOCUMENT);
   #injector = inject(Injector);
   #destroyRef = inject(DestroyRef);
   #wakeLock = inject(WakeLock);
@@ -150,6 +154,10 @@ export class ListPage {
   });
   protected readonly present = this.#stillness.held(computed(() => (this.shownOffline() ? [] : this.trolley())));
   protected readonly empty = computed(() => this.total() === 0);
+  protected readonly proposing = linkedSignal<{ listId?: string; empty: boolean }, boolean>({
+    source: () => ({ listId: this.list()?.id, empty: this.empty() }),
+    computation: ({ listId, empty }, previous) => empty || (previous?.source.listId === listId && !!previous?.value),
+  });
   protected readonly unreachable = computed(() => this.failure() && !this.offline());
   protected readonly muted = computed(
     () =>
@@ -161,7 +169,6 @@ export class ListPage {
       !!this.addedRecipe(),
   );
   protected readonly freshId = signal<string | undefined>(undefined);
-  protected readonly settling = signal(false);
   protected readonly shopper = computed(
     () => this.trolley().find(({ takenBy }) => takenBy && takenBy.id !== this.member()?.id)?.takenBy?.firstName,
   );
@@ -170,6 +177,13 @@ export class ListPage {
 
   constructor() {
     followSession();
+
+    fromEvent(this.#document, 'visibilitychange')
+      .pipe(
+        filter(() => this.#document.visibilityState === 'visible' && !this.empty()),
+        takeUntilDestroyed(),
+      )
+      .subscribe(() => this.proposing.set(false));
 
     effect(() => {
       if (this.#adding() && !this.addedRecipe()) {
@@ -215,6 +229,30 @@ export class ListPage {
     this.editing.set(item);
   }
 
+  protected editFromRow(item: ListItem): void {
+    this.#releaseFocus();
+    this.edit(item);
+  }
+
+  protected remove(item: ListItem): void {
+    const position = this.#position(item);
+    const listId = this.list()!.id;
+    this.#releaseFocus();
+    this.#foldAtOnce(item);
+    this.#shoppingList.remove(item.id);
+    this.#feedback.itemRemoved({ item, listId });
+    this.refocus(position, 'name');
+  }
+
+  protected takeOff({ item, usualQuantity }: TakenOff): void {
+    this.#foldAtOnce(item);
+    this.#feedback.itemTakenOff({ item, listId: this.list()!.id }, usualQuantity);
+  }
+
+  #foldAtOnce({ id }: ListItem): void {
+    this.#element.nativeElement.querySelector(`ui-swipe-row[data-row="${id}"]`)?.setAttribute('data-at-once', '');
+  }
+
   protected closeSheet(): void {
     this.editing.set(undefined);
     this.refocus(this.#editedAt, 'name');
@@ -246,12 +284,6 @@ export class ListPage {
     this.refocus(0);
   }
 
-  protected started(): void {
-    this.settling.set(true);
-    setTimeout(() => this.settling.set(false), SETTLED_MS);
-    this.refocus(0);
-  }
-
   protected refocus(position: number, part: Part = 'round'): void {
     if (this.#destroyRef.destroyed) {
       return;
@@ -261,7 +293,7 @@ export class ListPage {
 
   protected remember({ target }: FocusEvent): void {
     const element = target as Element;
-    const row = element.closest('ui-item-row, [ui-sticker]');
+    const row = element.closest('ui-swipe-row, [ui-sticker]');
     const rows = [...this.#element.nativeElement.querySelectorAll(ROWS)];
     const part: Part = element.matches(PARTS.name) && !element.matches('[ui-sticker]') ? 'name' : 'round';
     this.#held = row ? { element, part, position: Math.max(0, rows.indexOf(row)) } : undefined;
@@ -280,7 +312,12 @@ export class ListPage {
   }
 
   protected removedFromSheet(removal: Removal): void {
+    this.#foldAtOnce(removal.item);
     this.#feedback.itemRemoved(removal);
+  }
+
+  #releaseFocus(): void {
+    (this.#element.nativeElement.ownerDocument.activeElement as HTMLElement).blur();
   }
 
   #refocusMoved(element: HTMLElement): void {

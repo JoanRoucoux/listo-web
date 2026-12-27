@@ -61,9 +61,6 @@ export const unitAnswerOf = (chosen: UnitChoice): UnitAnswer =>
     ? { unit: chosen }
     : { unit: 'pack', packWord: chosen };
 
-export const unitLabel = (unit: Unit, packWord = 'paquet'): string =>
-  unit === 'pack' ? packWord : UNIT_CHOICES.find(({ value }) => value === unit)!.label.toLocaleLowerCase('fr');
-
 export const defaultQuantity = (unit: Unit): number => DEFAULTS[unit];
 
 export const boughtRange = (unit: Unit, value: number): Omit<QuantityRange, 'max'> => {

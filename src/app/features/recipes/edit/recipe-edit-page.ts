@@ -51,6 +51,7 @@ export class RecipeEditPage implements Leavable {
   protected readonly failed = this.#recipes.failed;
 
   protected readonly fromDetail = !!(this.#location.getState() as PageState | null)?.fromDetail;
+  protected readonly fromList = !this.fromDetail && !!(this.#location.getState() as PageState | null)?.fromList;
   protected readonly offer = signal<StoredDraft | undefined>(undefined);
   protected readonly restored = signal<StoredDraft | undefined>(undefined);
 
@@ -119,6 +120,8 @@ export class RecipeEditPage implements Leavable {
     const state = this.#location.getState() as PageState | null;
     if (this.fromDetail && state?.fromList) {
       this.#location.historyGo(-2);
+    } else if (state?.fromList) {
+      this.back();
     } else {
       this.#go(this.listPath);
     }

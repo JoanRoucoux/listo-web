@@ -1,28 +1,12 @@
-<div class="flex items-start justify-between gap-2">
-  @if (view().removed) {
-    <span class="type-section min-w-0 wrap-anywhere">{{ view().name }}</span>
-  } @else {
-    <a
-      class="type-section min-w-0 wrap-anywhere text-(--ink) no-underline"
-      [routerLink]="recipePath(meal().recipeId)"
-      >{{ view().name }}</a
-    >
-  }
-  @if (!past()) {
-    <span class="-my-2.5 -mr-2.5 flex-none">
-      <button
-        icon="close"
-        type="button"
-        ui-icon-button
-        variant="plain"
-        [attr.aria-label]="'menu.remove' | transloco: { name: view().name, when: view().when }"
-        [disabled]="offline()"
-        [label]="'menu.remove' | transloco: { name: view().name, when: view().when }"
-        (click)="removed.emit()"
-      ></button>
-    </span>
-  }
-</div>
+@if (view().removed) {
+  <span class="type-section min-w-0 wrap-anywhere">{{ view().name }}</span>
+} @else {
+  <a
+    class="type-section min-w-0 self-start wrap-anywhere text-(--ink) no-underline"
+    [routerLink]="recipePath(meal().recipeId)"
+    >{{ view().name }}</a
+  >
+}
 @if (view().strip.length) {
   <span aria-hidden="true" class="flex h-2 gap-1">
     @for (group of view().strip; track group.aisle) {

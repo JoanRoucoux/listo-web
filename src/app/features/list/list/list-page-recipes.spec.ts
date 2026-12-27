@@ -56,7 +56,7 @@ describe('ListPage and recipes', () => {
 
     await harness.open('Riz');
     await userEvent.click(
-      within(await screen.findByRole('dialog', { name: 'Riz' })).getByRole('button', { name: 'Plus' }),
+      within(await screen.findByRole('dialog', { name: 'Modifier' })).getByRole('button', { name: 'Plus' }),
     );
     await harness.click(/^Enregistrer/);
 

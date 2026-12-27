@@ -20,7 +20,7 @@
     {{ 'recipes.step.save' | transloco }}
   </button>
   @if (text() !== undefined) {
-    <button type="button" ui-button uiSheetActions variant="danger" [block]="true" (click)="removed.emit()">
+    <button type="button" ui-button uiSheetActions variant="danger-text" [block]="true" (click)="removed.emit()">
       {{ 'recipes.step.remove' | transloco }}
     </button>
   }

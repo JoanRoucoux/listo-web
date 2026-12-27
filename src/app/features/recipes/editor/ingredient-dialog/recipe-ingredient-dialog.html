@@ -86,7 +86,7 @@
     </button>
   }
   @if (ingredient()) {
-    <button type="button" ui-button uiSheetActions variant="danger" [block]="true" (click)="removed.emit()">
+    <button type="button" ui-button uiSheetActions variant="danger-text" [block]="true" (click)="removed.emit()">
       {{ 'recipes.ingredient.remove' | transloco }}
     </button>
   }

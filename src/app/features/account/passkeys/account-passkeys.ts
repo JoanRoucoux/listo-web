@@ -4,12 +4,14 @@ import { UiAlert } from '@joanroucoux/listo-ui/alert';
 import { UiButton } from '@joanroucoux/listo-ui/button';
 import { UiCard } from '@joanroucoux/listo-ui/card';
 import { UiCode } from '@joanroucoux/listo-ui/code';
-import { UiIconButton } from '@joanroucoux/listo-ui/icon-button';
 import { UiListRow } from '@joanroucoux/listo-ui/list-row';
-import { TranslocoPipe } from '@jsverse/transloco';
+import { type SwipeAction, UiSwipeRow } from '@joanroucoux/listo-ui/swipe-row';
+import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 
 import type { Passkey } from '@core/api-client/listoAPI.schemas';
 import { UpdateHoldDirective } from '@core/pwa/update-hold-directive';
+
+import { removeAction } from '@shared/row-actions/row-actions';
 
 import { frenchDay, frenchSince } from '../account-dates';
 import { AccountDeleteDialog } from '../delete-dialog/account-delete-dialog';
@@ -33,8 +35,8 @@ const describePasskey = ({ current, createdAt, lastUsedAt }: Passkey): { key: st
     UiAlert,
     UiButton,
     UiCode,
-    UiIconButton,
     UiListRow,
+    UiSwipeRow,
     UpdateHoldDirective,
   ],
   providers: [AccountPasskeysStore],
@@ -44,6 +46,7 @@ const describePasskey = ({ current, createdAt, lastUsedAt }: Passkey): { key: st
 export class AccountPasskeys {
   #store = inject(AccountPasskeysStore);
   #injector = inject(Injector);
+  #translocoService = inject(TranslocoService);
   private readonly addButton = viewChild.required('addButton', { read: ElementRef });
 
   protected readonly supported = this.#store.supported;
@@ -63,6 +66,10 @@ export class AccountPasskeys {
       ...describePasskey(passkey),
     }));
   });
+
+  protected readonly actions = computed<readonly SwipeAction[]>(() => [
+    removeAction(this.#translocoService.translate('account.passkeys.remove')),
+  ]);
 
   protected reload(): void {
     this.#store.reload();

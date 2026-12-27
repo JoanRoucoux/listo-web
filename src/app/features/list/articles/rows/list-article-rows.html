@@ -1,16 +1,20 @@
-@for (row of rows(); track row.article.id) {
-  <ui-item-row
-    mode="add"
-    [aisle]="row.tone"
-    [attr.data-row]="row.key"
-    [checked]="row.listed"
-    [disabled]="row.listed && !row.item"
-    [match]="row.range"
-    [name]="row.article.name"
-    [openable]="true"
-    [quantity]="row.quantity"
-    [separator]="!$first"
-    (checkedChange)="toggled.emit(row)"
-    (opened)="opened.emit(row)"
-  />
-}
+<div>
+  @for (row of rows(); track row.article.id) {
+    <ui-swipe-row [actions]="actions" [name]="row.article.name" (action)="slid.emit({ row, action: $event })">
+      <ui-item-row
+        mode="add"
+        [aisle]="row.tone"
+        [attr.data-row]="row.key"
+        [checked]="row.listed"
+        [disabled]="row.listed && !row.item"
+        [match]="row.range"
+        [name]="row.article.name"
+        [openable]="true"
+        [quantity]="row.quantity"
+        [separator]="!$first"
+        (checkedChange)="toggled.emit(row)"
+        (opened)="opened.emit(row)"
+      />
+    </ui-swipe-row>
+  }
+</div>

@@ -23,6 +23,7 @@ import { UiField } from '@joanroucoux/listo-ui/field';
 import { UiIconButton } from '@joanroucoux/listo-ui/icon-button';
 import { UiInput } from '@joanroucoux/listo-ui/input';
 import { UiStepper } from '@joanroucoux/listo-ui/stepper';
+import { UiToast } from '@joanroucoux/listo-ui/toast';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 import { fromEvent } from 'rxjs';
 
@@ -34,7 +35,9 @@ import { SessionStore } from '@core/session/session-store';
 import { ShoppingListStore } from '@core/shopping-list/shopping-list-store';
 
 import { HeadingFocus } from '@shared/heading-focus/heading-focus';
+import { ExpiringToast } from '@shared/toast/expiring-toast';
 
+import { RecipeDeleteDialog } from '../delete-dialog/recipe-delete-dialog';
 import { type Creation, differsAsRecipes, sendCreation } from '../recipe-creation';
 import {
   type DraftIngredient,
@@ -48,19 +51,21 @@ import {
   newKey,
 } from '../recipe-draft';
 import { RecipeEditorBar } from './bar/recipe-editor-bar';
-import { RecipeDeleteDialog } from './delete-dialog/recipe-delete-dialog';
 import { RecipeDiscardDialog } from './discard-dialog/recipe-discard-dialog';
 import { DraftKeeper, type StoredDraft } from './draft-keeper';
 import { RecipeIngredientDialog } from './ingredient-dialog/recipe-ingredient-dialog';
 import { RecipeEditorIngredients } from './ingredients/recipe-editor-ingredients';
 import { RecipeLeaveDialog } from './leave-dialog/recipe-leave-dialog';
 import { LeaveGate } from './leave-gate';
+import { type Removal, Removals, type Rows } from './removals';
+import { neighbourRow, rowButton } from './row-focus';
 import { RecipeStepDialog } from './step-dialog/recipe-step-dialog';
 import { RecipeEditorSteps } from './steps/recipe-editor-steps';
 
 @Component({
   selector: 'app-recipe-editor',
   imports: [
+    ExpiringToast,
     HeadingFocus,
     RecipeDiscardDialog,
     RecipeEditorBar,
@@ -78,6 +83,7 @@ import { RecipeEditorSteps } from './steps/recipe-editor-steps';
     UiIconButton,
     UiInput,
     UiStepper,
+    UiToast,
     UpdateHoldDirective,
   ],
   templateUrl: './recipe-editor.html',
@@ -101,6 +107,7 @@ export class RecipeEditor {
   readonly restored = input<StoredDraft>();
   readonly failed = input<RecipeFailure>();
   readonly stepBack = input(false);
+  readonly backLabel = input('recipes.editor.backList');
 
   readonly saved = output<string>();
   readonly removed = output<void>();
@@ -124,6 +131,20 @@ export class RecipeEditor {
   protected readonly reading = signal(false);
   protected readonly typedStep = signal<string | undefined>(undefined);
   protected readonly ingredientChanged = signal(false);
+  readonly #removals = new Removals();
+
+  protected readonly undo = computed(() => {
+    const removal = this.#removals.last();
+    const covered =
+      this.adding() ||
+      this.ingredient() ||
+      this.stepAt() !== undefined ||
+      this.removing() ||
+      this.reading() ||
+      this.leaving() ||
+      this.pending();
+    return removal && !covered && this.#removals.fits(this.form(), removal) ? removal : undefined;
+  });
 
   protected readonly aisles = computed(() => this.#shoppingList.store()?.aisles ?? []);
   protected readonly complete = computed(() => isComplete(this.form()));
@@ -193,8 +214,7 @@ export class RecipeEditor {
     this.reading.set(false);
     const current = this.#current();
     if (drop && current) {
-      this.#base.set(current);
-      this.form.set(current);
+      this.#replace(current);
     }
   }
 
@@ -226,9 +246,10 @@ export class RecipeEditor {
   }
 
   protected dropIngredient({ key }: DraftIngredient): void {
-    this.edit({ ingredients: this.form().ingredients.filter((other) => other.key !== key) });
+    const neighbour = neighbourRow(this.#element.nativeElement, 'ingredient', key);
+    this.edit(this.#removals.takeIngredient(this.form(), key));
     this.closeIngredient();
-    this.#focus('add-ingredient');
+    this.#focusRow('ingredient', neighbour, 'add-ingredient');
   }
 
   protected closeIngredient(): void {
@@ -247,11 +268,20 @@ export class RecipeEditor {
     this.typedStep.set(undefined);
   }
 
-  protected dropStep(): void {
-    const at = this.stepAt()!;
-    this.edit({ steps: this.form().steps.filter((_, index) => index !== at) });
+  protected dropStep(at: number): void {
+    const neighbour = neighbourRow(this.#element.nativeElement, 'step', this.form().steps[at]!.key);
+    this.edit(this.#removals.takeStep(this.form(), at));
     this.closeStep();
-    this.#focus('add-step');
+    this.#focusRow('step', neighbour, 'add-step');
+  }
+
+  protected putBack(removal: Removal): void {
+    this.edit(this.#removals.putBack(this.form(), removal));
+    this.#focusRow(removal.kind, removal.item.key, `add-${removal.kind}`);
+  }
+
+  protected forget(): void {
+    this.#removals.forget();
   }
 
   protected move(from: number, by: number): void {
@@ -331,9 +361,20 @@ export class RecipeEditor {
     const base = this.#base();
     const form = this.form();
     if (differsAsRecipes(current, base) && (!differs(form, base) || !differsAsRecipes(form, current))) {
-      this.#base.set(current);
-      this.form.set(current);
+      this.#replace(current);
     }
+  }
+
+  #replace(current: RecipeForm): void {
+    this.forget();
+    this.#base.set(current);
+    this.form.set(current);
+  }
+
+  #focusRow(rows: Rows, key: string | undefined, control: string): void {
+    afterNextRender(() => rowButton(this.#element.nativeElement, rows, key, control)?.focus(), {
+      injector: this.#injector,
+    });
   }
 
   #store(form: RecipeForm, base: RecipeForm, recipeId: string | undefined): void {

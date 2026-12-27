@@ -8,6 +8,7 @@ import { planned } from './fixtures/listo-menu';
 import { type Recipe, cookbook } from './fixtures/listo-recipes';
 import { emit } from './fixtures/listo-stream';
 import { checkScreen } from './fixtures/screen';
+import { slide, slideAnd, slidingRow } from './fixtures/slide';
 
 test.use({ serviceWorkers: 'block', timezoneId: 'Europe/Paris', contextOptions: { reducedMotion: 'reduce' } });
 
@@ -54,6 +55,7 @@ const open = async (page: Page, api = household(), path = '/menu'): Promise<List
 };
 
 const slot = (page: Page, name: string): Locator => page.getByRole('group', { name, exact: true });
+const front = (page: Page, name: string): Locator => slidingRow(page, name).locator('[data-swipe-front]').first();
 
 test('reaches the menu by its tab, starts at today and reads it all', async ({ page }) => {
   await open(page, household(), '/');
@@ -83,13 +85,63 @@ test('plans a recipe, stretches it, removes it, and takes a past week again', as
   await page.getByRole('button', { name: 'Un repas de plus, vendredi midi' }).click();
   await expect.poll(() => api.meals.find(({ id }) => id === 'w4')!.meals).toBe(3);
 
-  await page.getByRole('button', { name: 'Retirer Quiche aux poireaux, jeudi soir' }).click();
+  await slideAnd(page, 'Quiche aux poireaux', 'Retirer');
   await expect(page.getByRole('button', { name: 'Choisir une recette pour jeudi soir' })).toBeFocused();
 
   await page.getByRole('button', { name: 'Reprendre une semaine' }).click();
   await expectNoAccessibilityViolations(page);
   await page.getByRole('button', { name: /^Semaine du 14 décembre.+Gratin/ }).click();
   await expect(slot(page, 'jeudi soir').getByRole('link', { name: 'Quiche aux poireaux' })).toBeVisible();
+});
+
+test('changes a planned recipe by a slide, for the same evening and as many meals', async ({ page }) => {
+  const api = await open(page);
+  await slide(page, 'Curry');
+  await expect(front(page, 'Curry')).not.toHaveCSS('translate', /^0px( 0px)?$/);
+  await slide(page, 'Soupe de potiron');
+  await expect(front(page, 'Curry')).toHaveCSS('translate', /^0px( 0px)?$/);
+  await checkScreen(page);
+
+  const lunch = slot(page, 'vendredi midi');
+  await slideAnd(page, 'vendredi midi', 'Changer');
+  await page
+    .getByRole('dialog', { name: 'Choisir une recette' })
+    .getByRole('button', { name: /^Quiche/ })
+    .click();
+
+  await expect(lunch.getByRole('link', { name: 'Quiche aux poireaux' })).toBeFocused();
+  await expect(slot(page, 'vendredi soir')).toContainText('Restes');
+  expect(api.meals.filter(({ day }) => day === '2026-12-25')).toMatchObject([
+    { recipeId: 'quiche', slot: 'noon', meals: 2 },
+  ]);
+});
+
+test('never follows the recipe nor changes the meals by a slide, and takes leftovers off', async ({ page }) => {
+  const api = await open(page);
+  const dinner = slot(page, 'mercredi soir');
+
+  for (const held of [
+    dinner.getByRole('link', { name: 'Soupe de potiron', exact: true }),
+    dinner.getByRole('button', { name: 'Un repas de plus, mercredi soir' }),
+  ]) {
+    await held.evaluate((element) => element.scrollIntoView({ block: 'center' }));
+    const { x, y, width, height } = (await held.boundingBox())!;
+    await page.mouse.move(x + width / 2, y + height / 2);
+    await page.mouse.down();
+    await page.mouse.move(x + width / 2 - 140, y + height / 2, { steps: 8 });
+    await page.mouse.up();
+    await expect(front(page, 'Soupe de potiron')).not.toHaveCSS('translate', /^0px( 0px)?$/);
+    await expect(page).toHaveURL(/\/menu$/);
+    await page.getByRole('heading', { name: 'Mercredi 23' }).click();
+    await expect(front(page, 'Soupe de potiron')).toHaveCSS('translate', /^0px( 0px)?$/);
+  }
+  expect(api.requests.filter((request) => request.startsWith('PATCH'))).toEqual([]);
+
+  await slide(page, 'vendredi soir');
+  await checkScreen(page);
+  await expect(slot(page, 'vendredi soir').getByRole('button', { name: /^Changer/ })).toHaveCount(0);
+  await slideAnd(page, 'vendredi soir', 'Retirer');
+  await expect(page.getByRole('button', { name: 'Choisir une recette pour vendredi soir' })).toBeFocused();
 });
 
 test('cooks a meal from the menu and finds it marked', async ({ page }) => {
@@ -193,7 +245,9 @@ test('reads the menu offline, without offering to change it', async ({ page, con
 
   await expect(page.getByText('Hors connexion')).toBeVisible();
   await expect(slot(page, 'mercredi soir')).toContainText('Soupe');
-  await expect(page.getByRole('button', { name: 'Retirer Soupe de potiron, mercredi soir' })).toBeDisabled();
+  await expect(page.getByRole('button', { name: /^(Retirer|Changer)/ })).toHaveCount(0);
+  await slide(page, 'Soupe de potiron');
+  await expect(front(page, 'Soupe de potiron')).toHaveCSS('translate', /^0px( 0px)?$/);
   await expect(page.getByRole('button', { name: 'Choisir une recette pour jeudi soir' })).toBeDisabled();
   await checkScreen(page);
 });
@@ -204,7 +258,10 @@ test('only reads a past week', async ({ page }) => {
 
   await expect(page).toHaveURL(/week=2026-12-14$/);
   await expect(slot(page, 'mardi soir').getByRole('link', { name: 'Gratin dauphinois' })).toBeVisible();
-  await expect(page.getByRole('button', { name: /^(Retirer|Choisir|Un repas)/ })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: /^(Retirer|Changer|Choisir|Un repas)/ })).toHaveCount(0);
+  await slide(page, 'Gratin dauphinois');
+  await expect(front(page, 'Gratin dauphinois')).toHaveCSS('translate', /^0px( 0px)?$/);
+  await expect(page).toHaveURL(/week=2026-12-14$/);
   await checkScreen(page);
 });
 

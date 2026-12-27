@@ -1,6 +1,7 @@
 import { type Locator, type Page } from '@playwright/test';
 
 import { expectNoAccessibilityViolations } from './fixtures/accessibility';
+import { unfoldAisles } from './fixtures/aisles';
 import { expect, test } from './fixtures/base-test';
 import { type ListoApi, addShop, member, mockListoApi } from './fixtures/listo-api';
 import { SAM, shopping } from './fixtures/listo-list';
@@ -9,13 +10,14 @@ import { emit } from './fixtures/listo-stream';
 
 test.use({ serviceWorkers: 'block', contextOptions: { reducedMotion: 'reduce' } });
 
+test.beforeEach(({ page }) => unfoldAisles(page));
+
 const openList = async (page: Page, recipes = member().recipes): Promise<ListoApi> => {
   const api = member();
   Object.assign(api, { list: { ...shopping(), first: true }, recipes });
   await mockListoApi(page, api);
   await page.goto('/');
-  await expect(page.getByText(/Cliquez sur son nom/)).toBeVisible();
-  await expect(page.getByText(/Touchez son nom/)).toBeHidden();
+  await expect(page.getByText(/^Glissez un article vers la gauche/)).toBeVisible();
   return api;
 };
 
@@ -44,7 +46,7 @@ test('takes, changes, removes and finishes with a mouse', async ({ page }) => {
 
   await page.getByRole('button', { name: /^Lait/ }).click();
   await page.getByRole('radio', { name: '50 cl' }).click();
-  await page.getByRole('button', { name: 'Enregistrer 50 cl' }).click();
+  await page.getByRole('button', { name: 'Enregistrer' }).click();
   await expect(page.getByRole('button', { name: /^Lait\s*50 cl/ })).toBeVisible();
 
   await removeFrom(page, 'Pain');
@@ -66,10 +68,10 @@ test('takes, changes, removes and finishes with the keyboard alone', async ({ pa
 
   await tabTo(page, page.getByRole('button', { name: /^Lait/ }));
   await page.keyboard.press('Enter');
-  await expect(page.getByRole('dialog', { name: 'Lait' })).toBeVisible();
+  await expect(page.getByRole('dialog').getByRole('textbox', { name: 'Nom' })).toHaveValue('Lait');
   await tabTo(page, page.getByRole('radio', { name: '1,5 L' }));
   await page.keyboard.press('ArrowLeft');
-  await tabTo(page, page.getByRole('button', { name: 'Enregistrer 1 L' }));
+  await tabTo(page, page.getByRole('button', { name: 'Enregistrer' }));
   await page.keyboard.press('Enter');
   await expect(page.getByRole('button', { name: /^Lait\s*1 L/ })).toBeVisible();
 
@@ -224,14 +226,11 @@ test('corrects an article with the mouse and the keyboard', async ({ page }) => 
   const link = page.getByRole('button', { name: /^Lait/ });
   await tabTo(page, link);
   await page.keyboard.press('Enter');
-  await tabTo(page, page.getByRole('button', { name: /^Nom et rayon/ }));
-  await page.keyboard.press('Enter');
-  await tabTo(page, page.getByRole('textbox', { name: 'Nom de l’article' }));
+  await tabTo(page, page.getByRole('textbox', { name: 'Nom' }));
   await page.keyboard.press('ControlOrMeta+a');
   await page.keyboard.type('Lait entier');
   await page.keyboard.press('Enter');
-  await expect(page.getByRole('dialog')).toHaveAccessibleName('Lait entier');
-  await page.keyboard.press('Escape');
+  await expect(page.getByRole('dialog')).toHaveCount(0);
 
   await expect(page.getByRole('button', { name: /^Lait entier/ })).toBeFocused();
   await expectNoAccessibilityViolations(page);

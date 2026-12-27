@@ -191,7 +191,7 @@ describe('ListPage, choosing a recipe', () => {
     await renderPage([], {}, household([], []));
     await vi.waitFor(() => expect(TestBed.inject(RecipesStore).loaded()).toBe(true));
 
-    await userEvent.click(screen.getByRole('button', { name: /^Choisir une recette/ }));
+    await userEvent.click(screen.getByRole('button', { name: 'Recette' }));
 
     const sheet = await screen.findByRole('dialog', { name: 'Choisir une recette' });
     expect(within(sheet).getByText('Aucune recette pour l’instant.')).toBeInTheDocument();

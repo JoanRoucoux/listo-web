@@ -5,6 +5,7 @@ import { additionOf } from '@core/shopping-list/pending-writes';
 import { ShoppingListStore } from '@core/shopping-list/shopping-list-store';
 
 export type Removal = { item: ListItem; listId: string };
+export type TakenOff = { item: ListItem; usualQuantity: number };
 
 @Injectable()
 export class ListFeedbackStore {
@@ -39,6 +40,13 @@ export class ListFeedbackStore {
   itemRemoved(removal: Removal): void {
     this.#forgotten.set(undefined);
     this.#removal.set(removal);
+  }
+
+  itemTakenOff(removal: Removal, usualQuantity: number): void {
+    const { quantity, recipeIds, takenAt } = removal.item;
+    if (quantity !== usualQuantity || recipeIds?.length || takenAt) {
+      this.itemRemoved(removal);
+    }
   }
 
   articleForgotten(name: string): void {

@@ -1,6 +1,6 @@
 import { provideHttpClient } from '@angular/common/http';
 import { TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
+import { Router, provideRouter } from '@angular/router';
 
 import { provideTranslocoScope } from '@jsverse/transloco';
 import { fireEvent, render, screen, within } from '@testing-library/angular';
@@ -72,7 +72,7 @@ describe('the sheet of the stores', () => {
   it('should show each store with what is left, and the way to its settings', async () => {
     await open();
 
-    expect(choices()).toEqual(['Lidl1 à prendre', 'Auchan13 à prendre', 'PharmacieListe vide']);
+    expect(choices()).toEqual(['Lidl1 article à prendre', 'Auchan13 articles à prendre', 'PharmacieListe vide']);
     expect(within(sheet()).getByRole('button', { name: /^Lidl/ })).toHaveAttribute('aria-pressed', 'true');
     expect(
       within(sheet())
@@ -106,7 +106,7 @@ describe('the sheet of the stores', () => {
 
     await click('Lidl');
 
-    expect(choices()).toEqual(['Lidl1 à prendre', 'Auchan13 à prendre']);
+    expect(choices()).toEqual(['Lidl1 article à prendre', 'Auchan13 articles à prendre']);
   });
 
   it('should switch to the tapped store and close', async () => {
@@ -127,6 +127,61 @@ describe('the sheet of the stores', () => {
 
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     expect(api.calls).toHaveLength(reads);
+  });
+
+  it('should tick the current store among several only', async () => {
+    await open();
+
+    expect(sheet().querySelectorAll('[ui-check]')).toHaveLength(1);
+  });
+
+  it('should offer to edit a single store, without tick nor removal', async () => {
+    await open((next) => next.on(STORES, { body: [LIDL] }));
+
+    expect(sheet().querySelectorAll('[ui-check]')).toHaveLength(0);
+    expect(sheet()).toHaveTextContent('Un autre magasin aura sa propre liste, partagée avec le foyer.');
+    expect(within(sheet()).getByRole('button', { name: 'Modifier Lidl' })).toBeInTheDocument();
+    expect(within(sheet()).queryByRole('button', { name: 'Supprimer Lidl' })).not.toBeInTheDocument();
+  });
+
+  it('should go to the page of the store from its row', async () => {
+    await open();
+    const navigate = vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
+
+    fireEvent.click(within(sheet()).getByRole('button', { name: 'Modifier Auchan' }));
+
+    expect(navigate).toHaveBeenCalledWith('/stores/s2');
+    expect(TestBed.inject(ShoppingListStore).storeId()).toBe('s1');
+  });
+
+  describe('removing a store from its row', () => {
+    const remove = async (name = 'Auchan'): Promise<void> => {
+      fireEvent.click(within(sheet()).getByRole('button', { name: `Supprimer ${name}` }));
+      await screen.findByRole('dialog', { name: `Supprimer ${name}\u202f?` });
+    };
+
+    it('should ask in the place of the sheet, and come back to it on cancel', async () => {
+      await open();
+
+      await remove();
+
+      expect(screen.getAllByRole('dialog')).toHaveLength(1);
+      expect(screen.getByRole('dialog')).toHaveTextContent('ses 13 articles à prendre');
+      await click('Annuler');
+      expect(sheet()).toBeInTheDocument();
+      expect(api.routes()).not.toContain('DELETE /api/stores/s2');
+    });
+
+    it('should drop the store and show the sheet again', async () => {
+      await open((next) => next.on('DELETE /api/stores/s2', { status: 204 }));
+      await remove();
+      api.on(STORES, { body: [LIDL, PHARMACY] });
+
+      await click('Supprimer');
+
+      await vi.waitFor(() => expect(choices()).toEqual(['Lidl1 article à prendre', 'PharmacieListe vide']));
+      expect(screen.getAllByRole('dialog')).toHaveLength(1);
+    });
   });
 
   describe('a new store', () => {

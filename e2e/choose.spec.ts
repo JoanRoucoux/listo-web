@@ -71,7 +71,7 @@ test('chooses a recipe from an empty list', async ({ page }) => {
   await open(page, api);
   await checkScreen(page);
 
-  await page.getByRole('button', { name: /^Choisir une recette/ }).tap();
+  await page.getByRole('button', { name: 'Recette', exact: true }).tap();
 
   await expect(page.getByRole('dialog', { name: 'Choisir une recette' })).toContainText(LONG_NAME);
   await checkScreen(page);

@@ -85,8 +85,10 @@
           section="match"
           [items]="items()"
           [matches]="matches()"
+          [next]="next()"
           [sent]="sent()"
-          (opened)="open($event)"
+          (opened)="show($event)"
+          (slid)="slid($event)"
           (toggled)="toggle($event)"
         />
         @if (newName(); as name) {
@@ -116,8 +118,10 @@
             section="usual"
             [items]="items()"
             [matches]="usual()"
+            [next]="next()"
             [sent]="sent()"
-            (opened)="open($event)"
+            (opened)="show($event)"
+            (slid)="slid($event)"
             (toggled)="toggle($event)"
           />
         </div>
@@ -125,13 +129,22 @@
     }
     <div class="mx-1 flex flex-col gap-5">
       @for (band of bands(); track band.aisle) {
-        <ui-aisle-band [aisle]="band.tone" [aisleName]="band.name">
+        <ui-aisle-band
+          [aisle]="band.tone"
+          [aisleName]="band.name"
+          [count]="toTake().get(band.aisle)"
+          [foldable]="true"
+          [open]="open().has(band.aisle)"
+          (openChange)="fold(band.aisle, $event)"
+        >
           <app-list-article-rows
             section="aisle"
             [items]="items()"
-            [matches]="band.matches"
+            [matches]="shown().get(band.aisle)!"
+            [next]="next()"
             [sent]="sent()"
-            (opened)="open($event)"
+            (opened)="show($event)"
+            (slid)="slid($event)"
             (toggled)="toggle($event)"
           />
         </ui-aisle-band>
@@ -144,12 +157,14 @@
 
 <app-tab-bar current="articles" />
 
-@if (opened(); as row) {
+@if (opened(); as sheet) {
   <app-list-article-sheet
-    [article]="row.article"
+    [article]="sheet.row.article"
+    [next]="next().get(sheet.row.article.id)"
+    [view]="sheet.view"
     (closed)="closeSheet()"
     (forgotten)="forgotten($event)"
-    (removed)="removedFromSheet($event)"
+    (planned)="planned($event)"
     (saved)="saved($event)"
   />
 }

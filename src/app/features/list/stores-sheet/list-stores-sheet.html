@@ -1,65 +1,82 @@
-<ui-sheet
-  appUpdateHold
-  [dismissible]="!busy()"
-  [maxHeight]="800"
-  [title]="'list.stores.title' | transloco"
-  (closed)="closed.emit()"
->
-  <p class="type-small mt-2 text-(--muted)">{{ 'list.stores.text' | transloco }}</p>
-  <div class="mx-1 mt-5 flex flex-col gap-3">
-    @for (store of stores(); track store.id) {
-      <div
-        class="flex items-center gap-3 rounded-(--radius-card) bg-(--card) pr-3"
-        [class]="store.selected ? 'shadow-(--outline)' : 'shadow-(--outline-rule)'"
-      >
+@if (doomed(); as store) {
+  <app-list-delete-store-dialog
+    [left]="store.left"
+    [name]="store.name"
+    [storeId]="store.id"
+    (closed)="doomed.set(undefined)"
+    (removed)="removed(store.id)"
+  />
+} @else {
+  <ui-sheet
+    appUpdateHold
+    [dismissible]="!busy()"
+    [maxHeight]="800"
+    [title]="'list.stores.title' | transloco"
+    (closed)="closed.emit()"
+  >
+    <p class="type-small mt-2 text-(--muted)">
+      {{ (several() ? 'list.stores.text' : 'list.stores.textOne') | transloco }}
+    </p>
+    <div class="mx-1 mt-5 flex flex-col gap-3">
+      @for (store of stores(); track store.id) {
+        <div class="overflow-hidden rounded-(--radius-card)">
+          <ui-swipe-row [actions]="actions()" [name]="store.name" (action)="act($event, store)">
+            <div
+              class="flex items-center gap-3 rounded-(--radius-card) bg-(--card) pr-3"
+              [class]="store.selected ? 'shadow-(--outline)' : 'shadow-(--outline-rule)'"
+            >
+              <button
+                class="m-0 box-border flex min-h-(--row) min-w-0 flex-1 cursor-pointer items-center gap-3 rounded-(--radius-card) border-0 bg-transparent py-3 pl-4 text-left text-(--ink) focus-visible:outline-offset-[-3px]"
+                type="button"
+                [attr.aria-pressed]="store.selected"
+                [disabled]="busy()"
+                (click)="choose(store.id)"
+              >
+                <span class="flex min-w-0 flex-1 flex-col gap-1">
+                  <span class="type-item wrap-anywhere">{{ store.name }}</span>
+                  <span class="type-meta text-(--muted)">{{
+                    (store.left > 1 ? 'list.stores.left' : store.left ? 'list.stores.oneLeft' : 'list.stores.empty')
+                      | transloco: { count: store.left }
+                  }}</span>
+                </span>
+              </button>
+              @if (store.selected && several()) {
+                <span ui-check [checked]="true"></span>
+              }
+              @if (!busy()) {
+                <a
+                  icon="settings"
+                  ui-icon-button
+                  variant="plain"
+                  [attr.aria-label]="'list.stores.settingsOf' | transloco: { of: store.of }"
+                  [label]="'list.stores.settingsOf' | transloco: { of: store.of }"
+                  [routerLink]="storePath(store.id)"
+                ></a>
+              }
+            </div>
+          </ui-swipe-row>
+        </div>
+      }
+    </div>
+    <div appFold="[data-panel]" class="mt-6">
+      @if (adding()) {
+        <div class="rise rounded-(--radius-card) p-4 shadow-(--outline-rule)" data-panel>
+          <h3 class="type-section m-0 mb-3">{{ 'list.stores.new' | transloco }}</h3>
+          <app-store-form (busy)="busy.set($event)" (cancelled)="cancel()" (created)="closed.emit()" />
+        </div>
+      } @else {
         <button
-          class="m-0 box-border flex min-h-(--row) min-w-0 flex-1 cursor-pointer items-center gap-3 rounded-(--radius-card) border-0 bg-transparent py-3 pl-4 text-left text-(--ink) focus-visible:outline-offset-[-3px]"
+          data-add
+          icon="plus"
           type="button"
-          [attr.aria-pressed]="store.selected"
-          [disabled]="busy()"
-          (click)="choose(store.id)"
+          ui-button
+          variant="secondary"
+          [block]="true"
+          (click)="adding.set(true)"
         >
-          <span class="flex min-w-0 flex-1 flex-col gap-1">
-            <span class="type-item wrap-anywhere">{{ store.name }}</span>
-            <span class="type-meta text-(--muted)">{{
-              store.left ? ('list.stores.left' | transloco: { count: store.left }) : ('list.stores.empty' | transloco)
-            }}</span>
-          </span>
+          {{ 'list.stores.add' | transloco }}
         </button>
-        @if (store.selected) {
-          <span ui-check [checked]="true"></span>
-        }
-        @if (!busy()) {
-          <a
-            icon="settings"
-            ui-icon-button
-            variant="plain"
-            [attr.aria-label]="'list.stores.settingsOf' | transloco: { of: store.of }"
-            [label]="'list.stores.settingsOf' | transloco: { of: store.of }"
-            [routerLink]="storePath(store.id)"
-          ></a>
-        }
-      </div>
-    }
-  </div>
-  <div appFold="[data-panel]" class="mt-6">
-    @if (adding()) {
-      <div class="rise rounded-(--radius-card) p-4 shadow-(--outline-rule)" data-panel>
-        <h3 class="type-section m-0 mb-3">{{ 'list.stores.new' | transloco }}</h3>
-        <app-store-form (busy)="busy.set($event)" (cancelled)="cancel()" (created)="closed.emit()" />
-      </div>
-    } @else {
-      <button
-        data-add
-        icon="plus"
-        type="button"
-        ui-button
-        variant="secondary"
-        [block]="true"
-        (click)="adding.set(true)"
-      >
-        {{ 'list.stores.add' | transloco }}
-      </button>
-    }
-  </div>
-</ui-sheet>
+      }
+    </div>
+  </ui-sheet>
+}

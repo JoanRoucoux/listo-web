@@ -1,10 +1,11 @@
 @if (form(); as initial) {
   <app-recipe-editor
+    [backLabel]="fromList ? 'recipes.editor.backList' : 'recipes.editor.back'"
     [backPath]="detailPath"
     [initial]="initial"
     [recipeId]="recipeId"
     [restored]="restored()"
-    [stepBack]="fromDetail"
+    [stepBack]="fromDetail || fromList"
     (backed)="back()"
     (removed)="removed()"
     (saved)="saved($event)"

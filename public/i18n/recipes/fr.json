@@ -14,7 +14,8 @@
   },
   "onList": "Sur la liste",
   "everything": "Toutes les recettes",
-  "toBuy": "à prendre",
+  "toBuy": "ingrédients à prendre",
+  "toBuyOne": "ingrédient à prendre",
   "allTaken": "Tout est pris",
   "addedBy": "Ajoutée par {{name}}",
   "addedByYou": "Ajoutée par vous",
@@ -24,6 +25,11 @@
   "emptyHint": "Gardez ici celles du foyer, écrites à la main ou reprises d’un lien.",
   "unreachable": "Listo ne répond pas. Réessayez dans un instant.",
   "retry": "Réessayer",
+  "actions": {
+    "edit": "Modifier",
+    "drop": "Retirer",
+    "delete": "Supprimer"
+  },
   "detail": {
     "back": "Retour aux recettes",
     "edit": "Modifier la recette",
@@ -83,6 +89,10 @@
     "up": "Monter l’étape {{number}}",
     "down": "Descendre l’étape {{number}}",
     "editStep": "Modifier l’étape",
+    "stepName": "l’étape {{number}}",
+    "undo": "Annuler",
+    "droppedIngredient": "Retiré de la recette",
+    "droppedStep": "Supprimée",
     "addStep": "Ajouter une étape",
     "maxSteps": "Une recette s’arrête à 40 étapes.",
     "remove": "Supprimer la recette",
@@ -105,6 +115,7 @@
   },
   "delete": {
     "title": "Supprimer la recette ?",
+    "named": "Supprimer {{name}} ?",
     "text": "Elle disparaît pour tout le foyer. Les articles déjà sur la liste y restent.",
     "confirm": "Supprimer",
     "cancel": "Annuler"

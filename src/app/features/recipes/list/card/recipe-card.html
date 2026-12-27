@@ -1,56 +1,58 @@
-<div class="flex items-stretch" padding="none" ui-card>
-  <a
-    class="flex min-w-0 flex-1 items-start gap-3 p-4 text-(--ink) no-underline"
-    [attr.data-recipe]="recipe().id"
-    [routerLink]="path()"
-    [state]="{ fromList: true }"
-  >
-    <span class="flex min-w-0 flex-1 flex-col gap-2">
-      <span class="type-section wrap-anywhere">{{ recipe().name }}</span>
-      <span class="type-meta flex items-center gap-2 text-(--muted)">
-        <span
-          size="xs"
-          ui-avatar
-          [label]="(own() ? 'recipes.addedByYou' : 'recipes.addedBy') | transloco: { name: recipe().author.firstName }"
-          [name]="recipe().author.firstName"
-          [tone]="own() ? 'self' : 'other'"
-        ></span>
-        <span>{{ meta() }}</span>
-      </span>
-      <span aria-hidden="true" class="mt-2 flex h-(--dot) gap-1">
-        @for (group of strip(); track group.aisle) {
-          <span
-            class="rounded-(--radius-pill)"
-            [style.background]="'var(--' + group.tone + ')'"
-            [style.flex]="group.items.length"
-          ></span>
-        }
-      </span>
-    </span>
-    @if (left() !== undefined) {
-      <span
-        class="type-button-s flex h-(--control) flex-none items-center gap-2 rounded-(--radius-pill) bg-(--ink) px-3 text-(--paper)"
+<div padding="none" ui-card>
+  <ui-swipe-row [actions]="actions" [name]="recipe().name" (action)="act($event)">
+    <div class="flex items-stretch">
+      <a
+        class="flex min-w-0 flex-1 flex-col gap-2 p-4 text-(--ink) no-underline"
+        [attr.data-recipe]="recipe().id"
+        [routerLink]="path()"
+        [state]="{ fromList: true }"
       >
-        @if (left()) {
-          <ui-badge [count]="left()" />
-          {{ 'recipes.toBuy' | transloco }}
-        } @else {
-          {{ 'recipes.allTaken' | transloco }}
+        <span class="type-section wrap-anywhere">{{ recipe().name }}</span>
+        <span class="type-meta flex items-center gap-2 text-(--muted)">
+          <span
+            size="xs"
+            ui-avatar
+            [label]="
+              (own() ? 'recipes.addedByYou' : 'recipes.addedBy') | transloco: { name: recipe().author.firstName }
+            "
+            [name]="recipe().author.firstName"
+            [tone]="own() ? 'self' : 'other'"
+          ></span>
+          <span>{{ meta() }}</span>
+        </span>
+        <span aria-hidden="true" class="mt-2 flex h-(--dot) gap-1">
+          @for (group of strip(); track group.aisle) {
+            <span
+              class="rounded-(--radius-pill)"
+              [style.background]="'var(--' + group.tone + ')'"
+              [style.flex]="group.items.length"
+            ></span>
+          }
+        </span>
+        @if (left() !== undefined) {
+          <span class="type-button-s mt-2 flex items-center gap-2">
+            @if (left()) {
+              <ui-badge [count]="left()" />
+              {{ (left() === 1 ? 'recipes.toBuyOne' : 'recipes.toBuy') | transloco }}
+            } @else {
+              {{ 'recipes.allTaken' | transloco }}
+            }
+          </span>
         }
-      </span>
-    }
-  </a>
-  @if (left() === undefined) {
-    <span class="mr-3 flex flex-none items-center self-center">
-      <button
-        icon="plus"
-        type="button"
-        ui-icon-button
-        [attr.aria-label]="'recipes.addToList' | transloco: { name: recipe().name }"
-        [attr.data-add]="recipe().id"
-        [label]="'recipes.addToList' | transloco: { name: recipe().name }"
-        (click)="added.emit()"
-      ></button>
-    </span>
-  }
+      </a>
+      @if (left() === undefined) {
+        <span class="mr-3 flex flex-none items-center self-center">
+          <button
+            icon="plus"
+            type="button"
+            ui-icon-button
+            [attr.aria-label]="'recipes.addToList' | transloco: { name: recipe().name }"
+            [attr.data-add]="recipe().id"
+            [label]="'recipes.addToList' | transloco: { name: recipe().name }"
+            (click)="added.emit()"
+          ></button>
+        </span>
+      }
+    </div>
+  </ui-swipe-row>
 </div>

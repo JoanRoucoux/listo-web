@@ -25,6 +25,22 @@ describe('RecipeEditorIngredients', () => {
     await userEvent.click(screen.getByRole('button', { name: /^Nori/ }));
 
     expect(picked).toHaveBeenCalledExactlyOnceWith(NORI);
-    expect(screen.queryByRole('button', { name: /Retirer/ })).not.toBeInTheDocument();
+  });
+
+  it('should hand over what a slide asks for', async () => {
+    const picked = vi.fn();
+    const dropped = vi.fn();
+    await render(RecipeEditorIngredients, {
+      imports: [getTranslocoTestingModule({ langs: { fr: {}, 'recipes/fr': french } })],
+      providers: [provideTranslocoScope('recipes')],
+      inputs: { ingredients: [NORI, MISO], aisles: [] },
+      on: { picked, dropped },
+    });
+
+    await userEvent.click(screen.getByRole('button', { name: 'Modifier Nori' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Retirer Miso' }));
+
+    expect(picked).toHaveBeenCalledExactlyOnceWith(NORI);
+    expect(dropped).toHaveBeenCalledExactlyOnceWith(MISO);
   });
 });

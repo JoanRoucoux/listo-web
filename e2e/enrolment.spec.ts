@@ -4,6 +4,7 @@ import { addVirtualAuthenticator } from './fixtures/authenticator';
 import { expect, test } from './fixtures/base-test';
 import { listoApi, member, mockListoApi } from './fixtures/listo-api';
 import { checkScreen } from './fixtures/screen';
+import { slideAnd } from './fixtures/slide';
 import { IPHONE } from './fixtures/user-agents';
 
 test.use({ serviceWorkers: 'block', contextOptions: { reducedMotion: 'reduce' } });
@@ -50,6 +51,10 @@ test('takes the founder from the link to a household', async ({ page }) => {
   await expect(page.getByRole('button', { name: 'Descendre Frais' })).toBeFocused();
   await expect(page.getByText('Frais, position 1 sur 5')).toBeAttached();
   await checkScreen(page);
+  await slideAnd(page, 'Hygiène', 'Retirer');
+  await expect(page.getByRole('button', { name: /^Déplacer Surgelés/ })).toBeFocused();
+  await page.getByRole('button', { name: 'Hygiène' }).click();
+  await expect(page.getByRole('button', { name: /^Déplacer Hygiène/ })).toBeFocused();
   await page.getByRole('button', { name: 'Continuer 5 rayons' }).click();
 
   await expect(heading(page, 'Inviter le foyer')).toBeVisible();

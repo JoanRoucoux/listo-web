@@ -4,32 +4,35 @@
     <div padding="none" ui-card>
       <h3 class="type-section m-0 px-4 pt-3">{{ 'recipes.editor.sort' | transloco }}</h3>
       @for (row of unsorted(); track row.key) {
-        <ui-item-row
-          mode="static"
-          [name]="row.name"
-          [openable]="true"
-          [quantity]="row.amount"
-          [separator]="!$first"
-          (opened)="picked.emit(row.ingredient)"
-        />
+        <ng-container *ngTemplateOutlet="line; context: { row, separator: !$first }" />
       }
     </div>
   }
   @for (group of groups(); track group.aisle) {
     <ui-aisle-band [aisle]="group.tone" [aisleName]="group.name">
       @for (row of group.items; track row.key) {
-        <ui-item-row
-          mode="static"
-          [name]="row.name"
-          [openable]="true"
-          [quantity]="row.amount"
-          [separator]="!$first"
-          (opened)="picked.emit(row.ingredient)"
-        />
+        <ng-container *ngTemplateOutlet="line; context: { row, separator: !$first }" />
       }
     </ui-aisle-band>
   }
 </div>
+<ng-template #line let-row="row" let-separator="separator">
+  <ui-swipe-row
+    [actions]="actions"
+    [attr.data-ingredient]="row.key"
+    [name]="row.name"
+    (action)="act($event, row.ingredient)"
+  >
+    <ui-item-row
+      mode="static"
+      [name]="row.name"
+      [openable]="true"
+      [quantity]="row.amount"
+      [separator]="separator"
+      (opened)="picked.emit(row.ingredient)"
+    />
+  </ui-swipe-row>
+</ng-template>
 @if (ingredients().length < max) {
   <div class="mt-4">
     <button

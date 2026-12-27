@@ -13,4 +13,7 @@
   <button aria-haspopup="dialog" icon="plus" type="button" ui-chip (click)="opened.emit()">
     {{ 'list.recipes.add' | transloco }}
   </button>
+  @if (week()) {
+    <a icon="calendar" ui-chip [routerLink]="menuPath">{{ 'list.recipes.week' | transloco }}</a>
+  }
 </nav>

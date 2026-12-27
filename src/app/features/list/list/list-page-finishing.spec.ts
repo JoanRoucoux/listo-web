@@ -173,37 +173,20 @@ describe('ListPage, finishing and starting', () => {
     const pills = (): (string | undefined)[] =>
       screen.queryAllByRole('button', { name: /^Article \d+$/ }).map((pill) => pill.textContent?.trim());
 
-    it('should offer ten articles to start, until one is on the list', async () => {
+    it('should offer ten articles to start, and keep them once one is on the list', async () => {
       await open((next) => next.on(ADD, change(2, picked)));
       const pill = await screen.findByRole('button', { name: 'Article 0' });
 
-      expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Rien à prendre pour l’instant');
+      expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Courses');
       expect(screen.getByRole('heading', { name: 'Pour commencer' })).toBeInTheDocument();
-      expect(screen.getByText('Touchez ceux qu’il vous faut.')).toBeInTheDocument();
-      expect(screen.getByText('Cliquez sur ceux qu’il vous faut.')).toBeInTheDocument();
-      expect(screen.getByText('Listo apprend vos habitudes au fil des courses.')).toBeInTheDocument();
-      expect(screen.getByRole('button', { name: /^Choisir une recette/ })).toHaveTextContent(
-        'Ses ingrédients vont sur la liste.',
-      );
-      expect(screen.getByRole('link', { name: /^Prévoir la semaine/ })).toHaveAttribute('href', '/menu');
       expect(pills()).toHaveLength(10);
       await userEvent.click(pill);
 
       expect(body(ADD)).toEqual({ articleId: 's0', quantity: 2, mutationId: expect.any(String) });
-      const row = await screen.findByRole('button', { name: 'Prendre Article 0' });
-      await vi.waitFor(() => expect(row).toHaveFocus());
-      expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Courses');
-      expect(screen.queryByRole('heading', { name: 'Pour commencer' })).not.toBeInTheDocument();
-      expect(pills()).toEqual([]);
-    });
-
-    it('should let no second tap reach the list that takes the place of the pills', async () => {
-      await open((next) => next.on(ADD, change(2, picked)));
-      await click('Article 0');
-      const list = document.querySelector('app-list-sections')!;
-
-      expect(list).toHaveClass('pointer-events-none');
-      await vi.waitFor(() => expect(list).not.toHaveClass('pointer-events-none'));
+      expect(await screen.findByRole('button', { name: 'Prendre Article 0' })).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Article 0', pressed: true })).toHaveFocus();
+      expect(screen.getByRole('heading', { name: 'Pour commencer' })).toBeInTheDocument();
+      expect(pills()).toHaveLength(10);
     });
 
     it('should propose what the household takes most once it is known', async () => {
@@ -211,7 +194,6 @@ describe('ListPage, finishing and starting', () => {
 
       expect(await screen.findByRole('heading', { name: 'Vos habituels' })).toBeInTheDocument();
       expect(pills()).toEqual(['Article 10', 'Article 3', 'Article 7', 'Article 1', 'Article 5']);
-      expect(screen.queryByText(/Listo apprend vos habitudes/)).not.toBeInTheDocument();
     });
 
     it('should put the few usual ones first and complete them', async () => {
@@ -225,13 +207,15 @@ describe('ListPage, finishing and starting', () => {
     it('should not move the pills when the catalogue is read again', async () => {
       await open();
       await screen.findByRole('button', { name: 'Article 0' });
-      harness.api().on('GET /api/articles', { body: [article('z', 'Autre', { uses: 9 })] });
+      harness.api().on('GET /api/articles', {
+        body: [article('z', 'Autre', { uses: 9 }), { ...starters[1]!, name: 'Article 100' }, starters[0]],
+      });
 
       TestBed.inject(CatalogueStore).reload();
-      await vi.waitFor(() => expect(TestBed.inject(CatalogueStore).articles()).toHaveLength(1));
+      await vi.waitFor(() => expect(TestBed.inject(CatalogueStore).articles()).toHaveLength(3));
       TestBed.tick();
 
-      expect(screen.getByRole('button', { name: 'Article 0' })).toBeInTheDocument();
+      expect(pills()).toEqual(['Article 0', 'Article 100']);
       expect(screen.queryByRole('button', { name: 'Autre' })).not.toBeInTheDocument();
     });
 

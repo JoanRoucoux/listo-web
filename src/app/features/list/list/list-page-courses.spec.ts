@@ -56,11 +56,9 @@ describe('ListPage, the courses', () => {
       expect(screen.getByRole('link', { name: 'Mon compte' })).toHaveAttribute('href', '/account');
     });
 
-    it('should explain the round and the name on the first list, with words for a pointer too', async () => {
+    it('should show nothing of the shopping on a first list', async () => {
       await renderPage([MILK], { first: true });
 
-      expect(screen.getByText(/Touchez son nom pour changer sa quantité ou le retirer/)).toBeInTheDocument();
-      expect(screen.getByText(/Cliquez sur son nom pour changer sa quantité ou le retirer/)).toBeInTheDocument();
       expect(screen.queryByRole('button', { name: 'Terminer les courses' })).not.toBeInTheDocument();
       expect(screen.queryByText('Dans le caddie')).not.toBeInTheDocument();
     });
@@ -74,15 +72,18 @@ describe('ListPage, the courses', () => {
     it('should say that a later empty list has nothing', async () => {
       await renderPage([]);
 
-      expect(screen.getByRole('heading', { name: 'Rien à prendre pour l’instant' })).toBeInTheDocument();
-      expect(screen.queryByText(/prend l’article/)).not.toBeInTheDocument();
+      expect(screen.getByRole('heading', { level: 1, name: 'Courses' })).toBeInTheDocument();
+      expect(screen.getByText('Rien à prendre pour l’instant')).toBeInTheDocument();
+      expect(screen.queryByText(/Glissez un article/)).not.toBeInTheDocument();
+      expect(screen.getByRole('link', { name: 'Listes passées' }).closest('.hidden')).toBeNull();
     });
 
     it('should still say who is shopping once nothing is left on the list', async () => {
       await renderPage([], { startedAt: '2026-12-22T09:00:00Z' });
 
-      expect(screen.getByRole('heading', { name: 'Rien à prendre pour l’instant' })).toBeInTheDocument();
+      expect(screen.getByRole('heading', { level: 1, name: 'Courses' })).toBeInTheDocument();
       expect(screen.getByText(/^En course depuis/)).toBeInTheDocument();
+      expect(screen.queryByText('Tout est dans le caddie.')).not.toBeInTheDocument();
     });
   });
 
@@ -253,11 +254,11 @@ describe('ListPage, the courses', () => {
       );
 
       await open('Yaourts');
-      const sheet = screen.getByRole('dialog', { name: 'Yaourts' });
-      expect(within(sheet).getByText('Ajouté par Sam')).toBeInTheDocument();
+      const sheet = screen.getByRole('dialog', { name: 'Modifier' });
+      expect(within(sheet).getByRole('textbox', { name: 'Nom' })).toHaveValue('Yaourts');
       expect(within(sheet).getByRole('radiogroup', { name: 'Quantités courantes' })).toHaveTextContent('×1 ×2 ×6 ×12');
       await userEvent.click(within(sheet).getByRole('button', { name: 'Moins' }));
-      await click('Enregistrer ×7');
+      await click('Enregistrer');
 
       expect(body('PATCH /api/list/items/yoghurt')).toEqual({ quantity: 7 });
       expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
@@ -268,12 +269,11 @@ describe('ListPage, the courses', () => {
       await renderPage([{ ...MILK, unit: 'piece', quantity: 140 }]);
 
       await open('Lait');
-      const sheet = screen.getByRole('dialog', { name: 'Lait' });
-      expect(within(sheet).getByText('Ajouté par vous')).toBeInTheDocument();
+      const sheet = screen.getByRole('dialog', { name: 'Modifier' });
       await userEvent.click(within(sheet).getByRole('button', { name: 'Moins' }));
       await userEvent.click(within(sheet).getByRole('button', { name: 'Plus' }));
 
-      expect(within(sheet).getByRole('button', { name: 'Enregistrer ×140' })).toBeInTheDocument();
+      expect(within(sheet).getByRole('group', { name: 'Quantité' })).toHaveTextContent('×140');
     });
 
     it('should pick a usual quantity in the sheet', async () => {
@@ -282,7 +282,7 @@ describe('ListPage, the courses', () => {
 
       await userEvent.click(screen.getByRole('radio', { name: '50 cl' }));
 
-      expect(screen.getByRole('button', { name: 'Enregistrer 50 cl' })).toBeInTheDocument();
+      expect(screen.getByRole('group', { name: 'Quantité' })).toHaveTextContent('50 cl');
     });
 
     it('should remove from the sheet', async () => {
