@@ -281,6 +281,19 @@ describe('ListArticlesPage editing', () => {
     expect(name()).toBeDisabled();
   });
 
+  it('should hold back a name typed before the network went', async () => {
+    await rendered();
+    await openSheet('Crème entière');
+    expect(save()).toBeEnabled();
+    await userEvent.type(name(), ' fraîche');
+
+    TestBed.inject(DeviceOwner).doubted.set(true);
+    TestBed.tick();
+
+    await vi.waitFor(() => expect(name()).toBeDisabled());
+    expect(save()).toBeDisabled();
+  });
+
   it('should offer every aisle while the stores are unknown', async () => {
     ({ api } = await shown((next) => next.on('GET /api/stores', 'offline')));
 

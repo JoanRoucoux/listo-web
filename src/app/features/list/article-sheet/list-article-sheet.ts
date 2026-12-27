@@ -172,7 +172,12 @@ export class ListArticleSheet {
   });
   readonly #changed = computed(() => Object.keys(this.#change()).length > 0);
   protected readonly unsavable = computed(
-    () => this.pending() || this.taken() || this.form().invalid() || (this.gone() && (!this.line() || this.#changed())),
+    () =>
+      this.pending() ||
+      this.taken() ||
+      this.form().invalid() ||
+      (this.gone() && !this.line()) ||
+      (this.unwritable() && this.#changed()),
   );
 
   protected readonly title = computed(() =>
